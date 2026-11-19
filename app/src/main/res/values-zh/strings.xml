@@ -389,12 +389,15 @@
     <string name="equalizer_bass_boost_strength">强度</string>
     <string name="equalizer_preset">预设</string>
     <string name="equalizer_custom">自定义</string>
-    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
-    <string name="menu_eq_apply_favorites">应用到所有收藏电台</string>
+    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
+    <string name="menu_eq_apply_favorites">设为收藏电台专用配置</string>
+    <string name="menu_eq_clear_favorites_config">清除收藏电台专用配置</string>
     <string name="menu_eq_clear_station_configs">清除所有电台专属配置</string>
-    <string name="eq_apply_favorites_confirm">将把当前均衡器配置应用到全部 %1$d 个收藏电台，并覆盖它们的个性化配置。\n\n正在播放的电台将在重新播放后生效。</string>
-    <string name="eq_apply_favorites_done">已应用到 %1$d 个收藏电台</string>
-    <string name="eq_apply_favorites_none">暂无收藏电台</string>
+    <string name="eq_apply_favorites_confirm">将把当前均衡器配置设为收藏电台的专用配置：播放收藏电台时使用此配置（已单独设置均衡器的电台除外），其他电台不受影响。\n\n正在播放的电台将在重新播放后生效。</string>
+    <string name="eq_apply_favorites_done">已设为收藏电台专用配置</string>
+    <string name="eq_clear_favorites_confirm">将清除收藏电台的专用均衡器配置，之后收藏电台回退为全局均衡器配置。\n\n正在播放的电台将在重新播放后生效。</string>
+    <string name="eq_clear_favorites_done">已清除收藏电台专用配置</string>
+    <string name="eq_clear_favorites_none">未设置收藏电台专用配置</string>
     <string name="eq_clear_station_confirm">将清除 %1$d 个电台的专属均衡器配置，之后这些电台将使用全局均衡器配置。\n\n正在播放的电台将在重新播放后生效。</string>
     <string name="eq_clear_station_done">已清除 %1$d 个电台的专属配置</string>
     <string name="eq_clear_station_none">所有电台均使用全局均衡器配置</string>

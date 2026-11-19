@@ -653,12 +653,15 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="station_switch_show_all">Tout afficher</string>
     <string name="station_switch_empty">Aucune station</string>
 
-    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
-    <string name="menu_eq_apply_favorites">Appliquer à toutes les stations favorites</string>
+    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
+    <string name="menu_eq_apply_favorites">Définir comme égaliseur des favoris</string>
+    <string name="menu_eq_clear_favorites_config">Supprimer l\'égaliseur des favoris</string>
     <string name="menu_eq_clear_station_configs">Supprimer les configurations d\'égaliseur par station</string>
-    <string name="eq_apply_favorites_confirm">Appliquer la configuration actuelle de l\'égaliseur aux %1$d stations favorites et écraser leurs réglages individuels ?\n\nLes stations en cours de lecture prendront en compte le changement après redémarrage de la lecture.</string>
-    <string name="eq_apply_favorites_done">Appliqué à %1$d stations favorites</string>
-    <string name="eq_apply_favorites_none">Aucune station favorite</string>
+    <string name="eq_apply_favorites_confirm">Définir la configuration actuelle de l\'égaliseur comme égaliseur des stations favorites ? Elle sera utilisée lors de la lecture des stations favorites (sauf si une station possède son propre réglage) ; les autres stations ne sont pas affectées.\n\nLes stations en cours de lecture prendront en compte le changement après redémarrage de la lecture.</string>
+    <string name="eq_apply_favorites_done">Enregistré comme égaliseur des stations favorites</string>
+    <string name="eq_clear_favorites_confirm">Supprimer l\'égaliseur des stations favorites ? Les stations favorites utiliseront ensuite la configuration globale.\n\nLes stations en cours de lecture prendront en compte le changement après redémarrage de la lecture.</string>
+    <string name="eq_clear_favorites_done">Égaliseur des stations favorites supprimé</string>
+    <string name="eq_clear_favorites_none">Aucun égaliseur défini pour les stations favorites</string>
     <string name="eq_clear_station_confirm">Supprimer les réglages individuels d\'égaliseur de %1$d stations ? Elles utiliseront ensuite la configuration globale.\n\nLes stations en cours de lecture prendront en compte le changement après redémarrage de la lecture.</string>
     <string name="eq_clear_station_done">Réglages supprimés pour %1$d stations</string>
     <string name="eq_clear_station_none">Toutes les stations utilisent déjà la configuration globale de l\'égaliseur</string>

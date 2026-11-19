@@ -367,7 +367,7 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 
 同时支持电台个性化均衡器设置：在电台详情中点击均衡器按钮，可为单个电台单独配置均衡器参数，实现不同电台自动切换不同音效的个性化体验。
 
-均衡器页右上角溢出菜单还提供两个批量操作（Issue #58）：**「应用到所有收藏电台」** 可把当前均衡器配置一键覆盖写入全部收藏电台；**「清除所有电台专属配置」** 可一键删除全部电台个性化配置、回退为全局均衡器配置。未单独设置过均衡器的电台本就自动使用全局配置。
+均衡器页右上角溢出菜单还提供收藏电台专用操作（Issue #58）：**「设为收藏电台专用配置」** 把当前均衡器配置作为收藏电台的专用配置——播放收藏电台时优先使用（已单独设置均衡器的电台除外），其他电台不受影响，配合全局开关关闭可实现"仅收藏电台启用均衡器"；**「清除收藏电台专用配置」** 回退为全局配置；**「清除所有电台专属配置」** 一键删除全部电台个性化配置。均衡器生效优先级为 电台专属 > 收藏专用 > 全局。
 
 #### 电台缓存策略
 
@@ -712,7 +712,7 @@ Two sets of presets available. One uses the Android system's built-in equalizer 
 
 Also supports per-station equalizer customization: tap the equalizer button in station details to configure equalizer parameters for individual stations, enabling automatic switching to different sound profiles when switching stations.
 
-The overflow menu at the top-right of the equalizer page provides two bulk actions (Issue #58): **"Apply to all favourite stations"** overwrites the individual equalizer config of every favourite station with the current one, and **"Clear per-station equalizer configs"** removes all station-specific configurations so stations fall back to the global equalizer. Stations without an individual config already use the global configuration automatically.
+The overflow menu at the top-right of the equalizer page provides favourite-station actions (Issue #58): **"Set as favourite-stations equalizer"** saves the current equalizer configuration as the favourite-stations equalizer — it is used when playing favourite stations (unless a station has its own config) while other stations are unaffected; with the global switch turned off this yields "equalizer for favourites only". **"Clear favourite-stations equalizer"** falls back to the global configuration, and **"Clear per-station equalizer configs"** removes all station-specific configurations. Precedence: per-station > favourite-stations > global.
 
 #### Per-Station Buffer Strategy
 

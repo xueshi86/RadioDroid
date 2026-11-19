@@ -26,13 +26,10 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import net.programmierecke.radiodroid2.R;
-import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
-import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class EqualizerActivity extends AppCompatActivity {
@@ -47,6 +44,15 @@ public class EqualizerActivity extends AppCompatActivity {
     private static final String PREF_BAND_LEVELS = "equalizer_band_levels";
 
     private static final String STATION_PREF_PREFIX = "station_eq_";
+
+    // 收藏电台专用配置键：一组配置作用于全部收藏电台，
+    // 优先级为 电台专属配置 > 收藏专用配置 > 全局配置，
+    // 用于实现「均衡器只对收藏电台生效，其他电台保持默认」（Issue #58 用户澄清后的需求）
+    public static final String PREF_FAV_EQ_ENABLED = "eq_favorites_enabled";
+    public static final String PREF_FAV_EQ_PRESET = "eq_favorites_preset";
+    public static final String PREF_FAV_BAND_LEVELS = "eq_favorites_band_levels";
+    public static final String PREF_FAV_BASS_BOOST_ENABLED = "eq_favorites_bass_boost_enabled";
+    public static final String PREF_FAV_BASS_BOOST_STRENGTH = "eq_favorites_bass_boost_strength";
 
     private static final String PREF_CACHE_NUM_BANDS = "eq_cache_num_bands";
     private static final String PREF_CACHE_CENTER_FREQS = "eq_cache_center_freqs";
@@ -120,6 +126,13 @@ public class EqualizerActivity extends AppCompatActivity {
     }
 
     /**
+     * 收藏电台专用配置是否已设置（以 enabled 键存在为标记；清除即回退全局）。
+     */
+    public static boolean hasFavoritesEqualizer(SharedPreferences prefs) {
+        return prefs.contains(PREF_FAV_EQ_ENABLED);
+    }
+
+    /**
      * Get the SharedPreferences key for station equalizer enabled setting.
      */
     public static String getStationEqEnabledKey(String stationUuid) {
@@ -178,12 +191,15 @@ public class EqualizerActivity extends AppCompatActivity {
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 溢出菜单：批量应用到收藏电台 / 清除电台专属配置（Issue #58 用户建议）
+        // 溢出菜单：收藏电台专用配置（设为/清除）与清除电台个性化配置（Issue #58 用户澄清后的需求）
         toolbar.inflateMenu(R.menu.menu_equalizer);
         toolbar.setOnMenuItemClickListener(item -> {
             final int id = item.getItemId();
             if (id == R.id.menu_eq_apply_favorites) {
-                confirmApplyToAllFavorites();
+                confirmApplyToFavorites();
+                return true;
+            } else if (id == R.id.menu_eq_clear_favorites_config) {
+                confirmClearFavoritesConfig();
                 return true;
             } else if (id == R.id.menu_eq_clear_station_configs) {
                 confirmClearAllStationConfigs();
@@ -927,42 +943,52 @@ public class EqualizerActivity extends AppCompatActivity {
     }
 
     /**
-     * 把当前界面上下文（全局或某电台）的完整均衡器配置写入目标电台的专属键。
-     * 单个 editor 批量写入、一次 commit，避免逐电台落盘造成多次磁盘写。
+     * 把当前界面上下文（全局或某电台）的完整均衡器配置写入收藏电台专用配置。
+     * 收藏专用是一组键而非逐电台副本：收藏列表增减自动跟随，存储 O(1)，
+     * 且能表达「只对收藏电台生效，其他电台保持默认/全局」的语义。
      */
-    private void copyCurrentConfigTo(SharedPreferences.Editor editor, String targetStationUuid) {
-        final String prefix = STATION_PREF_PREFIX + targetStationUuid + "_";
-        editor.putBoolean(prefix + PREF_EQ_ENABLED, prefs.getBoolean(key(PREF_EQ_ENABLED), false));
-        editor.putInt(prefix + PREF_EQ_PRESET, prefs.getInt(key(PREF_EQ_PRESET), -1));
-        editor.putString(prefix + PREF_BAND_LEVELS, prefs.getString(key(PREF_BAND_LEVELS), null));
-        editor.putBoolean(prefix + PREF_BASS_BOOST_ENABLED, prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
-        editor.putInt(prefix + PREF_BASS_BOOST_STRENGTH, prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0));
+    private void copyCurrentConfigToFavorites(SharedPreferences.Editor editor) {
+        editor.putBoolean(PREF_FAV_EQ_ENABLED, prefs.getBoolean(key(PREF_EQ_ENABLED), false));
+        editor.putInt(PREF_FAV_EQ_PRESET, prefs.getInt(key(PREF_EQ_PRESET), -1));
+        editor.putString(PREF_FAV_BAND_LEVELS, prefs.getString(key(PREF_BAND_LEVELS), null));
+        editor.putBoolean(PREF_FAV_BASS_BOOST_ENABLED, prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
+        editor.putInt(PREF_FAV_BASS_BOOST_STRENGTH, prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0));
     }
 
-    /** 「应用到所有收藏电台」：确认后把当前配置覆盖写入每个收藏电台（Issue #58 用户建议）。 */
-    private void confirmApplyToAllFavorites() {
-        final RadioDroidApp app = (RadioDroidApp) getApplication();
-        final List<DataRadioStation> favorites = app.getFavouriteManager().getList();
-        if (favorites == null || favorites.isEmpty()) {
-            Toast.makeText(this, R.string.eq_apply_favorites_none, Toast.LENGTH_SHORT).show();
+    /** 「设为收藏电台专用配置」：确认后把当前配置写入收藏专用配置（Issue #58 用户澄清后的需求）。 */
+    private void confirmApplyToFavorites() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_eq_apply_favorites)
+                .setMessage(R.string.eq_apply_favorites_confirm)
+                .setPositiveButton(R.string.action_ok, (dialog, which) -> {
+                    final SharedPreferences.Editor editor = prefs.edit();
+                    copyCurrentConfigToFavorites(editor);
+                    editor.commit();
+                    Toast.makeText(this, R.string.eq_apply_favorites_done, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /** 「清除收藏电台专用配置」：确认后删除收藏专用键，收藏电台回退为全局配置。 */
+    private void confirmClearFavoritesConfig() {
+        if (!prefs.contains(PREF_FAV_EQ_ENABLED)) {
+            Toast.makeText(this, R.string.eq_clear_favorites_none, Toast.LENGTH_SHORT).show();
             return;
         }
 
         new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_eq_apply_favorites)
-                .setMessage(getString(R.string.eq_apply_favorites_confirm, favorites.size()))
+                .setTitle(R.string.menu_eq_clear_favorites_config)
+                .setMessage(R.string.eq_clear_favorites_confirm)
                 .setPositiveButton(R.string.action_ok, (dialog, which) -> {
-                    final SharedPreferences.Editor editor = prefs.edit();
-                    for (DataRadioStation station : favorites) {
-                        if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
-                            continue;
-                        }
-                        copyCurrentConfigTo(editor, station.StationUuid);
-                    }
-                    editor.commit();
-                    Toast.makeText(this,
-                            getString(R.string.eq_apply_favorites_done, favorites.size()),
-                            Toast.LENGTH_SHORT).show();
+                    prefs.edit()
+                            .remove(PREF_FAV_EQ_ENABLED)
+                            .remove(PREF_FAV_EQ_PRESET)
+                            .remove(PREF_FAV_BAND_LEVELS)
+                            .remove(PREF_FAV_BASS_BOOST_ENABLED)
+                            .remove(PREF_FAV_BASS_BOOST_STRENGTH)
+                            .commit();
+                    Toast.makeText(this, R.string.eq_clear_favorites_done, Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();

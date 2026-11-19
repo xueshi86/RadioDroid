@@ -1720,6 +1720,18 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         String stationUuid = currentStation != null ? currentStation.StationUuid : null;
         boolean hasStationEq = stationUuid != null && EqualizerActivity.hasStationEqualizer(itsContext, stationUuid);
 
+        // 回退优先级：电台专属配置 > 收藏电台专用配置 > 全局配置。
+        // 「收藏电台专用」让均衡器只对收藏电台生效（其他电台走全局/默认），
+        // 配置在均衡器页溢出菜单写入；电台属于收藏以收藏列表实时判断，增减收藏自动跟随。
+        boolean isFavoriteStation = false;
+        if (!hasStationEq && stationUuid != null) {
+            FavouriteManager favouriteManager =
+                    ((RadioDroidApp) getApplication()).getFavouriteManager();
+            isFavoriteStation = favouriteManager != null
+                    && favouriteManager.getById(stationUuid) != null;
+        }
+        boolean hasFavoritesEq = isFavoriteStation && EqualizerActivity.hasFavoritesEqualizer(eqPrefs);
+
         String prefEnabled, prefPreset, prefBandLevels, prefBassBoostEnabled, prefBassBoostStrength;
         if (hasStationEq) {
             prefEnabled = EqualizerActivity.getStationEqEnabledKey(stationUuid);
@@ -1727,6 +1739,12 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             prefBandLevels = EqualizerActivity.getStationBandLevelsKey(stationUuid);
             prefBassBoostEnabled = EqualizerActivity.getStationBassBoostEnabledKey(stationUuid);
             prefBassBoostStrength = EqualizerActivity.getStationBassBoostStrengthKey(stationUuid);
+        } else if (hasFavoritesEq) {
+            prefEnabled = EqualizerActivity.PREF_FAV_EQ_ENABLED;
+            prefPreset = EqualizerActivity.PREF_FAV_EQ_PRESET;
+            prefBandLevels = EqualizerActivity.PREF_FAV_BAND_LEVELS;
+            prefBassBoostEnabled = EqualizerActivity.PREF_FAV_BASS_BOOST_ENABLED;
+            prefBassBoostStrength = EqualizerActivity.PREF_FAV_BASS_BOOST_STRENGTH;
         } else {
             prefEnabled = "equalizer_enabled";
             prefPreset = "equalizer_preset";

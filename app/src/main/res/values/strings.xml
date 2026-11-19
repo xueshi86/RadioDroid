@@ -610,12 +610,15 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="equalizer_open_external_summary">Open your device\'s built-in audio effect panel (if available)</string>
     <string name="equalizer_use_builtin">Use Built-in Equalizer</string>
     <string name="equalizer_no_external">No system equalizer found. Using built-in equalizer.</string>
-    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
-    <string name="menu_eq_apply_favorites">Apply to all favourite stations</string>
+    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
+    <string name="menu_eq_apply_favorites">Set as favourite-stations equalizer</string>
+    <string name="menu_eq_clear_favorites_config">Clear favourite-stations equalizer</string>
     <string name="menu_eq_clear_station_configs">Clear per-station equalizer configs</string>
-    <string name="eq_apply_favorites_confirm">Apply the current equalizer configuration to all %1$d favourite stations and overwrite their individual configurations?\n\nStations currently playing will pick up the change after playback restarts.</string>
-    <string name="eq_apply_favorites_done">Applied to %1$d favourite stations</string>
-    <string name="eq_apply_favorites_none">No favourite stations yet</string>
+    <string name="eq_apply_favorites_confirm">Set the current equalizer configuration as the favourite-stations equalizer? It will be used when playing favourite stations (unless a station has its own equalizer), while other stations are not affected.\n\nStations currently playing will pick up the change after playback restarts.</string>
+    <string name="eq_apply_favorites_done">Saved as the favourite-stations equalizer</string>
+    <string name="eq_clear_favorites_confirm">Clear the favourite-stations equalizer? Favourite stations will then fall back to the global equalizer configuration.\n\nStations currently playing will pick up the change after playback restarts.</string>
+    <string name="eq_clear_favorites_done">Favourite-stations equalizer cleared</string>
+    <string name="eq_clear_favorites_none">No favourite-stations equalizer configured</string>
     <string name="eq_clear_station_confirm">Remove the individual equalizer configuration of %1$d stations? They will then use the global equalizer configuration.\n\nStations currently playing will pick up the change after playback restarts.</string>
     <string name="eq_clear_station_done">Cleared configurations of %1$d stations</string>
     <string name="eq_clear_station_none">All stations already use the global equalizer configuration</string>

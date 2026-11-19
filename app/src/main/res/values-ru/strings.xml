@@ -436,12 +436,15 @@
     <string name="equalizer_bass_boost_strength">Сила</string>
     <string name="equalizer_preset">Пресет</string>
     <string name="equalizer_custom">Пользовательский</string>
-    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
-    <string name="menu_eq_apply_favorites">Применить ко всем избранным станциям</string>
+    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
+    <string name="menu_eq_apply_favorites">Установить как эквалайзер избранных</string>
+    <string name="menu_eq_clear_favorites_config">Очистить эквалайзер избранных</string>
     <string name="menu_eq_clear_station_configs">Удалить настройки эквалайзера станций</string>
-    <string name="eq_apply_favorites_confirm">Применить текущую конфигурацию эквалайзера ко всем %1$d избранным станциям и перезаписать их индивидуальные настройки?\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
-    <string name="eq_apply_favorites_done">Применено к %1$d избранным станциям</string>
-    <string name="eq_apply_favorites_none">Нет избранных станций</string>
+    <string name="eq_apply_favorites_confirm">Установить текущую конфигурацию эквалайзера как эквалайзер избранных станций? Она будет использоваться при воспроизведении избранных станций (если у станции нет собственной настройки), остальные станции не затрагиваются.\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
+    <string name="eq_apply_favorites_done">Сохранено как эквалайзер избранных станций</string>
+    <string name="eq_clear_favorites_confirm">Очистить эквалайзер избранных станций? После этого избранные станции будут использовать глобальные настройки.\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
+    <string name="eq_clear_favorites_done">Эквалайзер избранных станций очищен</string>
+    <string name="eq_clear_favorites_none">Эквалайзер избранных станций не настроен</string>
     <string name="eq_clear_station_confirm">Удалить индивидуальные настройки эквалайзера для %1$d станций? После этого они будут использовать глобальные настройки.\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
     <string name="eq_clear_station_done">Настройки %1$d станций удалены</string>
     <string name="eq_clear_station_none">Все станции уже используют глобальные настройки эквалайзера</string>
