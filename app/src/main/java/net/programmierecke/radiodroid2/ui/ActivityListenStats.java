@@ -17,6 +17,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import net.programmierecke.radiodroid2.ListenStatsManager;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
+import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 
 import java.util.ArrayList;
@@ -38,7 +39,15 @@ public class ActivityListenStats extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 与主界面/均衡器页一致：应用用户选择的主题与配色预设（暗色/湖光等）
+        setTheme(Utils.getThemeResId(this));
+        // 预设配色：在 setTheme 之后、setContentView 之前叠加
+        Utils.applyThemePreset(this);
+
         setContentView(R.layout.activity_listen_stats);
+        // 系统栏颜色显式同步一次：Activity 重建时窗口装饰可能被复用，仅靠主题声明会回落成基础主题色
+        Utils.applyThemePresetToSystemBars(this);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.settings_listen_stats);
