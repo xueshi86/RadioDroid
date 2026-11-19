@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * 换台底部弹窗（全屏播放器控制条「换台」按钮）：
- * 双页签列出「我的收藏」与「最近收听」（历史）电台，点击条目即换台播放；
+ * 双页签列出「我的收藏」与「历史」（同一数据源，命名与主菜单统一）电台，点击条目即换台播放；
  * 右上角「显示全部」跳转到应用对应的收藏 / 历史界面。
  * 主题通过 Utils.getBottomSheetDialogThemeResId 跟随应用明暗主题。
  */
@@ -118,6 +118,8 @@ public class StationSwitchSheetDialog extends BottomSheetDialogFragment {
         final FavouriteManager fm = app.getFavouriteManager();
         final HistoryManager hm = app.getHistoryManager();
         station.queue = showFavorites ? fm : hm;
+        // 跨 Binder 的 queue 会丢失，另外把弹窗当前页签的完整顺序带给播放服务
+        PlayerServiceUtil.setPlaybackQueue(showFavorites ? fm.getList() : hm.getList());
 
         // 换台语义：点击条目直接播放，不弹播放方式确认框
         Utils.play(app, station);

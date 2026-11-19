@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 睡眠定时器预设时长按钮，背景与文字颜色由代码跟随主题强调色 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="52dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:textSize="12sp"
+    android:textStyle="bold" />

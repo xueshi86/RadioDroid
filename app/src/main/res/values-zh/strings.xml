@@ -101,6 +101,16 @@
     <string name="sleep_timer_hint">输入1到99之间的分钟数</string>
     <string name="sleep_timer_apply">应用</string>
     <string name="sleep_timer_clear">清除</string>
+    <string name="sleep_timer_status_running">定时中 · 预计 %1$s 停止播放</string>
+    <string name="sleep_timer_status_preview">预计 %1$s 停止播放 · 点击开始定时</string>
+    <string name="sleep_timer_status_cancelled">定时已取消</string>
+    <string name="sleep_timer_remaining">剩余</string>
+    <string name="sleep_timer_unit_cancelled">已取消</string>
+    <string name="sleep_timer_presets_label">预设定时</string>
+    <string name="sleep_timer_cancel">取消定时</string>
+    <string name="sleep_timer_start">开始定时</string>
+    <string name="sleep_timer_close">关闭</string>
+    <string name="sleep_timer_minutes_format">%1$d 分钟</string>
     <string name="nav_item_add_sleep">睡眠定时器</string>
 
     <string name="nav_item_save_playlist">导出收藏为播放列表</string>
@@ -379,6 +389,15 @@
     <string name="equalizer_bass_boost_strength">强度</string>
     <string name="equalizer_preset">预设</string>
     <string name="equalizer_custom">自定义</string>
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">应用到所有收藏电台</string>
+    <string name="menu_eq_clear_station_configs">清除所有电台专属配置</string>
+    <string name="eq_apply_favorites_confirm">将把当前均衡器配置应用到全部 %1$d 个收藏电台，并覆盖它们的个性化配置。\n\n正在播放的电台将在重新播放后生效。</string>
+    <string name="eq_apply_favorites_done">已应用到 %1$d 个收藏电台</string>
+    <string name="eq_apply_favorites_none">暂无收藏电台</string>
+    <string name="eq_clear_station_confirm">将清除 %1$d 个电台的专属均衡器配置，之后这些电台将使用全局均衡器配置。\n\n正在播放的电台将在重新播放后生效。</string>
+    <string name="eq_clear_station_done">已清除 %1$d 个电台的专属配置</string>
+    <string name="eq_clear_station_none">所有电台均使用全局均衡器配置</string>
     <string name="equalizer_preset_voice">人声</string>
     <string name="equalizer_preset_music">音乐</string>
     <string name="eq_preset_normal">正常</string>
@@ -474,6 +493,9 @@
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
     <string name="settings_other">其他</string>
     <string name="settings_statistics">统计</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">电台收听统计</string>
+    <string name="listen_stats_empty">暂无收听统计</string>
     <string name="statistics_total_stations">全部电台数（含损坏）</string>
     <string name="statistics_working_stations">未损坏电台数</string>
     <string name="statistics_broken_stations">损坏电台数</string>
@@ -772,6 +794,8 @@
     <!-- Player full screen labels -->
     <string name="player_stat_buffer">缓冲时长</string>
     <string name="player_stat_data">流量</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">累计收听 %1$s</string>
     <string name="player_hero_now_playing">正在播放：%1$s</string>
     <string name="player_hero_now_recording">正在录音：%1$s</string>
 
@@ -928,7 +952,7 @@
     <!-- 全屏播放器控制条：睡眠定时与换台 -->
     <string name="action_switch_station">换台</string>
     <string name="station_switch_tab_favorites">我的收藏</string>
-    <string name="station_switch_tab_history">最近收听</string>
+    <string name="station_switch_tab_history">历史</string>
     <string name="station_switch_show_all">显示全部</string>
     <string name="station_switch_empty">暂无电台</string>
 </resources>

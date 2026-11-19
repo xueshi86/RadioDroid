@@ -435,6 +435,15 @@ public class Utils {
     }
 
     public static void play(final RadioDroidApp radioDroidApp, final DataRadioStation station) {
+        // 记录点播来源（收藏/历史/其他），供服务重启后恢复切台队列。
+        // 列表顺序本身已由列表适配器在点击时记录（见 PlayerServiceUtil.setPlaybackQueue）。
+        if (station.queue instanceof FavouriteManager) {
+            PlayerServiceUtil.setPlaybackQueueSource(QUEUE_SOURCE_FAVORITES);
+        } else if (station.queue instanceof HistoryManager) {
+            PlayerServiceUtil.setPlaybackQueueSource(QUEUE_SOURCE_HISTORY);
+        } else {
+            PlayerServiceUtil.setPlaybackQueueSource(QUEUE_SOURCE_OTHER);
+        }
         PlayerServiceUtil.play(station);
     }
 

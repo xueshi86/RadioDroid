@@ -51,6 +51,7 @@ public class RadioDroidApp extends MultiDexApplication {
     private FallbackStationsManager fallbackStationsManager;
     private RadioAlarmManager alarmManager;
     private TvChannelManager tvChannelManager;
+    private ListenStatsManager listenStatsManager;
 
     private TrackHistoryRepository trackHistoryRepository;
 
@@ -113,6 +114,8 @@ public class RadioDroidApp extends MultiDexApplication {
         fallbackStationsManager = new FallbackStationsManager(this);
         recordingsManager = new RecordingsManager(this);
         alarmManager = new RadioAlarmManager(this);
+        listenStatsManager = new ListenStatsManager(
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
 
         UiModeManager uiModeManager = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         if (uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
@@ -255,6 +258,11 @@ public class RadioDroidApp extends MultiDexApplication {
 
     public RadioAlarmManager getAlarmManager() {
         return alarmManager;
+    }
+
+    /** 电台累计收听统计（自安装起、按电台累计，随设置导出/备份）。 */
+    public ListenStatsManager getListenStatsManager() {
+        return listenStatsManager;
     }
 
     public TrackHistoryRepository getTrackHistoryRepository() {

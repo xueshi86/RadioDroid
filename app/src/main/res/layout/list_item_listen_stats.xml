@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 电台收听统计列表项（紧凑模式）：图标 · 电台名 · 累计收听时长。
+     只此一种密度，不提供宽松模式；时长右对齐、等宽数字（代码注入 tnum）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingLeft="@dimen/space_md"
+    android:paddingRight="@dimen/space_md"
+    android:paddingTop="@dimen/space_xs"
+    android:paddingBottom="@dimen/space_xs">
+
+    <ImageView
+        android:id="@+id/imageStationIcon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/textStationName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_marginLeft="@dimen/space_md"
+        android:layout_marginEnd="@dimen/space_sm"
+        android:layout_marginRight="@dimen/space_sm"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textAppearance="@style/TextAppearance.RadioDroid.Body" />
+
+    <TextView
+        android:id="@+id/textListenSeconds"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.RadioDroid.BodySmall" />
+</LinearLayout>

@@ -170,6 +170,9 @@ public class ItemAdapterStation
         public void onClick(View view) {
             if (stationActionsListener != null) {
                 int pos = getAdapterPosition();
+                // 记录点播来源列表（当前显示顺序）：收藏/历史/本地/排行/搜索等页面
+                // 共用此适配器，播放服务据此决定「上一台/下一台」的遍历顺序。
+                PlayerServiceUtil.setPlaybackQueue(getDisplayedStations());
                 stationActionsListener.onStationClick(filteredStationsList.get(pos), pos);
             }
         }

@@ -97,6 +97,16 @@
     <string name="sleep_timer_hint">Введите минуты от 1 до 99</string>
     <string name="sleep_timer_apply">Применить</string>
     <string name="sleep_timer_clear">Очистить</string>
+    <string name="sleep_timer_status_running">Таймер включён · Остановка в %1$s</string>
+    <string name="sleep_timer_status_preview">Остановка в %1$s · Нажмите «Запустить таймер»</string>
+    <string name="sleep_timer_status_cancelled">Таймер отменён</string>
+    <string name="sleep_timer_remaining">Осталось</string>
+    <string name="sleep_timer_unit_cancelled">Отменено</string>
+    <string name="sleep_timer_presets_label">Готовые интервалы</string>
+    <string name="sleep_timer_cancel">Отменить таймер</string>
+    <string name="sleep_timer_start">Запустить таймер</string>
+    <string name="sleep_timer_close">Закрыть</string>
+    <string name="sleep_timer_minutes_format">%1$d мин</string>
     <string name="nav_item_add_sleep">Таймер сна</string>
 
     <string name="nav_item_save_playlist">Экспортировать избранное в плейлист</string>
@@ -426,6 +436,15 @@
     <string name="equalizer_bass_boost_strength">Сила</string>
     <string name="equalizer_preset">Пресет</string>
     <string name="equalizer_custom">Пользовательский</string>
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">Применить ко всем избранным станциям</string>
+    <string name="menu_eq_clear_station_configs">Удалить настройки эквалайзера станций</string>
+    <string name="eq_apply_favorites_confirm">Применить текущую конфигурацию эквалайзера ко всем %1$d избранным станциям и перезаписать их индивидуальные настройки?\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
+    <string name="eq_apply_favorites_done">Применено к %1$d избранным станциям</string>
+    <string name="eq_apply_favorites_none">Нет избранных станций</string>
+    <string name="eq_clear_station_confirm">Удалить индивидуальные настройки эквалайзера для %1$d станций? После этого они будут использовать глобальные настройки.\n\nДля играющих станций изменения вступят в силу после повторного запуска воспроизведения.</string>
+    <string name="eq_clear_station_done">Настройки %1$d станций удалены</string>
+    <string name="eq_clear_station_none">Все станции уже используют глобальные настройки эквалайзера</string>
     <string name="equalizer_preset_voice">Голос</string>
     <string name="equalizer_preset_music">Музыка</string>
     <string name="eq_preset_normal">Нормальный</string>
@@ -512,6 +531,9 @@
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
     <string name="settings_other">Другое</string>
     <string name="settings_statistics">Статистика</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">Статистика прослушивания станций</string>
+    <string name="listen_stats_empty">Записей прослушивания пока нет</string>
     <string name="settings_about">О RadioDroid</string>
     <string name="settings_check_update">Проверить обновления</string>
     <string name="settings_auto_check_update">Проверять обновления автоматически</string>
@@ -749,6 +771,8 @@
     <!-- Player full screen labels -->
     <string name="player_stat_buffer">Буфер</string>
     <string name="player_stat_data">Трафик</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">Общее время прослушивания %1$s</string>
     <string name="player_hero_now_playing">Сейчас играет: %1$s</string>
     <string name="player_hero_now_recording">Идёт запись: %1$s</string>
 
@@ -938,7 +962,7 @@
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Сменить станцию</string>
     <string name="station_switch_tab_favorites">Мои избранные</string>
-    <string name="station_switch_tab_history">Недавние</string>
+    <string name="station_switch_tab_history">История</string>
     <string name="station_switch_show_all">Показать все</string>
     <string name="station_switch_empty">Нет станций</string>
 </resources>

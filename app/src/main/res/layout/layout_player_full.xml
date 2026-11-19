@@ -177,23 +177,10 @@
         android:paddingTop="@dimen/space_xs"
         android:paddingBottom="@dimen/space_xs">
 
-        <!-- 控制条五键（v4.x 扩展）：定时 · 录音 · 播放 · 收藏 · 换台。
-             按键尺寸沿用现版本——播放 72dp、其余 48dp；五键构成横向 spread 链，
-             由 ConstraintLayout 把剩余空间均分为按键间距，首尾键贴屏幕两侧。 -->
-
-        <ImageButton
-            android:id="@+id/buttonSleepTimer"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/nav_item_add_sleep"
-            android:scaleType="fitXY"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/buttonRecord"
-            app:layout_constraintHorizontal_chainStyle="spread"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_sleep_timer_24dp" />
+        <!-- 控制条五键（v1.15 改版，Issue #58）：录音 · 上一台 · 播放 · 下一台 · 换台。
+             收藏与睡眠定时器移至「电台信息」页 Hero（收藏右上角、定时左下角），
+             腾出的位置补入上一台/下一台。播放键 72dp、其余 48dp；五键构成横向
+             spread 链，由 ConstraintLayout 把剩余空间均分为按键间距，首尾键贴屏幕两侧。 -->
 
         <ImageButton
             android:id="@+id/buttonRecord"
@@ -203,10 +190,24 @@
             android:contentDescription="@string/image_button_record"
             android:scaleType="fitXY"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/buttonPlay"
-            app:layout_constraintStart_toEndOf="@+id/buttonSleepTimer"
+            app:layout_constraintEnd_toStartOf="@+id/buttonPreviousStation"
+            app:layout_constraintHorizontal_chainStyle="spread"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_start_recording" />
+
+        <ImageButton
+            android:id="@+id/buttonPreviousStation"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_skip_to_previous"
+            android:scaleType="fitXY"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/buttonPlay"
+            app:layout_constraintStart_toEndOf="@+id/buttonRecord"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_skip_previous_circle" />
 
         <ImageButton
             android:id="@+id/buttonPlay"
@@ -216,23 +217,23 @@
             android:contentDescription="@string/detail_play"
             android:scaleType="fitXY"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/buttonFavorite"
-            app:layout_constraintStart_toEndOf="@+id/buttonRecord"
+            app:layout_constraintEnd_toStartOf="@+id/buttonNextStation"
+            app:layout_constraintStart_toEndOf="@+id/buttonPreviousStation"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_play_circle" />
 
         <ImageButton
-            android:id="@+id/buttonFavorite"
+            android:id="@+id/buttonNextStation"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_favorite"
+            android:contentDescription="@string/action_skip_to_next"
             android:scaleType="fitXY"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/buttonSwitchStation"
             app:layout_constraintStart_toEndOf="@+id/buttonPlay"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_star_24dp" />
+            app:srcCompat="@drawable/ic_skip_next_circle" />
 
         <ImageButton
             android:id="@+id/buttonSwitchStation"
@@ -243,7 +244,7 @@
             android:scaleType="fitXY"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/buttonFavorite"
+            app:layout_constraintStart_toEndOf="@+id/buttonNextStation"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_station_queue_24dp" />
 

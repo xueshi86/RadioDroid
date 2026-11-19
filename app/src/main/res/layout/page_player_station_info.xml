@@ -10,7 +10,8 @@
         码率/编码/地区/语言元数据胶囊 →
         缓冲+流量状态胶囊（两枚挨在一起整组居中，未播放时只显示标签名）→
         正在播放行（强调色圆点 + 曲目，位于组末尾，未播放时隐藏只影响自身）；
-     ③ 备注行贴底：轻量居中文字行，空态「添加备注」提示，点击整行弹出编辑对话框。
+     ③ 底部操作行贴底：睡眠定时按钮（左）— 备注行（中，空态「添加备注」提示，
+        点击整行弹出编辑对话框）— 歌词按钮（右）；收藏按钮独立浮于右上角。
      固定布局无需滚动；风格标签与「本次/累计收听」已移除。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -187,6 +188,32 @@
                 tools:text="流量" />
         </LinearLayout>
 
+        <!-- ⑤ 累计收听胶囊：独立一行，置于缓冲/流量胶囊行的下一行、正在播放行的上一行；
+             播放中与未播放均常显（从未听过的电台显示 00:00:00），播放中每秒实时走动；
+             底色/描边由代码按配色方案注入，前导图标由代码注入（Issue #58 用户建议，
+             数据为自安装起本电台的持久累计，见 ListenStatsManager） -->
+        <TextView
+            android:id="@+id/statListenChip"
+            android:layout_width="wrap_content"
+            android:layout_height="20sp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/space_md"
+            android:drawablePadding="@dimen/space_xs"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:paddingLeft="@dimen/space_sm"
+            android:paddingTop="0dp"
+            android:paddingRight="@dimen/space_sm"
+            android:paddingBottom="0dp"
+            android:shadowColor="@color/player_hero_text_shadow"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/text_label"
+            tools:text="累计收听 00:00:00" />
+
         <!-- ⑤ 正在播放行（置于状态胶囊下一行，隐藏时只影响自身不挤动上方内容）：
              行首引导标签（强调色圆点 + 「正在播放：」引导词，代码合成为不参与
              走马灯滚动的 compound drawable，见 FragmentPlayerFull）+ 冒号后内容
@@ -244,34 +271,94 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- ⑥ 备注行（贴底）：轻量居中文字行，空态「添加备注」提示，点击整行编辑 -->
+        <!-- ⑥ 底部操作行（贴底）：睡眠定时（左）— 备注（中）— 歌词（右）。
+             v1.15 按 Issue #58 改版：定时器与控制条上的收藏迁到 Hero——收藏置于
+             右上角，定时在备注行左方，歌词在备注行右方；三枚按钮均为 40dp
+             半透明白圆底 + 白色图标，与 Hero 的胶囊/白色文字体系一致，
+             备注行占据中间剩余宽度并保持整行居中。 -->
         <LinearLayout
-            android:id="@+id/layoutStationNoteRow"
-            android:layout_width="wrap_content"
+            android:id="@+id/heroBottomBar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/space_md"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="@dimen/space_xs">
+            android:paddingStart="@dimen/space_md"
+            android:paddingLeft="@dimen/space_md"
+            android:paddingEnd="@dimen/space_md"
+            android:paddingRight="@dimen/space_md">
 
-            <TextView
-                android:id="@+id/textViewStationNote"
-                android:layout_width="wrap_content"
+            <ImageButton
+                android:id="@+id/buttonSleepTimer"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_player_hero_button"
+                android:contentDescription="@string/nav_item_add_sleep"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/ic_sleep_timer_24dp"
+                app:tint="@android:color/white" />
+
+            <LinearLayout
+                android:id="@+id/layoutStationNoteRow"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:drawablePadding="4sp"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:maxWidth="320dp"
-                android:maxLines="1"
-                android:shadowColor="@color/player_hero_text_shadow"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:textAppearance="@style/TextAppearance.RadioDroid.Note" />
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/space_xs"
+                android:layout_marginLeft="@dimen/space_xs"
+                android:layout_marginEnd="@dimen/space_xs"
+                android:layout_marginRight="@dimen/space_xs"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_xs">
+
+                <TextView
+                    android:id="@+id/textViewStationNote"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="4sp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxWidth="320dp"
+                    android:maxLines="2"
+                    android:shadowColor="@color/player_hero_text_shadow"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textAppearance="@style/TextAppearance.RadioDroid.Note" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/buttonLyrics"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_player_hero_button"
+                android:contentDescription="@string/action_lyrics"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/ic_lyrics_24dp"
+                app:tint="@android:color/white" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- ⑦ 收藏按钮（Hero 右上角）：v1.15 从底部控制条迁入，点击收藏/取消收藏当前电台，
+         图标在实心星/空心星之间切换（updateFavouriteButton）。
+         与底部两枚 Hero 按钮同尺寸、同半透明白圆底，浮在 Hero 背景之上 -->
+    <ImageButton
+        android:id="@+id/buttonFavorite"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="@dimen/space_md"
+        android:layout_marginEnd="@dimen/space_md"
+        android:layout_marginRight="@dimen/space_md"
+        android:background="@drawable/bg_player_hero_button"
+        android:contentDescription="@string/action_favorite"
+        android:padding="7dp"
+        android:scaleType="fitCenter"
+        app:srcCompat="@drawable/ic_star_border_24dp"
+        app:tint="@android:color/white" />
 </FrameLayout>

@@ -79,6 +79,16 @@
     <string name="sleep_timer_title">Parar la reproducción tras el minuto seleccionado</string>
     <string name="sleep_timer_apply">Aplicar</string>
     <string name="sleep_timer_clear">Borrar</string>
+    <string name="sleep_timer_status_running">Temporizador activo · Se detiene a las %1$s</string>
+    <string name="sleep_timer_status_preview">Se detendrá a las %1$s · Toca Iniciar temporizador</string>
+    <string name="sleep_timer_status_cancelled">Temporizador cancelado</string>
+    <string name="sleep_timer_remaining">Restante</string>
+    <string name="sleep_timer_unit_cancelled">Cancelado</string>
+    <string name="sleep_timer_presets_label">Temporizador predefinido</string>
+    <string name="sleep_timer_cancel">Cancelar temporizador</string>
+    <string name="sleep_timer_start">Iniciar temporizador</string>
+    <string name="sleep_timer_close">Cerrar</string>
+    <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Tiempo para dormir</string>
 
     <string name="nav_item_save_playlist">Guardar en lista de reproducción</string>
@@ -302,6 +312,15 @@
     <string name="equalizer_bass_boost_strength">Intensidad</string>
     <string name="equalizer_preset">Preset</string>
     <string name="equalizer_custom">Personalizado</string>
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">Aplicar a todas las emisoras favoritas</string>
+    <string name="menu_eq_clear_station_configs">Borrar configuraciones de ecualización por emisora</string>
+    <string name="eq_apply_favorites_confirm">¿Aplicar la configuración actual del ecualizador a las %1$d emisoras favoritas y sobrescribir sus configuraciones individuales?\n\nLas emisoras en reproducción aplicarán el cambio al reiniciar la reproducción.</string>
+    <string name="eq_apply_favorites_done">Aplicado a %1$d emisoras favoritas</string>
+    <string name="eq_apply_favorites_none">Aún no hay emisoras favoritas</string>
+    <string name="eq_clear_station_confirm">¿Borrar la configuración individual del ecualizador de %1$d emisoras? Después usarán la configuración global.\n\nLas emisoras en reproducción aplicarán el cambio al reiniciar la reproducción.</string>
+    <string name="eq_clear_station_done">Configuración borrada de %1$d emisoras</string>
+    <string name="eq_clear_station_none">Todas las emisoras ya usan la configuración global del ecualizador</string>
     <string name="equalizer_preset_voice">Voz</string>
     <string name="equalizer_preset_music">Música</string>
     <string name="eq_preset_normal">Normal</string>
@@ -381,6 +400,9 @@
 
     <string name="settings_other">Otros</string>
     <string name="settings_statistics">Estadísticas</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">Estadísticas de escucha por emisora</string>
+    <string name="listen_stats_empty">Aún no hay estadísticas de escucha</string>
     <string name="settings_about">Acerca de RadioDroid</string>
     <string name="settings_check_update">Buscar actualizaciones</string>
     <string name="settings_auto_check_update">Buscar actualizaciones automáticamente</string>
@@ -788,6 +810,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <!-- Player full screen labels -->
     <string name="player_stat_buffer">En búfer</string>
     <string name="player_stat_data">Datos</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">Escucha total %1$s</string>
     <string name="player_hero_now_playing">Reproduciendo: %1$s</string>
     <string name="player_hero_now_recording">Grabando: %1$s</string>
 
@@ -946,7 +970,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambiar emisora</string>
     <string name="station_switch_tab_favorites">Mis favoritas</string>
-    <string name="station_switch_tab_history">Escuchadas recientemente</string>
+    <string name="station_switch_tab_history">Historial</string>
     <string name="station_switch_show_all">Mostrar todo</string>
     <string name="station_switch_empty">No hay emisoras</string>
 </resources>

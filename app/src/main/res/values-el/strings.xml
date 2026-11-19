@@ -32,6 +32,8 @@
     <string name="action_label_refresh">Ανανέωση</string>
 
     <string name="action_local">Τοπικοί</string>
+    <string name="action_skip_to_next">Επόμενο</string>
+    <string name="action_skip_to_previous">Προηγούμενο</string>
     <string name="action_pause">Παύση</string>
     <string name="action_resume">Ξεκίνημα, ξανά</string>
     <string name="action_stop">Σταμάτημα</string>
@@ -80,6 +82,16 @@
     <string name="sleep_timer_title">Πόσα λεπτά πριν τη διακοπή;</string>
     <string name="sleep_timer_apply">Εφαρμογή</string>
     <string name="sleep_timer_clear">Καθάρισμα</string>
+    <string name="sleep_timer_status_running">Ο χρονοδιακόπτης είναι ενεργός · Διακοπή στις %1$s</string>
+    <string name="sleep_timer_status_preview">Διακοπή στις %1$s · Πατήστε Έναρξη χρονοδιακόπτη</string>
+    <string name="sleep_timer_status_cancelled">Ο χρονοδιακόπτης ακυρώθηκε</string>
+    <string name="sleep_timer_remaining">Υπόλοιπο</string>
+    <string name="sleep_timer_unit_cancelled">Ακυρώθηκε</string>
+    <string name="sleep_timer_presets_label">Προεπιλεγμένες διάρκειες</string>
+    <string name="sleep_timer_cancel">Ακύρωση χρονοδιακόπτη</string>
+    <string name="sleep_timer_start">Έναρξη χρονοδιακόπτη</string>
+    <string name="sleep_timer_close">Κλείσιμο</string>
+    <string name="sleep_timer_minutes_format">%1$d λεπτά</string>
     <string name="nav_item_add_sleep">Χρονοδιακόπτης ύπνου</string>
 
     <string name="settings_theme_selection_title">Θέμα</string>
@@ -229,6 +241,9 @@
     <string name="settings_lastfm_api_key">Κλειδί API Last.fm</string>
     <string name="settings_lastfm_api_key_desc">Εισαγάγετε ένα κλειδί API Last.fm για εμφάνιση του εξωφύλλου του κομματιού ως εικονίδιο και φόντο της συσκευής αναπαραγωγής· το εξώφυλλο εμφανίζεται και στις λεπτομέρειες του ιστορικού</string>
     <string name="settings_statistics">Στατιστικά</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">Στατιστικά ακρόασης σταθμών</string>
+    <string name="listen_stats_empty">Δεν υπάρχουν στατιστικά ακρόασης</string>
     <string name="settings_about">Σχετικά με το ΡάδιοΔροειδές</string>
     <string name="settings_check_update">Έλεγχος για ενημερώσεις</string>
     <string name="settings_auto_check_update">Αυτόματος έλεγχος για ενημερώσεις</string>
@@ -354,6 +369,8 @@
     <!-- Player full screen station info page (v3.1 hero redesign) -->
     <string name="player_stat_buffer">Buffer</string>
     <string name="player_stat_data">Δεδομένα</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">Συνολική ακρόαση %1$s</string>
     <string name="player_hero_now_playing">Παίζει τώρα: %1$s</string>
     <string name="player_hero_now_recording">Γίνεται εγγραφή: %1$s</string>
     <string name="webdav_restore_favourites_confirm">Η επαναφορά των αγαπημένων θα χρησιμοποιήσει το αρχείο αγαπημένων που είναι αποθηκευμένο στον διακομιστή.\n\n• Αντικατάσταση: η τοπική λίστα θα αντιστοιχεί ακριβώς στον διακομιστή· οι σταθμοί που υπάρχουν μόνο τοπικά θα διαγραφούν.\n• Συγχώνευση: διατηρεί όλους τους τοπικούς σταθμούς και προσθέτει εκείνους που υπάρχουν μόνο στον διακομιστή.\n\nΠριν από τη λειτουργία αποθηκεύεται αντίγραφο των τρεχόντων αγαπημένων σε αυτή τη συσκευή.</string>
@@ -433,7 +450,17 @@
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Αλλαγή σταθμού</string>
     <string name="station_switch_tab_favorites">Τα αγαπημένα μου</string>
-    <string name="station_switch_tab_history">Πρόσφατα ακούσματα</string>
+    <string name="station_switch_tab_history">Ιστορικό</string>
     <string name="station_switch_show_all">Εμφάνιση όλων</string>
     <string name="station_switch_empty">Δεν υπάρχουν σταθμοί</string>
+
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">Εφαρμογή σε όλους τους αγαπημένους σταθμούς</string>
+    <string name="menu_eq_clear_station_configs">Διαγραφή ρυθμίσεων ανά σταθμό</string>
+    <string name="eq_apply_favorites_confirm">Εφαρμογή της τρέχουσας ρύθμισης ισοσταθμιστή σε όλους τους %1$d αγαπημένους σταθμούς και αντικατάσταση των ατομικών τους ρυθμίσεων;\n\nΟι σταθμοί που παίζουν θα εφαρμόσουν την αλλαγή μετά από επανέναρξη αναπαραγωγής.</string>
+    <string name="eq_apply_favorites_done">Εφαρμόστηκε σε %1$d αγαπημένους σταθμούς</string>
+    <string name="eq_apply_favorites_none">Δεν υπάρχουν αγαπημένοι σταθμοί</string>
+    <string name="eq_clear_station_confirm">Διαγραφή των ατομικών ρυθμίσεων ισοσταθμιστή %1$d σταθμών; Στη συνέχεια θα χρησιμοποιούν τη γενική ρύθμιση.\n\nΟι σταθμοί που παίζουν θα εφαρμόσουν την αλλαγή μετά από επανέναρξη αναπαραγωγής.</string>
+    <string name="eq_clear_station_done">Οι ρυθμίσεις %1$d σταθμών διαγράφηκαν</string>
+    <string name="eq_clear_station_none">Όλοι οι σταθμοί χρησιμοποιούν ήδη τη γενική ρύθμιση ισοσταθμιστή</string>
 </resources>

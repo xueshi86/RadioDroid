@@ -1,28 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-        xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 睡眠定时器底部弹层（方案 D 沉浸玻璃）：
+     深色玻璃背景、倒计时、120 分钟上限进度条、6 档预设、取消/开始定时。
+     文案颜色全部固定为白色系，保证在浅色/深色主题下都呈沉浸式播放器风格。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sleep_timer_sheet"
+    android:orientation="vertical"
+    android:paddingStart="22dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="30dp">
+
+    <!-- 拖动条 -->
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_sleep_timer_handle" />
+
+    <!-- 标题与关闭 -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        xmlns:tools="http://schemas.android.com/tools"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp">
 
-    <SeekBar
-            android:id="@+id/timerSeekBar"
-            android:layout_width="match_parent"
-            android:layout_height="25dp"
-            android:layout_marginTop="15dp"
-            android:layout_marginBottom="15dp"
-            android:max="240"
-            />
-
-    <TextView
-            android:id="@+id/timerTextView"
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:textSize="@dimen/text_title_large"
-            android:textColor="?attr/colorAccent"
-            tools:text="5"
-    />
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:paddingStart="44dp"
+            android:paddingEnd="44dp"
+            android:text="@string/settings_sleep_timer"
+            android:textColor="#D1FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/buttonCloseTimer"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/bg_sleep_timer_close"
+            android:contentDescription="@string/sleep_timer_close"
+            android:padding="9dp"
+            android:src="@drawable/ic_sleep_timer_close" />
+    </FrameLayout>
+
+    <!-- 状态：定时中 / 待开始 / 已取消 -->
+    <TextView
+        android:id="@+id/textTimerStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:paddingStart="40dp"
+        android:paddingEnd="40dp"
+        android:textColor="#99FFFFFF"
+        android:textSize="11.5sp"
+        tools:text="定时中 · 预计 22:36 停止播放" />
+
+    <!-- 倒计时 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <!-- 固定最小宽度并右对齐：59:59 → 01:00:00 切换时数字尺寸与右侧单位位置都不跳动 -->
+        <TextView
+            android:id="@+id/textTimerCountdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:gravity="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.04"
+            android:minWidth="208dp"
+            android:textColor="#FFFFFF"
+            android:textSize="64sp"
+            tools:text="30:00" />
+
+        <TextView
+            android:id="@+id/textTimerUnit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginBottom="10dp"
+            android:layout_gravity="bottom"
+            android:text="@string/sleep_timer_remaining"
+            android:textColor="#8CFFFFFF"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- 可拖动进度：1–120 分钟自由调节（位置 0 对应 1 分钟，不会出现 0 分钟），颜色由代码跟随当前主题强调色 -->
+    <SeekBar
+        android:id="@+id/seekTimer"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="10dp"
+        android:contentDescription="@string/settings_sleep_timer"
+        android:max="119"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:progress="9"
+        android:saveEnabled="false"
+        android:splitTrack="false"
+        tools:progress="9" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:letterSpacing="0.14"
+        android:text="@string/sleep_timer_presets_label"
+        android:textAllCaps="true"
+        android:textColor="#6BFFFFFF"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <!-- 3×2 预设，代码中填充 5/10/15/30/60/90 分钟 -->
+    <GridLayout
+        android:id="@+id/gridTimerPresets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:columnCount="3"
+        android:rowCount="2" />
+
+    <!-- 取消 / 开始 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/textTimerCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:paddingStart="2dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp"
+            android:text="@string/sleep_timer_cancel"
+            android:textColor="#9EFFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/textTimerStart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="26dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="26dp"
+            android:paddingBottom="13dp"
+            android:text="@string/sleep_timer_start"
+            android:textColor="#0E1116"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>

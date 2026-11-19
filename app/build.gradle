@@ -49,8 +49,8 @@ android {
         minSdkVersion 16
         targetSdkVersion 33
 
-        versionCode 123
-        versionName "1.14"
+        versionCode 124
+        versionName "1.15"
 
         multiDexEnabled true
         vectorDrawables.useSupportLibrary = true

@@ -82,6 +82,16 @@
     <string name="sleep_timer_title">Smetti la riproduzione dopo il minuto selezionato</string>
     <string name="sleep_timer_apply">Applica</string>
     <string name="sleep_timer_clear">Annulla</string>
+    <string name="sleep_timer_status_running">Timer attivo · Stop alle %1$s</string>
+    <string name="sleep_timer_status_preview">Stop alle %1$s · Tocca Avvia timer</string>
+    <string name="sleep_timer_status_cancelled">Timer annullato</string>
+    <string name="sleep_timer_remaining">Rimasto</string>
+    <string name="sleep_timer_unit_cancelled">Annullato</string>
+    <string name="sleep_timer_presets_label">Durate preimpostate</string>
+    <string name="sleep_timer_cancel">Annulla timer</string>
+    <string name="sleep_timer_start">Avvia timer</string>
+    <string name="sleep_timer_close">Chiudi</string>
+    <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Tempo di sonno</string>
 
     <string name="nav_item_save_playlist">Esporta preferiti nella playlist</string>
@@ -319,6 +329,9 @@
     <string name="settings_lastfm_api_key">Chiave API Last.fm</string>
     <string name="settings_lastfm_api_key_desc">Inserisci una chiave API Last.fm per mostrare la copertina del brano in riproduzione come icona e sfondo del lettore; compare anche nei dettagli della cronologia brani</string>
     <string name="settings_statistics">Statistiche</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">Statistiche di ascolto delle stazioni</string>
+    <string name="listen_stats_empty">Nessuna statistica di ascolto</string>
     <string name="settings_about">Circa RadioDroid</string>
     <string name="settings_check_update">Controlla aggiornamenti</string>
     <string name="settings_auto_check_update">Controlla aggiornamenti automaticamente</string>
@@ -553,6 +566,8 @@
     <!-- Player full screen station info page (v3.1 hero redesign) -->
     <string name="player_stat_buffer">Buffer</string>
     <string name="player_stat_data">Dati</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">Ascolto totale %1$s</string>
     <string name="player_hero_now_playing">In riproduzione: %1$s</string>
     <string name="player_hero_now_recording">Registrazione: %1$s</string>
     <string name="webdav_restore_favourites_confirm">Il ripristino dei preferiti utilizzerà il file dei preferiti salvato sul server.\n\n• Sostituisci: l’elenco locale corrisponderà esattamente al server; le stazioni esistenti solo in locale verranno rimosse.\n• Unisci: mantiene tutte le stazioni locali e aggiunge le stazioni presenti solo sul server.\n\nPrima dell’operazione verrà salvata una copia dei preferiti attuali su questo dispositivo.</string>
@@ -632,7 +647,17 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambia stazione</string>
     <string name="station_switch_tab_favorites">I miei preferiti</string>
-    <string name="station_switch_tab_history">Ascoltati di recente</string>
+    <string name="station_switch_tab_history">Cronologia</string>
     <string name="station_switch_show_all">Mostra tutto</string>
     <string name="station_switch_empty">Nessuna stazione</string>
+
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">Applica a tutte le stazioni preferite</string>
+    <string name="menu_eq_clear_station_configs">Elimina le configurazioni per stazione</string>
+    <string name="eq_apply_favorites_confirm">Applicare la configurazione attuale dell\'equalizzatore a tutte le %1$d stazioni preferite sovrascrivendo le loro configurazioni individuali?\n\nLe stazioni in riproduzione applicheranno la modifica al riavvio della riproduzione.</string>
+    <string name="eq_apply_favorites_done">Applicato a %1$d stazioni preferite</string>
+    <string name="eq_apply_favorites_none">Nessuna stazione preferita</string>
+    <string name="eq_clear_station_confirm">Eliminare la configurazione individuale dell\'equalizzatore di %1$d stazioni? In seguito useranno la configurazione globale.\n\nLe stazioni in riproduzione applicheranno la modifica al riavvio della riproduzione.</string>
+    <string name="eq_clear_station_done">Configurazione eliminata per %1$d stazioni</string>
+    <string name="eq_clear_station_none">Tutte le stazioni usano già la configurazione globale dell\'equalizzatore</string>
 </resources>

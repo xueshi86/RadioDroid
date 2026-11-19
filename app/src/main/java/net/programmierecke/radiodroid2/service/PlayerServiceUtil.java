@@ -16,6 +16,7 @@ import android.util.TypedValue;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
@@ -186,6 +187,64 @@ public class PlayerServiceUtil {
             } catch (RemoteException e) {
                 Log.e("", "" + e);
             }
+        }
+    }
+
+    // ── 点播来源列表 ────────────────────────────────────────────────────────
+    // DataRadioStation.queue 不参与 Parcel，跨 Binder 进入播放服务后会丢失，
+    // 导致「上一台/下一台」只能回退到收藏/历史。服务与界面同进程，这里用静态字段
+    // 把点击时列表的显示顺序随点播一起带过去，服务取走后立即清空。
+
+    @Nullable
+    private static List<DataRadioStation> pendingPlaybackQueue;
+    @Nullable
+    private static String pendingPlaybackQueueSource;
+
+    /**
+     * 记录本次点播来自哪个电台列表（按界面当前显示顺序）。
+     * 仅对紧接着的一次点播生效，播放服务取走或下一次点播时覆盖。
+     */
+    public static void setPlaybackQueue(@Nullable List<DataRadioStation> queue) {
+        pendingPlaybackQueue = queue == null ? null : new ArrayList<>(queue);
+    }
+
+    /**
+     * 记录本次点播来源（收藏/历史/其他），用于服务重启后恢复切台队列。
+     */
+    public static void setPlaybackQueueSource(@Nullable String source) {
+        pendingPlaybackQueueSource = source;
+    }
+
+    /**
+     * 播放服务取走本次点播的列表快照及来源。电台不在列表中或列表为空时返回 null。
+     */
+    @Nullable
+    public static QueueSnapshot takePlaybackQueue(@Nullable DataRadioStation station) {
+        List<DataRadioStation> queue = pendingPlaybackQueue;
+        String source = pendingPlaybackQueueSource;
+        pendingPlaybackQueue = null;
+        pendingPlaybackQueueSource = null;
+
+        if (queue == null || queue.isEmpty() || station == null || station.StationUuid == null) {
+            return null;
+        }
+        for (DataRadioStation item : queue) {
+            if (item != null && station.StationUuid.equals(item.StationUuid)) {
+                return new QueueSnapshot(queue, source);
+            }
+        }
+        return null;
+    }
+
+    /** 点播列表快照：按界面顺序排列的电台及来源类型。 */
+    public static final class QueueSnapshot {
+        public final List<DataRadioStation> stations;
+        @Nullable
+        public final String source;
+
+        QueueSnapshot(List<DataRadioStation> stations, @Nullable String source) {
+            this.stations = stations;
+            this.source = source;
         }
     }
 
@@ -1427,6 +1486,21 @@ public class PlayerServiceUtil {
         if (itsPlayerService != null) {
             try {
                 return itsPlayerService.getTotalPlayTime();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * 当前电台本次收听会话中尚未落盘的毫秒数（播放中实时递增；未播放返回 0）。
+     * UI 叠加在持久统计之上做实时走动显示。
+     */
+    public static long getStationListenExtraMillis() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getStationListenExtraMillis();
             } catch (RemoteException e) {
                 Log.e("", "" + e);
             }

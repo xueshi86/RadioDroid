@@ -1622,59 +1622,10 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
     }
 
     private void changeTimer() {
-        final AlertDialog.Builder seekDialog = new AlertDialog.Builder(this, Utils.getAlertDialogThemeResId(this));
-        View seekView = View.inflate(this, R.layout.layout_timer_chooser, null);
-
-        seekDialog.setTitle(R.string.sleep_timer_title);
-        seekDialog.setView(seekView);
-
-        final TextView seekTextView = (TextView) seekView.findViewById(R.id.timerTextView);
-        final SeekBar seekBar = (SeekBar) seekView.findViewById(R.id.timerSeekBar);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                seekTextView.setText(String.valueOf(progress));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-
-            }
-        });
-
-        long currenTimerSeconds = PlayerServiceUtil.getTimerSeconds();
-        long currentTimer;
-        if (currenTimerSeconds <= 0) {
-            currentTimer = sharedPref.getInt("sleep_timer_default_minutes", 10);
-        } else if (currenTimerSeconds < 60) {
-            currentTimer = 1;
-        } else {
-            currentTimer = currenTimerSeconds / 60;
+        if (getSupportFragmentManager().findFragmentByTag(SleepTimerSheetDialog.FRAGMENT_TAG) != null) {
+            return;
         }
-        seekBar.setProgress((int) currentTimer);
-        seekDialog.setPositiveButton(R.string.sleep_timer_apply, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                PlayerServiceUtil.clearTimer();
-                PlayerServiceUtil.addTimer(seekBar.getProgress() * 60);
-                sharedPref.edit().putInt("sleep_timer_default_minutes", seekBar.getProgress()).apply();
-            }
-        });
-
-        seekDialog.setNegativeButton(R.string.sleep_timer_clear, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                PlayerServiceUtil.clearTimer();
-            }
-        });
-
-        seekDialog.create();
-        seekDialog.show();
+        new SleepTimerSheetDialog().show(getSupportFragmentManager(), SleepTimerSheetDialog.FRAGMENT_TAG);
     }
 
     private void playRandomStation() {

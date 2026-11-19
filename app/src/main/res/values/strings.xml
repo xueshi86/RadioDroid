@@ -101,6 +101,16 @@
     <string name="sleep_timer_hint">Enter minutes between 1 and 99</string>
     <string name="sleep_timer_apply">Apply</string>
     <string name="sleep_timer_clear">Clear</string>
+    <string name="sleep_timer_status_running">Timer running · Stop at %1$s</string>
+    <string name="sleep_timer_status_preview">Stop at %1$s · Tap Start timer</string>
+    <string name="sleep_timer_status_cancelled">Timer cancelled</string>
+    <string name="sleep_timer_remaining">Remaining</string>
+    <string name="sleep_timer_unit_cancelled">Cancelled</string>
+    <string name="sleep_timer_presets_label">Preset timer</string>
+    <string name="sleep_timer_cancel">Cancel timer</string>
+    <string name="sleep_timer_start">Start timer</string>
+    <string name="sleep_timer_close">Close</string>
+    <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Sleep timer</string>
     <string name="action_random_play">Random play</string>
 
@@ -600,6 +610,15 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="equalizer_open_external_summary">Open your device\'s built-in audio effect panel (if available)</string>
     <string name="equalizer_use_builtin">Use Built-in Equalizer</string>
     <string name="equalizer_no_external">No system equalizer found. Using built-in equalizer.</string>
+    <!-- 均衡器批量操作（Issue #58 用户建议）：应用到收藏 / 清除电台专属配置 -->
+    <string name="menu_eq_apply_favorites">Apply to all favourite stations</string>
+    <string name="menu_eq_clear_station_configs">Clear per-station equalizer configs</string>
+    <string name="eq_apply_favorites_confirm">Apply the current equalizer configuration to all %1$d favourite stations and overwrite their individual configurations?\n\nStations currently playing will pick up the change after playback restarts.</string>
+    <string name="eq_apply_favorites_done">Applied to %1$d favourite stations</string>
+    <string name="eq_apply_favorites_none">No favourite stations yet</string>
+    <string name="eq_clear_station_confirm">Remove the individual equalizer configuration of %1$d stations? They will then use the global equalizer configuration.\n\nStations currently playing will pick up the change after playback restarts.</string>
+    <string name="eq_clear_station_done">Cleared configurations of %1$d stations</string>
+    <string name="eq_clear_station_none">All stations already use the global equalizer configuration</string>
     <string name="sort_by_none">Custom Order</string>
     <string name="sort_by_name">Sort by Name</string>
     <string name="sort_by_click_count">Sort by Popularity</string>
@@ -669,6 +688,9 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
     <string name="settings_other">Other</string>
     <string name="settings_statistics">Statistics</string>
+    <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
+    <string name="settings_listen_stats">Station listening statistics</string>
+    <string name="listen_stats_empty">No listening statistics yet</string>
     <string name="statistics_total_stations">Total stations (incl. broken)</string>
     <string name="statistics_working_stations">Working stations</string>
     <string name="statistics_broken_stations">Broken stations</string>
@@ -905,6 +927,8 @@ The app will automatically restart to load the new database.</string>
     <!-- Player full screen station info page (v3.1 hero redesign) -->
     <string name="player_stat_buffer">Buffered</string>
     <string name="player_stat_data">Data used</string>
+    <!-- 电台累计收听（Issue #58 用户建议第 3 点）：自安装起本电台的持久累计收听时长 -->
+    <string name="player_stat_listen_total">Total listening %1$s</string>
     <string name="player_hero_now_playing">Now playing: %1$s</string>
     <string name="player_hero_now_recording">Now recording: %1$s</string>
     <string name="webdav_restore_favourites_confirm">Restoring favourites will use the favourites file stored on the server.\n\n• Overwrite: the local list will match the server exactly; stations that only exist locally will be removed.\n• Merge: keep all local stations and add stations that only exist on the server.\n\nA copy of your current favourites is saved on this device before the operation.</string>
@@ -942,7 +966,7 @@ The app will automatically restart to load the new database.</string>
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Switch station</string>
     <string name="station_switch_tab_favorites">My favorites</string>
-    <string name="station_switch_tab_history">Recently played</string>
+    <string name="station_switch_tab_history">History</string>
     <string name="station_switch_show_all">Show all</string>
     <string name="station_switch_empty">No stations</string>
 </resources>

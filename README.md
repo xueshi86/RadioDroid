@@ -367,6 +367,8 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 
 同时支持电台个性化均衡器设置：在电台详情中点击均衡器按钮，可为单个电台单独配置均衡器参数，实现不同电台自动切换不同音效的个性化体验。
 
+均衡器页右上角溢出菜单还提供两个批量操作（Issue #58）：**「应用到所有收藏电台」** 可把当前均衡器配置一键覆盖写入全部收藏电台；**「清除所有电台专属配置」** 可一键删除全部电台个性化配置、回退为全局均衡器配置。未单独设置过均衡器的电台本就自动使用全局配置。
+
 #### 电台缓存策略
 
 电台详情中提供「缓存策略」配置按钮，允许为每个电台单独设置播放缓冲策略，实现个性化的播放体验：
@@ -403,8 +405,10 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 - **收藏电台**：支持添加/移除收藏，长按拖拽排序（任意排序状态下可用，拖拽后自动切换为自定义顺序），滑动删除，撤销操作（Snackbar），M3U 导入/导出（导出文件附带电台图标地址；本地数据库同步后会自动补全旧文件缺失的封面）
 - **历史记录**：播放过的电台列表，支持 M3U 导出，一键清除
 - **内置歌词**：曲目详情「查看歌词」打开内置歌词面板，来源按 LRCLIB → LrcAPI → 网易云音乐依次降级尝试，支持自定义/自建实例地址与本地缓存；详见「内置歌词」章节
-- **睡眠定时器**：SeekBar 设置分钟数，终点自动停止播放，保存默认值
-- **换台与定时快捷入口**：全屏播放器控制条扩展为 定时 · 录音 · 播放 · 收藏 · 换台 五键；「定时」直接调起睡眠定时器对话框，「换台」弹出「我的收藏 / 最近收听」底部弹层，点击电台即换台播放，右上角「显示全部」跳转对应列表页
+- **睡眠定时器**：沉浸式深色玻璃底部弹层，大号倒计时 + 预计停止时间 + 可拖动的 1–120 分钟进度条；提供 5/10/15/30/60/90 分钟六档预设，也可自由选择任意分钟数，取消/开始定时一键操作，并保存默认时长
+- **控制条与 Hero 快捷入口**：全屏播放器控制条为 录音 · 上一台 · 播放 · 下一台 · 换台 五键，上一台/下一台严格沿当前点播来源列表（收藏、历史、本地电台、访问/投票排行、最近更新、搜索结果等）的显示顺序切换；「换台」弹出「我的收藏 / 历史」底部弹层，点击电台即换台播放，右上角「显示全部」跳转对应列表页。收藏按钮位于信息页 Hero 右上角，睡眠定时器与歌词按钮分列 Hero 底部备注行左右，歌词直接打开内置歌词面板
+- **累计收听时长**：电台信息页 Hero 的缓冲/流量胶囊下一行常显「累计收听」胶囊（时:分:秒，播放中每秒实时走动，未听过显示 00:00:00）；统计自安装起本电台的累计收听时长，持久保存直至卸载应用，随「导出/导入设置」与 WebDAV 设置备份/恢复一同携带（Issue #58）
+- **电台收听统计**：设置 → 其他 → 统计项下新增入口，打开紧凑模式列表（电台图标 · 名称 · 累计收听时长），只列听过的电台并按累计时长从多到少排序（Issue #58）
 - **闹钟**：支持设置指定时间自动播放指定电台。闹钟默认仅生效一次，如需每天重复请在闹钟编辑界面开启「重复」开关。点闹钟页工具条「+」直接进入闹钟设置界面（电台、时间、音量渐增等设置项齐全），在界面内点时间按钮选择时间；点「取消」不会留下未确认的闹钟
 - **录音功能**：录制当前播放的电台流为音频文件，无需存储权限；同一分钟内重复录制同一曲目时文件名自动追加序号（_1、_2…），不会覆盖旧录音；录音可在列表长按「导出」到自选位置或「分享」到其它应用；录音列表每条录音前显示所属电台图标，与「本台曲目 / 曲目历史」一致
 - **电台详情展开**：点击展开按钮显示网站访问、分享、添加闹钟等操作
@@ -708,6 +712,8 @@ Two sets of presets available. One uses the Android system's built-in equalizer 
 
 Also supports per-station equalizer customization: tap the equalizer button in station details to configure equalizer parameters for individual stations, enabling automatic switching to different sound profiles when switching stations.
 
+The overflow menu at the top-right of the equalizer page provides two bulk actions (Issue #58): **"Apply to all favourite stations"** overwrites the individual equalizer config of every favourite station with the current one, and **"Clear per-station equalizer configs"** removes all station-specific configurations so stations fall back to the global equalizer. Stations without an individual config already use the global configuration automatically.
+
 #### Per-Station Buffer Strategy
 
 The station details page provides a **Buffer Strategy** configuration button, allowing you to set a specific playback buffering strategy for each individual station:
@@ -775,7 +781,9 @@ A full visual pass over the original interface, leaving page structure, navigati
 - **Favorites**: Add/remove with undo snackbar, long-press drag to reorder (works in any sort mode; dragging switches to Custom Order), swipe-to-delete, M3U import/export (exported files include station icon URLs; covers missing from older files are backfilled automatically once the local database is synced)
 - **History**: Played station list with M3U export, one-tap clear
 - **Built-in Lyrics**: "View lyrics" opens a built-in lyrics panel; sources are tried in fallback order LRCLIB → LrcAPI → NetEase Cloud Music, with custom/self-hosted instance URLs and local caching supported — see the "Built-in Lyrics" section for details
-- **Sleep Timer**: SeekBar dialog, auto-stops playback, saves default
+- **Sleep Timer**: Immersive dark glass bottom sheet with a large countdown, expected stop time, and a draggable 1–120 minute slider; six presets (5/10/15/30/60/90 min) plus any custom minute, cancel/start actions, and remembered default duration
+- **Total Listening Time**: A "Total listening" chip is always shown in the hero area of the station info page (below the buffer/data chip row; HH:MM:SS, ticking every second while playing, 00:00:00 for never-played stations). It accumulates per station since app installation and persists until uninstall; the data is carried along by Settings export/import and WebDAV settings backup/restore (Issue #58)
+- **Station Listening Statistics**: A new entry under Settings → Other → Statistics opens a compact list (station icon · name · total listening time) that only includes played stations, sorted by accumulated time in descending order (Issue #58)
 - **Alarm**: Schedule a station to play at a specified time. Alarms are one-time by default; enable the "repeat" toggle in the alarm editor for daily recurrence
 - **Recording**: Record live radio streams to audio files without storage permissions; long-press a recording to export it to a chosen location or share it to other apps
 - **Station Detail Expansion**: Website visit, share, alarm

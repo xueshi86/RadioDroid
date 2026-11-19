@@ -572,6 +572,11 @@
             android:key="show_statistics"
             android:title="@string/settings_statistics" />
 
+        <!-- 电台收听统计（Issue #58 用户建议第 3 点）：听过的电台按累计时长排序 -->
+        <Preference
+            android:key="listen_stats"
+            android:title="@string/settings_listen_stats" />
+
         <Preference
             android:key="show_about"
             android:title="@string/settings_about" />

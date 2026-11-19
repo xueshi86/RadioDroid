@@ -36,6 +36,7 @@ long getTransferredBytes();
 long getBufferedSeconds();
 long getLastPlayStartTime();
 long getTotalPlayTime();
+long getStationListenExtraMillis();
 boolean getIsHls();
 PauseReason getPauseReason();
 boolean isNotificationActive();

@@ -89,6 +89,10 @@
             android:name=".ui.EqualizerActivity"
             android:label="@string/settings_equalizer"
             android:exported="false" />
+        <activity
+            android:name=".ui.ActivityListenStats"
+            android:label="@string/settings_listen_stats"
+            android:exported="false" />
         <service
             android:name="net.programmierecke.radiodroid2.service.PlayerService"
             android:exported="true"

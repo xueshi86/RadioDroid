@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hero 图上圆形操作按钮底：常态半透明白（与方言元数据胶囊 tagBackgroundColor
+     同值 #2BFFFFFF），按下加深到 30% 白。不使用 ripple，保证 minSdk 16 兼容。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <solid android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#2BFFFFFF" />
+        </shape>
+    </item>
+</selector>

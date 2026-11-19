@@ -83,6 +83,7 @@ import net.programmierecke.radiodroid2.players.exoplayer.OffloadSupportDetector;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateManager;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateWorker;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.ui.ActivityListenStats;
 import net.programmierecke.radiodroid2.ui.DatabaseUpdateProgressDialog;
 import net.programmierecke.radiodroid2.updater.UpdateChecker;
 import net.programmierecke.radiodroid2.updater.UpdateDownloader;
@@ -659,6 +660,15 @@ public class FragmentSettings extends PreferenceFragmentCompat implements Shared
                     FragmentServerInfo f = new FragmentServerInfo();
                     FragmentTransaction fragmentTransaction = getFragmentManager().beginTransaction();
                     fragmentTransaction.replace(R.id.containerView, f).addToBackStack(String.valueOf(FRAGMENT_FROM_BACKSTACK)).commit();
+                    return false;
+                }
+            });
+
+            // 电台收听统计：独立列表页，只列听过的电台并按累计时长从多到少排序（Issue #58）
+            findPreference("listen_stats").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    startActivity(new Intent(getActivity(), ActivityListenStats.class));
                     return false;
                 }
             });
@@ -3133,83 +3143,9 @@ public class FragmentSettings extends PreferenceFragmentCompat implements Shared
     }
 
     private void showSleepTimerDialog() {
-        final androidx.appcompat.app.AlertDialog.Builder seekDialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()));
-        View seekView = View.inflate(requireContext(), R.layout.layout_timer_chooser, null);
-
-        seekDialog.setTitle(R.string.sleep_timer_title);
-        seekDialog.setView(seekView);
-
-        final TextView seekTextView = (TextView) seekView.findViewById(R.id.timerTextView);
-        final SeekBar seekBar = (SeekBar) seekView.findViewById(R.id.timerSeekBar);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                seekTextView.setText(String.valueOf(progress));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-
-            }
-        });
-
-        SharedPreferences sharedPref = android.preference.PreferenceManager.getDefaultSharedPreferences(requireContext());
-        long currenTimerSeconds = PlayerServiceUtil.getTimerSeconds();
-        long currentTimer;
-        if (currenTimerSeconds <= 0) {
-            currentTimer = sharedPref.getInt("sleep_timer_default_minutes", 10);
-        } else if (currenTimerSeconds < 60) {
-            currentTimer = 1;
-        } else {
-            currentTimer = currenTimerSeconds / 60;
+        if (getParentFragmentManager().findFragmentByTag(SleepTimerSheetDialog.FRAGMENT_TAG) != null) {
+            return;
         }
-        seekBar.setProgress((int) currentTimer);
-        
-        // 根据当前定时器状态更新摘要文本
-        Preference sleepTimerPref = findPreference("sleep_timer");
-        if (sleepTimerPref != null) {
-            if (currenTimerSeconds > 0) {
-                int minutes = (int) (currenTimerSeconds < 60 ? 1 : currenTimerSeconds / 60);
-                sleepTimerPref.setSummary(getString(R.string.settings_sleep_timer_desc).replace("%1$s", String.valueOf(minutes)));
-            } else {
-                sleepTimerPref.setSummary(getString(R.string.settings_sleep_timer_desc_not_set));
-            }
-        }
-        
-        seekDialog.setPositiveButton(R.string.sleep_timer_apply, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                PlayerServiceUtil.clearTimer();
-                PlayerServiceUtil.addTimer(seekBar.getProgress() * 60);
-                sharedPref.edit().putInt("sleep_timer_default_minutes", seekBar.getProgress()).apply();
-                
-                // 更新摘要文本
-                Preference sleepTimerPref = findPreference("sleep_timer");
-                if (sleepTimerPref != null) {
-                    sleepTimerPref.setSummary(getString(R.string.settings_sleep_timer_desc).replace("%1$s", String.valueOf(seekBar.getProgress())));
-                }
-            }
-        });
-
-        seekDialog.setNegativeButton(R.string.sleep_timer_clear, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                PlayerServiceUtil.clearTimer();
-                
-                // 重置摘要文本
-                Preference sleepTimerPref = findPreference("sleep_timer");
-                if (sleepTimerPref != null) {
-                    sleepTimerPref.setSummary(getString(R.string.settings_sleep_timer_desc_not_set));
-                }
-            }
-        });
-
-        seekDialog.create();
-        seekDialog.show();
+        new SleepTimerSheetDialog().show(getParentFragmentManager(), SleepTimerSheetDialog.FRAGMENT_TAG);
     }
 }

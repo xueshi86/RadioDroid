@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 歌词按钮图标：八分音符（细线描边，与定时圆钟同款笔画）。
+     不使用「气泡+文字行」造型，避免与换台按钮的方框列表图标混淆。
+     颜色走 ?attr/presetAccentColor，Hero 中由 ImageButton 统一 tint 为白色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 符头：略向右倾斜的椭圆 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/presetAccentColor"
+        android:strokeWidth="1.2"
+        android:pathData="M5.9,17.9 a2.9,2.3 0 1 0 5.8,0 a2.9,2.3 0 1 0 -5.8,0 Z" />
+
+    <!-- 符干 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/presetAccentColor"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M11.7,17.6 V6.1" />
+
+    <!-- 符尾 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="?attr/presetAccentColor"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11.7,6.1 C14.9,7.3 16.7,9.5 16.7,12.5 C15.6,10.6 13.9,9.5 11.7,9" />
+</vector>

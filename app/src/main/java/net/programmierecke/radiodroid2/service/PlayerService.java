@@ -37,6 +37,7 @@ import android.os.RemoteException;
 import android.support.v4.media.MediaMetadataCompat;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.JobIntentService;
 import androidx.media.app.NotificationCompat.MediaStyle;
 import androidx.media.session.MediaButtonReceiver;
@@ -149,6 +150,12 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
 
     private DataRadioStation currentStation;
 
+    // 本次点播来源列表快照（按用户点击时界面的显示顺序）。收藏页面点播就按收藏顺序、
+    // 历史/本地/排行/搜索等列表同理；为空时回退到收藏/历史（见 resolveQueue）。
+    private List<DataRadioStation> playbackQueue;
+    @Nullable
+    private String playbackQueueSource;
+
     // 闹钟播放时的音量渐增参数（直接控制系统音量）
     private boolean currentIsAlarm = false;
     private boolean alarmFadeApplied = false;
@@ -233,6 +240,19 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
     private long totalPlayTimeAccumulatedMillis = 0;
     private long currentPlayingSessionStart = 0;
     private boolean playStateIsPlaying = false;
+
+    // ---- 电台累计收听统计（Issue #58 用户建议第 3 点）----
+    /** 持久化收听统计管理器（默认 SharedPreferences，随设置导出/备份） */
+    private net.programmierecke.radiodroid2.ListenStatsManager listenStatsManager;
+    /** 当前电台收听会话的起始时间戳（0 = 无未结算会话） */
+    private long listenStatsSessionStart = 0;
+    /** 会话归属电台（uuid/名称/图标，结算时写入统计） */
+    private String listenStatsStationUuid = null;
+    private String listenStatsStationName = null;
+    private String listenStatsStationIcon = null;
+    /** 周期落盘任务：播放中每 60s 结算一次，服务被杀最多丢 60 秒 */
+    private Runnable listenStatsFlushRunnable;
+    private static final long LISTEN_STATS_FLUSH_INTERVAL_MS = 60 * 1000;
     /**
      * 本次播放会话是否已完成“静音→均衡器附着→音量渐入”初始化。
      * ExoPlayer 对同一会话可能连续通知多次 Playing（STATE_READY 回调与
@@ -461,6 +481,15 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             }
             return total / 1000;
         }
+
+        @Override
+        public long getStationListenExtraMillis() throws RemoteException {
+            // 当前电台本次收听会话中尚未落盘的部分，UI 用于实时走动显示
+            if (playStateIsPlaying && listenStatsSessionStart > 0) {
+                return System.currentTimeMillis() - listenStatsSessionStart;
+            }
+            return 0;
+        }
     };
 
     private MediaSessionCompat.Callback mediaSessionCallback = null;
@@ -602,6 +631,21 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
 
         handler = new Handler(getMainLooper());
 
+        listenStatsManager = ((RadioDroidApp) getApplication()).getListenStatsManager();
+        listenStatsFlushRunnable = new Runnable() {
+            @Override
+            public void run() {
+                // 播放中周期性把未结算时长落盘，服务被杀最多丢一个周期
+                if (listenStatsSessionStart > 0 && listenStatsStationUuid != null) {
+                    final long now = System.currentTimeMillis();
+                    listenStatsManager.addMillis(listenStatsStationUuid, listenStatsStationName,
+                            listenStatsStationIcon, now - listenStatsSessionStart);
+                    listenStatsSessionStart = now;
+                    handler.postDelayed(this, LISTEN_STATS_FLUSH_INTERVAL_MS);
+                }
+            }
+        };
+
         itsContext = this;
         timer = null;
         powerManager = (PowerManager) itsContext.getSystemService(Context.POWER_SERVICE);
@@ -684,6 +728,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         stopAlarmVolumeOverride();
 
         stop();
+
+        settleListenStats(); // onDestroy 兜底结算：防止跳过状态回调时丢失收听时长
 
         mediaSession.release();
 
@@ -822,11 +868,15 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
     }
 
     private void playWithoutWarnings(DataRadioStation station) {
-        setStation(station);
+        // 上一台/下一台切换：保持本次点播来源列表不变，不能走 setStation 重新取快照
+        this.currentStation = station;
         playCurrentStation(false);
     }
 
     public void setStation(DataRadioStation station) {
+        PlayerServiceUtil.QueueSnapshot snapshot = PlayerServiceUtil.takePlaybackQueue(station);
+        this.playbackQueue = snapshot != null ? snapshot.stations : null;
+        this.playbackQueueSource = snapshot != null ? snapshot.source : null;
         this.currentStation = station;
     }
 
@@ -844,11 +894,16 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         }
 
         String source = QUEUE_SOURCE_OTHER;
-        StationSaveManager queue = resolveQueue();
-        if (queue == radioDroidApp.getFavouriteManager()) {
-            source = QUEUE_SOURCE_FAVORITES;
-        } else if (queue == radioDroidApp.getHistoryManager()) {
-            source = QUEUE_SOURCE_HISTORY;
+        if (playbackQueue != null && playbackQueueSource != null) {
+            // 点播时已明确记录来源（收藏/历史/其他列表），直接沿用
+            source = playbackQueueSource;
+        } else {
+            StationSaveManager queue = resolveQueue();
+            if (queue == radioDroidApp.getFavouriteManager()) {
+                source = QUEUE_SOURCE_FAVORITES;
+            } else if (queue == radioDroidApp.getHistoryManager()) {
+                source = QUEUE_SOURCE_HISTORY;
+            }
         }
 
         sharedPref.edit()
@@ -858,8 +913,9 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
     }
 
     /**
-     * 解析上一台/下一台的遍历列表。搜索结果、本地电台等页面直接使用数据库对象，
-     * queue 未绑定；此时回退到包含该电台的收藏/历史列表，避免空指针。
+     * 解析上一台/下一台的遍历列表（未携带点播列表快照时的兜底）。
+     * 正常点播会由 {@link #neighbourFromPlaybackQueue(boolean)} 按界面列表顺序切换；
+     * 服务重启、外部控制器等没有快照的场景，才回退到包含该电台的收藏/历史列表。
      */
     private StationSaveManager resolveQueue() {
         if (currentStation == null || currentStation.StationUuid == null) {
@@ -955,8 +1011,11 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         }
 
         setMediaPlaybackState(PlaybackStateCompat.STATE_SKIPPING_TO_NEXT);
-        StationSaveManager queue = resolveQueue();
-        DataRadioStation station = queue != null ? queue.getNextById(currentStation.StationUuid) : null;
+        DataRadioStation station = neighbourFromPlaybackQueue(true);
+        if (station == null) {
+            StationSaveManager queue = resolveQueue();
+            station = queue != null ? queue.getNextById(currentStation.StationUuid) : null;
+        }
 
         if (station != null) {
             playWithoutWarnings(station);
@@ -968,11 +1027,45 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             return;
         }
 
-        StationSaveManager queue = resolveQueue();
-        DataRadioStation station = queue != null ? queue.getPreviousById(currentStation.StationUuid) : null;
+        DataRadioStation station = neighbourFromPlaybackQueue(false);
+        if (station == null) {
+            StationSaveManager queue = resolveQueue();
+            station = queue != null ? queue.getPreviousById(currentStation.StationUuid) : null;
+        }
         if (station != null) {
             playWithoutWarnings(station);
         }
+    }
+
+    /**
+     * 按本次点播来源列表的顺序取上一台/下一台（循环）。
+     * 列表来自用户点击电台时所在的页面，因此收藏页就是收藏顺序、历史页就是历史顺序，
+     * 本地电台、访问/投票排行、最近更新、搜索结果等页面同理。
+     */
+    @Nullable
+    private DataRadioStation neighbourFromPlaybackQueue(boolean next) {
+        if (playbackQueue == null || playbackQueue.isEmpty() || currentStation == null
+                || currentStation.StationUuid == null) {
+            return null;
+        }
+
+        final int size = playbackQueue.size();
+        int currentIndex = -1;
+        for (int i = 0; i < size; i++) {
+            DataRadioStation item = playbackQueue.get(i);
+            if (item != null && currentStation.StationUuid.equals(item.StationUuid)) {
+                currentIndex = i;
+                break;
+            }
+        }
+        if (currentIndex < 0) {
+            return null;
+        }
+
+        int targetIndex = next
+                ? (currentIndex + 1) % size
+                : (currentIndex - 1 + size) % size;
+        return playbackQueue.get(targetIndex);
     }
 
     /**
@@ -1037,6 +1130,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         radioPlayer.stop();
         releaseWakeLockAndWifiLock();
         clearTimer();
+        settleListenStats(); // 结算并关闭当前电台收听会话（无会话时为空操作）
         totalPlayTimeAccumulatedMillis = 0;
         currentPlayingSessionStart = 0;
 
@@ -2148,6 +2242,44 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         connectivityChecker.stopListening(PlayerService.this);
     }
 
+    // ---- 电台累计收听统计（Issue #58 用户建议第 3 点）----
+    // 语义：自 App 安装起按电台累计的持久收听时长（区别于旧版仅服务运行期合计的 totalPlayTime）
+
+    /** 开始（或继续）当前电台的收听统计会话；换台时先结算上一台。 */
+    private void openListenStatsSession() {
+        final DataRadioStation station = currentStation;
+        if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
+            return;
+        }
+        if (listenStatsSessionStart > 0) {
+            if (station.StationUuid.equals(listenStatsStationUuid)) {
+                return; // 同一台会话继续，不重置起点
+            }
+            settleListenStats(); // 换台：先结算上一台
+        }
+        listenStatsSessionStart = System.currentTimeMillis();
+        listenStatsStationUuid = station.StationUuid;
+        listenStatsStationName = station.Name;
+        listenStatsStationIcon = station.IconUrl;
+        if (listenStatsFlushRunnable != null) {
+            handler.removeCallbacks(listenStatsFlushRunnable);
+            handler.postDelayed(listenStatsFlushRunnable, LISTEN_STATS_FLUSH_INTERVAL_MS);
+        }
+    }
+
+    /** 结算当前会话：把未落盘时长写入持久统计并关闭会话（无会话时为无害空操作）。 */
+    private void settleListenStats() {
+        if (listenStatsSessionStart > 0 && listenStatsStationUuid != null && listenStatsManager != null) {
+            final long now = System.currentTimeMillis();
+            listenStatsManager.addMillis(listenStatsStationUuid, listenStatsStationName,
+                    listenStatsStationIcon, now - listenStatsSessionStart);
+        }
+        listenStatsSessionStart = 0;
+        if (listenStatsFlushRunnable != null) {
+            handler.removeCallbacks(listenStatsFlushRunnable);
+        }
+    }
+
     @Override
     public void onStateChanged(final PlayState state, final int audioSessionId) {
         // State changed can be called from the player's thread.
@@ -2165,6 +2297,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                             currentPlayingSessionStart = System.currentTimeMillis();
                             lastPlayStartTime = currentPlayingSessionStart;
                             applyEqualizerAndFadeIn(audioSessionId, currentIsAlarm);
+                            openListenStatsSession();
                             break;
                         }
 
@@ -2174,6 +2307,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                         }
 
                         playStateIsPlaying = true;
+                        openListenStatsSession();
 
                         // 播放点击上报（5s 冷却 + 防双计 + 失败静默，异步不阻塞）
                         if (currentStation != null) {
@@ -2265,6 +2399,10 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                 if (state != PlayState.Playing && playStateIsPlaying && currentPlayingSessionStart > 0) {
                     totalPlayTimeAccumulatedMillis += System.currentTimeMillis() - currentPlayingSessionStart;
                     currentPlayingSessionStart = 0;
+                }
+                // 离开播放态（缓冲/暂停/停止/出错）：结算当前电台收听会话并关闭周期落盘
+                if (state != PlayState.Playing && listenStatsSessionStart > 0) {
+                    settleListenStats();
                 }
                 if (state != PlayState.Playing) {
                     playStateIsPlaying = false;

@@ -71,6 +71,7 @@ import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
 import net.programmierecke.radiodroid2.history.TrackHistoryInfoDialog;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.history.TrackHistoryViewModel;
+import net.programmierecke.radiodroid2.lyrics.LyricsSheetDialog;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.recording.DataRecording;
 import net.programmierecke.radiodroid2.recording.Recordable;
@@ -169,6 +170,9 @@ public class FragmentPlayerFull extends Fragment {
     private TagsView heroMetaChips;
     private TextView statBufferChip;
     private TextView statTrafficChip;
+    private TextView statListenChip;
+    /** 电台累计收听统计（自安装起按电台累计，随设置导出/备份） */
+    private ListenStatsManager listenStats;
     /** 缓冲/流量状态胶囊行（信息组下沿参照，用于 55% 定位计算） */
     private View statRow;
 
@@ -293,8 +297,14 @@ public class FragmentPlayerFull extends Fragment {
 
     private ImageButton btnPlay;
     private ImageButton btnRecord;
+    /** 收藏：v1.15 起位于「电台信息」页 Hero 右上角 */
     private ImageButton btnFavourite;
+    /** 睡眠定时：v1.15 起位于 Hero 底部备注行左方 */
     private ImageButton btnSleepTimer;
+    /** 歌词：Hero 底部备注行右方，点击复用内置歌词面板 */
+    private ImageButton btnLyrics;
+    private ImageButton btnPreviousStation;
+    private ImageButton btnNextStation;
     private ImageButton btnSwitchStation;
 
     @Override
@@ -322,6 +332,8 @@ public class FragmentPlayerFull extends Fragment {
         recordingsObserver = (observable, o) -> updateRecordings();
 
         favouriteManager = radioDroidApp.getFavouriteManager();
+
+        listenStats = radioDroidApp.getListenStatsManager();
 
         trackHistoryAdapter = new TrackHistoryAdapter(requireActivity());
         trackHistoryAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
@@ -420,6 +432,7 @@ public class FragmentPlayerFull extends Fragment {
         heroMetaChips = stationInfoPage.findViewById(R.id.heroMetaChips);
         statBufferChip = stationInfoPage.findViewById(R.id.statBufferChip);
         statTrafficChip = stationInfoPage.findViewById(R.id.statTrafficChip);
+        statListenChip = stationInfoPage.findViewById(R.id.statListenChip);
         statRow = stationInfoPage.findViewById(R.id.statRow);
         layoutStationNoteRow = stationInfoPage.findViewById(R.id.layoutStationNoteRow);
         textViewStationNote = stationInfoPage.findViewById(R.id.textViewStationNote);
@@ -506,6 +519,7 @@ public class FragmentPlayerFull extends Fragment {
             String tnum = "tnum";
             statBufferChip.setFontFeatureSettings(tnum);
             statTrafficChip.setFontFeatureSettings(tnum);
+            statListenChip.setFontFeatureSettings(tnum);
         }
 
         // 行首图标：时钟（缓冲）与上下箭头（流量），白色 85% 与胶囊文字同调
@@ -515,6 +529,11 @@ public class FragmentPlayerFull extends Fragment {
                         .color(IconicsColor.colorInt(0xD9FFFFFF)), null, null, null);
         statTrafficChip.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 new IconicsDrawable(requireContext(), GoogleMaterial.Icon.gmd_swap_vert)
+                        .size(IconicsSize.dp(12))
+                        .color(IconicsColor.colorInt(0xD9FFFFFF)), null, null, null);
+        // 累计收听胶囊行首图标：历史时钟（gmd_history），与缓冲时钟区分
+        statListenChip.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                new IconicsDrawable(requireContext(), GoogleMaterial.Icon.gmd_history)
                         .size(IconicsSize.dp(12))
                         .color(IconicsColor.colorInt(0xD9FFFFFF)), null, null, null);
 
@@ -575,9 +594,13 @@ public class FragmentPlayerFull extends Fragment {
 
         btnPlay = view.findViewById(R.id.buttonPlay);
         btnRecord = view.findViewById(R.id.buttonRecord);
-        btnFavourite = view.findViewById(R.id.buttonFavorite);
-        btnSleepTimer = view.findViewById(R.id.buttonSleepTimer);
+        btnPreviousStation = view.findViewById(R.id.buttonPreviousStation);
+        btnNextStation = view.findViewById(R.id.buttonNextStation);
         btnSwitchStation = view.findViewById(R.id.buttonSwitchStation);
+        // 收藏/定时/歌词已迁入「电台信息」页 Hero，需从该页的视图树中查找
+        btnFavourite = stationInfoPage.findViewById(R.id.buttonFavorite);
+        btnSleepTimer = stationInfoPage.findViewById(R.id.buttonSleepTimer);
+        btnLyrics = stationInfoPage.findViewById(R.id.buttonLyrics);
 
         historyAndRecordsPagerAdapter.recyclerViewCurrentStationHistory.setAdapter(stationHistoryAdapter);
 
@@ -788,6 +811,52 @@ public class FragmentPlayerFull extends Fragment {
             }
             new StationSwitchSheetDialog().show(fm, StationSwitchSheetDialog.FRAGMENT_TAG);
         });
+
+        // 上一台 / 下一台：沿当前点播列表（收藏或历史）顺序切换，服务内部已做无队列保护
+        btnPreviousStation.setOnClickListener(v -> PlayerServiceUtil.skipToPrevious());
+        btnNextStation.setOnClickListener(v -> PlayerServiceUtil.skipToNext());
+
+        // 歌词：打开内置歌词面板（复用曲目详情中的歌词弹层）
+        btnLyrics.setOnClickListener(v -> showLyricsForCurrentTrack());
+    }
+
+    /**
+     * 打开当前曲目的内置歌词面板：艺术家/曲目取自实时元数据，缺解析结果时
+     * 以原始标题兜底，再退到电台名；与「本台曲目」头部显示口径一致。
+     */
+    private void showLyricsForCurrentTrack() {
+        if (!isAdded()) {
+            return;
+        }
+
+        final StreamLiveInfo liveInfo = PlayerServiceUtil.getMetadataLive();
+        String artist = liveInfo.getArtist();
+        String track = liveInfo.getTrack();
+        final String title = liveInfo.getTitle();
+
+        if ("Unknown Track".equals(track) || TextUtils.isEmpty(track)) {
+            track = title;
+        }
+        if ("Unknown Artist".equals(artist)) {
+            artist = "";
+        }
+        if (TextUtils.isEmpty(track)) {
+            DataRadioStation station = PlayerServiceUtil.getCurrentStation();
+            if (station == null) {
+                station = Utils.getCurrentOrLastStation(requireContext());
+            }
+            track = station != null ? station.Name : "";
+        }
+        if (TextUtils.isEmpty(track)) {
+            return;
+        }
+
+        FragmentManager fm = getParentFragmentManager();
+        Fragment existing = fm.findFragmentByTag(LyricsSheetDialog.FRAGMENT_TAG);
+        if (existing != null && existing.isVisible()) {
+            return;
+        }
+        LyricsSheetDialog.newInstance(artist, track, null).show(fm, LyricsSheetDialog.FRAGMENT_TAG);
     }
 
     @Override
@@ -1085,7 +1154,44 @@ public class FragmentPlayerFull extends Fragment {
 
         timedUpdateTask.run();
 
+        // 累计收听胶囊：播放中/未播放均常显（从未听过显示 00:00:00），
+        // 播放中由 TimedUpdateTask 每秒实时走动
+        updateListenChip(station);
+
         initialized = true;
+    }
+
+    /**
+     * 更新「累计收听」胶囊：数据 = 持久累计（ListenStatsManager）+ 播放中会话
+     * 未落盘部分（PlayerServiceUtil.getStationListenExtraMillis）。
+     * 无选中电台时隐藏；格式恒为 HH:MM:SS（时:分:秒，等宽数字防跳动）。
+     */
+    private void updateListenChip(DataRadioStation station) {
+        if (statListenChip == null) {
+            return;
+        }
+        if (station == null) {
+            statListenChip.setVisibility(View.GONE);
+            return;
+        }
+        statListenChip.setVisibility(View.VISIBLE);
+
+        long totalSeconds = listenStats.getSeconds(station.StationUuid);
+        if (PlayerServiceUtil.isPlaying()) {
+            totalSeconds += PlayerServiceUtil.getStationListenExtraMillis() / 1000;
+        }
+        statListenChip.setText(getString(R.string.player_stat_listen_total, formatElapsedHMS(totalSeconds)));
+    }
+
+    /** 秒数格式化为恒定宽度的 HH:MM:SS（时:分:秒，超过 999 小时顺延小时位）。 */
+    private static String formatElapsedHMS(long totalSeconds) {
+        if (totalSeconds < 0) {
+            totalSeconds = 0;
+        }
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds);
     }
 
     private void updateCurrentPlayingHeader() {
@@ -1787,6 +1893,7 @@ public class FragmentPlayerFull extends Fragment {
         if (statBufferChip != null && statTrafficChip != null) {
             statBufferChip.setBackground(makeStatChipBackground());
             statTrafficChip.setBackground(makeStatChipBackground());
+            statListenChip.setBackground(makeStatChipBackground());
         }
 
         // 录音状态块浮层底：圆角半透明深底 + 强调色 28% 细描边（主题无关的深色覆盖层）
@@ -2132,6 +2239,15 @@ public class FragmentPlayerFull extends Fragment {
 
                 fragmentPlayerFull.updateRunningRecording();
             }
+
+            // 累计收听胶囊：播放中每秒实时走动（持久累计 + 会话未落盘部分）；
+            // 停止/暂停后由 fullUpdate 恢复为纯持久累计值。
+            // 电台引用回退到"当前或最后播放"，服务未运行时胶囊仍随当前查看的电台显示
+            DataRadioStation listenChipStation = PlayerServiceUtil.getCurrentStation();
+            if (listenChipStation == null) {
+                listenChipStation = Utils.getCurrentOrLastStation(fragmentPlayerFull.requireContext());
+            }
+            fragmentPlayerFull.updateListenChip(listenChipStation);
         }
     }
 
