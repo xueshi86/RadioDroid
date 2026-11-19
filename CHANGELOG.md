@@ -53,6 +53,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **修复**：PlayerService 改为 `exported="false"`，并移除误用的 `BIND_JOB_SERVICE` 权限声明
 - **清理**：RadioPlayer 删除不可达的 MediaPlayer 分支，统一使用 ExoPlayer
 
+**性能优化**
+
+- **优化**：电台列表更新改用 DiffUtil 增量刷新，避免 `notifyDataSetChanged` 触发整表重绘
+- **优化**：缓存国旗资源 ID 与主题色解析结果，减少列表滚动时的重复资源查找
+- **优化**：收藏/历史写盘由 `commit()` 改为 `apply()`，消除主线程 fsync 等待
+- **优化**：冷启动时的图标缓存清理、录音迁移与录音列表扫描移至后台线程
+- **优化**：重复搜索时主动解绑上一次 LiveData Observer，避免观察者叠加；录音列表更新统一切回主线程
+
 ## v1.14
 
 *2026-11-03*

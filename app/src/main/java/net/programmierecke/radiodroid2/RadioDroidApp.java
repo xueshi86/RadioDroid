@@ -127,17 +127,18 @@ public class RadioDroidApp extends MultiDexApplication {
 
         lyricsRepository = new LyricsRepository(this);
 
-        // 清理过期的半永久图标缓存
-        StationIconCache.getInstance(this).cleanExpiredSemiPermanentCache();
+        // 启动维护（图标缓存清理、录音迁移与列表扫描）均为磁盘 IO，放到后台避免冷启动卡顿
+        new Thread(() -> {
+            StationIconCache.getInstance(this).cleanExpiredSemiPermanentCache();
+            recordingsManager.migrateLegacyRecordings();
+            recordingsManager.updateRecordingsList();
+        }, "startup-maintenance").start();
 
         mpdClient = new MPDClient(this);
 
         castHandler = new CastHandler();
 
         trackMetadataSearcher = new TrackMetadataSearcher(httpClient);
-
-        recordingsManager.migrateLegacyRecordings();
-        recordingsManager.updateRecordingsList();
 
         maybeAutoIncrementalUpdate();
         maybeAutoCheckUpdate();

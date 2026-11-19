@@ -4,7 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import androidx.collection.LruCache;
-import androidx.collection.SimpleArrayMap;
+
+import java.util.concurrent.ConcurrentHashMap;
 import android.util.Log;
 
 import java.io.File;
@@ -72,7 +73,7 @@ public class StationIconCache {
             return value.getByteCount();
         }
     };
-    private final SimpleArrayMap<String, Boolean> verifiedCache = new SimpleArrayMap<>();
+    private final ConcurrentHashMap<String, Boolean> verifiedCache = new ConcurrentHashMap<>();
 
     private StationIconCache(Context context) {
         appContext = context.getApplicationContext();

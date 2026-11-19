@@ -16,6 +16,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.annotation.SuppressLint;
 import android.text.TextUtils;
+import android.util.SparseIntArray;
 
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.FragmentActivity;
@@ -23,6 +24,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.DiffUtil;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -97,6 +99,9 @@ public class ItemAdapterStation
     private RecyclerView snackbarRecyclerView;
 
     private StationsFilter filter;
+
+    // 主题色在适配器生命周期内稳定，避免每次 bind 都解析主题属性
+    private final SparseIntArray themeColors = new SparseIntArray();
 
     private TagsView.TagSelectionCallback tagSelectionCallback = new TagsView.TagSelectionCallback() {
         @Override
@@ -254,25 +259,87 @@ public class ItemAdapterStation
 
     public void updateList(FragmentStarred refreshableList, List<DataRadioStation> stationsList) {
         this.refreshable = refreshableList;
-        
-        // 使用DiffUtil来优化列表更新，减少不必要的刷新
-        if (this.stationsList == null) {
-            this.stationsList = stationsList;
-            this.filteredStationsList = stationsList;
+
+        List<DataRadioStation> oldList = this.filteredStationsList;
+        this.stationsList = stationsList;
+        this.filteredStationsList = stationsList;
+
+        expandedPosition = -1;
+        playingStationPosition = -1;
+        shouldLoadIcons = Utils.shouldLoadIcons(getContext());
+
+        if (oldList == null || oldList.isEmpty()) {
             notifyStationsChanged();
-        } else {
-            // 如果列表大小差异很大，直接更新
-            if (Math.abs(this.stationsList.size() - stationsList.size()) > 50) {
-                this.stationsList = stationsList;
-                this.filteredStationsList = stationsList;
-                notifyStationsChanged();
-            } else {
-                // 对于小的变化，使用更高效的更新方式
-                this.stationsList = stationsList;
-                this.filteredStationsList = stationsList;
-                highlightCurrentStation();
-                notifyDataSetChanged();
+            return;
+        }
+
+        DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(
+                new StationDiffCallback(oldList, stationsList), true);
+        diffResult.dispatchUpdatesTo(this);
+        highlightCurrentStation();
+    }
+
+    private int getThemeColor(int attr) {
+        int index = themeColors.indexOfKey(attr);
+        if (index >= 0) {
+            return themeColors.valueAt(index);
+        }
+        int color = Utils.getThemeColor(getContext(), attr);
+        themeColors.put(attr, color);
+        return color;
+    }
+
+    private static class StationDiffCallback extends DiffUtil.Callback {
+        private final List<DataRadioStation> oldList;
+        private final List<DataRadioStation> newList;
+
+        StationDiffCallback(List<DataRadioStation> oldList, List<DataRadioStation> newList) {
+            this.oldList = oldList;
+            this.newList = newList;
+        }
+
+        @Override
+        public int getOldListSize() {
+            return oldList.size();
+        }
+
+        @Override
+        public int getNewListSize() {
+            return newList.size();
+        }
+
+        @Override
+        public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+            DataRadioStation oldItem = oldList.get(oldItemPosition);
+            DataRadioStation newItem = newList.get(newItemPosition);
+            if (!TextUtils.isEmpty(oldItem.StationUuid) || !TextUtils.isEmpty(newItem.StationUuid)) {
+                return TextUtils.equals(oldItem.StationUuid, newItem.StationUuid);
             }
+            return TextUtils.equals(oldItem.StationId, newItem.StationId)
+                    && TextUtils.equals(oldItem.Name, newItem.Name);
+        }
+
+        @Override
+        public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+            DataRadioStation a = oldList.get(oldItemPosition);
+            DataRadioStation b = newList.get(newItemPosition);
+            return TextUtils.equals(a.Name, b.Name)
+                    && TextUtils.equals(a.Country, b.Country)
+                    && TextUtils.equals(a.CountryCode, b.CountryCode)
+                    && TextUtils.equals(a.State, b.State)
+                    && TextUtils.equals(a.TagsAll, b.TagsAll)
+                    && TextUtils.equals(a.Language, b.Language)
+                    && TextUtils.equals(a.IconUrl, b.IconUrl)
+                    && TextUtils.equals(a.HomePageUrl, b.HomePageUrl)
+                    && TextUtils.equals(a.LastChangeTime, b.LastChangeTime)
+                    && a.ClickCount == b.ClickCount
+                    && a.ClickTrend == b.ClickTrend
+                    && a.Votes == b.Votes
+                    && a.Bitrate == b.Bitrate
+                    && TextUtils.equals(a.Codec, b.Codec)
+                    && a.Working == b.Working
+                    && a.Hls == b.Hls
+                    && a.DeletedOnServer == b.DeletedOnServer;
         }
     }
 
@@ -319,17 +386,17 @@ public class ItemAdapterStation
             MaterialCardView card = (MaterialCardView) holder.itemView;
             if (station.DeletedOnServer) {
                 // 已被服务器删除
-                card.setCardBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorStationDeleted));
+                card.setCardBackgroundColor(getThemeColor(R.attr.colorStationDeleted));
             } else if (!station.Working) {
                 // 当前不可用
-                card.setCardBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorStationUnavailable));
+                card.setCardBackgroundColor(getThemeColor(R.attr.colorStationUnavailable));
             } else {
-                card.setCardBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorSurfaceCard));
+                card.setCardBackgroundColor(getThemeColor(R.attr.colorSurfaceCard));
             }
         } else if (station.DeletedOnServer) {
-            holder.itemView.setBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorStationDeleted));
+            holder.itemView.setBackgroundColor(getThemeColor(R.attr.colorStationDeleted));
         } else if (!station.Working) {
-            holder.itemView.setBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorStationUnavailable));
+            holder.itemView.setBackgroundColor(getThemeColor(R.attr.colorStationUnavailable));
         } else {
             holder.itemView.setBackgroundColor(0x00000000);
         }
@@ -350,7 +417,7 @@ public class ItemAdapterStation
                 holder.imageViewIcon.setTag(R.id.tag_station_uuid, station.StationUuid);
                 holder.imageViewIcon.setImageDrawable(StationPlaceholderUtils.createPlaceholderDrawable(getContext(), station.Name, station.StationUuid));
                 // 占位底色跟随卡片表面色（主题属性），避免暗色下硬编码底色比卡片色更黑露出方框
-                holder.imageViewIcon.setBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorSurfaceCard));
+                holder.imageViewIcon.setBackgroundColor(getThemeColor(R.attr.colorSurfaceCard));
                 if (useCircularIcons) {
                     Utils.applyCircularIcon(holder.imageViewIcon, holder.transparentImageView);
                 } else {
@@ -414,7 +481,7 @@ public class ItemAdapterStation
         
         // 文字颜色统一走主题角色，不再按亮/暗主题硬编码
         // “正在播放”高亮色跟随预设配色（强调色）
-        int highlightColor = Utils.getThemeColor(getContext(), R.attr.presetAccentColor);
+        int highlightColor = getThemeColor(R.attr.presetAccentColor);
 
         if (playingStationPosition == position) {
             holder.textViewTitle.setTextColor(highlightColor);
@@ -426,7 +493,7 @@ public class ItemAdapterStation
             holder.playingOverlay.setVisibility(View.VISIBLE);
         } else {
             // 还原主题主文字色，避免 ViewHolder 复用残留上一首的强调色
-            holder.textViewTitle.setTextColor(Utils.getThemeColor(getContext(), R.attr.colorTextPrimary));
+            holder.textViewTitle.setTextColor(getThemeColor(R.attr.colorTextPrimary));
             holder.textViewTitle.setTypeface(null, Typeface.NORMAL);
             holder.frameLayout.setBackground(null);
             holder.playingOverlay.setVisibility(View.GONE);
@@ -588,11 +655,11 @@ public class ItemAdapterStation
             if (TextUtils.isEmpty(customNote)) {
                 holder.textNoteDetail.setText(R.string.note_add_hint);
                 // 空备注占位提示用次要色弱化，不与正文备注争夺注意力
-                holder.textNoteDetail.setTextColor(Utils.getThemeColor(getContext(), R.attr.colorTextSecondary));
+                holder.textNoteDetail.setTextColor(getThemeColor(R.attr.colorTextSecondary));
             } else {
                 holder.textNoteDetail.setText(customNote);
                 // 正文备注与 TextAppearance.RadioDroid.Note 及行首图标同用强调色
-                holder.textNoteDetail.setTextColor(Utils.getThemeColor(getContext(), R.attr.presetAccentColor));
+                holder.textNoteDetail.setTextColor(getThemeColor(R.attr.presetAccentColor));
             }
             View.OnClickListener editNoteListener = v -> {
                 if (isActivityUsable()) {
@@ -672,7 +739,7 @@ public class ItemAdapterStation
         // 图标底色跟随卡片表面色（主题属性）：此前暗色硬编码 windowBackgroundDark(#121214)
         // 比卡片色(#1E1E20)更黑，无图标/图标未覆盖整格时露出“黑色方框”；
         // 浅色两值恰好同为白色掩盖了问题。改走主题属性后 8 套配色 × 亮暗自动一致
-        imageView.setBackgroundColor(Utils.getThemeColor(getContext(), R.attr.colorSurfaceCard));
+        imageView.setBackgroundColor(getThemeColor(R.attr.colorSurfaceCard));
         // 圆形图标优先用 Outline 真裁剪（背景与位图一起裁成圆形，不依赖容器底色，故不会出现方框色差）；
         // 低版本回退到「透明圆环遮罩」方案。非圆形时必须清除裁剪，否则视图复用时残留圆形外观。
         if (useCircularIcons) {
@@ -757,7 +824,7 @@ public class ItemAdapterStation
     private Drawable buildNoteIcon() {
         return new IconicsDrawable(getContext(), GoogleMaterial.Icon.gmd_description)
                 .size(IconicsSize.dp(12))
-                .color(IconicsColor.colorInt(Utils.getThemeColor(getContext(), R.attr.presetAccentColor)));
+                .color(IconicsColor.colorInt(getThemeColor(R.attr.presetAccentColor)));
     }
 
     private void highlightCurrentStation() {

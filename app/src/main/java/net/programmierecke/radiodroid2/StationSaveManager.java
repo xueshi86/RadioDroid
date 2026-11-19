@@ -587,7 +587,9 @@ public class StationSaveManager extends Observable {
             Log.d("SAVE", "wrote: " + str);
         }
         editor.putString(getSaveId(), str);
-        return editor.commit();
+        // 使用 apply 异步写盘，避免收藏/历史变更时在主线程执行 fsync
+        editor.apply();
+        return true;
     }
 
     public static String getSaveDir() {

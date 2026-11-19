@@ -1344,8 +1344,18 @@ public class FragmentPlayerFull extends Fragment {
     }
 
     private void updateRecordings() {
-        recordingsAdapter.setRecordings(recordingsManager.getSavedRecordings());
-        updateRunningRecording();
+        final android.app.Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        // 录音列表更新可能来自后台线程（启动扫描/信息补全），统一切回主线程
+        activity.runOnUiThread(() -> {
+            if (!isAdded() || getView() == null || recordingsAdapter == null) {
+                return;
+            }
+            recordingsAdapter.setRecordings(recordingsManager.getSavedRecordings());
+            updateRunningRecording();
+        });
     }
 
     private void updateRunningRecording() {

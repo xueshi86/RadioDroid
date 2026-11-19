@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -59,6 +60,7 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
     private RadioStationRepository repository;
     private StationsFilter.SearchStyle lastSearchStyle = StationsFilter.SearchStyle.ByName;
     private String lastSearchQuery = "";
+    private LiveData<List<RadioStation>> activeSearchResults;
     private int currentSortMode = SORT_CLICK_COUNT;
     private boolean sortAscending = false;
     private static final int MAX_DISPLAY_STATIONS = 1000;
@@ -683,9 +685,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             }
         }
         
+        // 重复搜索时先解绑上一次查询，避免 Observer 在页面存活期间不断叠加
+        if (activeSearchResults != null) {
+            activeSearchResults.removeObservers(getViewLifecycleOwner());
+            activeSearchResults = null;
+        }
+
         if (query != null && !query.isEmpty()) {
             // 执行搜索
-            repository.searchStations(query).observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+            activeSearchResults = repository.searchStations(query);
+            activeSearchResults.observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
                 @Override
                 public void onChanged(List<RadioStation> radioStations) {
                     if (radioStations != null && !radioStations.isEmpty()) {
