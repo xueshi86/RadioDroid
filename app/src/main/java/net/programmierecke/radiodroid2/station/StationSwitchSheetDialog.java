@@ -2,6 +2,7 @@ package net.programmierecke.radiodroid2.station;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -169,7 +170,10 @@ public class StationSwitchSheetDialog extends BottomSheetDialogFragment {
                 holder.textTags.setText(tags);
             }
 
-            if (Utils.shouldLoadIcons(context) && station.hasIcon()) {
+            // 与主列表（ItemAdapterStation）同款兜底：IconUrl 为空时仍可经 HomePageUrl
+            // 回退加载并命中按 UUID 键控的图标文件缓存，避免已获取图标的电台在弹窗中显示占位图
+            if (Utils.shouldLoadIcons(context)
+                    && (station.hasIcon() || !TextUtils.isEmpty(station.HomePageUrl))) {
                 PlayerServiceUtil.getStationIcon(holder.imgIcon, station.IconUrl, station.HomePageUrl, station.StationUuid, station.Name);
             } else {
                 holder.imgIcon.setImageDrawable(StationPlaceholderUtils.createPlaceholderDrawable(context, station.Name, station.StationUuid));
