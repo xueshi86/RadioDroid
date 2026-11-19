@@ -367,7 +367,7 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 
 同时支持电台个性化均衡器设置：在电台详情中点击均衡器按钮，可为单个电台单独配置均衡器参数，实现不同电台自动切换不同音效的个性化体验。
 
-均衡器页顶部新增「生效范围」下拉（Issue #58）：**全局电台**（默认）编辑全局配置，作用于全部电台；**收藏电台** 则是独立于全局的专用设置（开关、预设、频段、低音增强互不干扰、持久保存）——打开「启用均衡器」开关即批量给收藏列表全部电台写入逐台个性均衡器配置（个性配置优先于全局，收藏电台直接生效），关闭开关批量取消、回退全局；开关打开期间调整的预设/频段/低音增强也会同步到全部收藏电台。批量写入与逐台单独设置互为"后操作者生效"。
+均衡器页顶部新增「生效范围」下拉（Issue #58）：**全局电台**（默认）编辑全局配置，作用于全部电台；**收藏电台** 则是独立于全局的专用设置（开关、预设、频段、低音增强互不干扰、持久保存）——打开「启用均衡器」开关即批量给收藏列表全部电台写入逐台个性均衡器配置（个性配置优先于全局，收藏电台直接生效），关闭开关批量取消、回退全局；开关打开期间调整的预设/频段/低音增强也会同步到全部收藏电台。批量写入与逐台单独设置互为"后操作者生效"。收藏模式页面底部附有边界情况说明。
 
 #### 电台缓存策略
 
@@ -712,7 +712,7 @@ Two sets of presets available. One uses the Android system's built-in equalizer 
 
 Also supports per-station equalizer customization: tap the equalizer button in station details to configure equalizer parameters for individual stations, enabling automatic switching to different sound profiles when switching stations.
 
-The equalizer page has a new "Apply to" scope selector at the top (Issue #58): **All stations (global)** (default) edits the global configuration that affects every station, while **Favourite stations** provides a dedicated set of settings independent from the global ones (enable switch, preset, band sliders and bass boost are separate and persist over time) — turning on its enable switch writes the current favourite-station configuration to every station in the favourites list (per-station settings take precedence over the global one, so favourites take effect immediately), and turning it off removes those per-station settings and falls back to the global configuration. While the switch is on, preset/slider/bass-boost changes are synced to all favourite stations as well. Batch applying and per-station configuring follow a "last operation wins" rule.
+The equalizer page has a new "Apply to" scope selector at the top (Issue #58): **All stations (global)** (default) edits the global configuration that affects every station, while **Favourite stations** provides a dedicated set of settings independent from the global ones (enable switch, preset, band sliders and bass boost are separate and persist over time) — turning on its enable switch writes the current favourite-station configuration to every station in the favourites list (per-station settings take precedence over the global one, so favourites take effect immediately), and turning it off removes those per-station settings and falls back to the global configuration. While the switch is on, preset/slider/bass-boost changes are synced to all favourite stations as well. Batch applying and per-station configuring follow a "last operation wins" rule. The favourite-stations page shows boundary-case notes at the bottom.
 
 #### Per-Station Buffer Strategy
 

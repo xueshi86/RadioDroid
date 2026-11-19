@@ -104,6 +104,7 @@ public class EqualizerActivity extends AppCompatActivity {
     private Spinner spinnerPreset;
     private LinearLayout layoutBands;
     private TextView textNotPlaying;
+    private TextView textFavoritesHint;
     private LinearLayout layoutEqTarget;
     private Spinner spinnerEqTarget;
 
@@ -238,6 +239,7 @@ public class EqualizerActivity extends AppCompatActivity {
         spinnerPreset = findViewById(R.id.spinnerPreset);
         layoutBands = findViewById(R.id.layoutBands);
         textNotPlaying = findViewById(R.id.textNotPlaying);
+        textFavoritesHint = findViewById(R.id.textFavoritesHint);
         layoutEqTarget = findViewById(R.id.layoutEqTarget);
         spinnerEqTarget = findViewById(R.id.spinnerEqTarget);
 
@@ -558,6 +560,9 @@ public class EqualizerActivity extends AppCompatActivity {
         }
         // 滑杆显示当前上下文保存的频段值（收藏模式不读实时均衡器）
         applyLevelsToSliders(getInitialBandLevels());
+
+        // 边界情况说明仅收藏模式显示
+        textFavoritesHint.setVisibility(isFavoritesContext() ? View.VISIBLE : View.GONE);
 
         // 预设下拉同步到当前配置（值未变化时 setSelection 不触发回调，无副作用）
         final int savedPreset = prefs.getInt(key(PREF_EQ_PRESET), -1);

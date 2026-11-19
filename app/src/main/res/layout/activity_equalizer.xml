@@ -136,6 +136,16 @@
                 android:textAppearance="@style/TextAppearance.RadioDroid.BodySmall"
                 android:visibility="gone" />
 
+            <!-- 收藏模式底部的边界情况说明（仅收藏模式可见） -->
+            <TextView
+                android:id="@+id/textFavoritesHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:text="@string/eq_favorites_hint"
+                android:textAppearance="@style/TextAppearance.RadioDroid.BodySmall"
+                android:visibility="gone" />
+
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
