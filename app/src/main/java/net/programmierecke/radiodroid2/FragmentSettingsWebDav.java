@@ -804,9 +804,10 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
 
     protected void showWebDavConfigurationDialog() {
         if (!isActivityUsable()) return;
+        WebDavSettingsStore store = new WebDavSettingsStore(requireContext());
         WebDavSettings existing = null;
         try {
-            existing = new WebDavSettingsStore(requireContext()).load();
+            existing = store.load();
         } catch (WebDavException ignored) {
         }
         // UI 美化 Phase 5 遗留补齐：改用 dialog_webdav_config.xml 的 TextInputLayout 表单，
@@ -834,9 +835,13 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 httpWarning.setVisibility(value.startsWith("http://") ? android.view.View.VISIBLE : android.view.View.GONE);
             }
         });
-        url.setText(existing == null ? "" : existing.getUrl());
-        directory.setText(existing == null ? "" : existing.getDirectory());
-        username.setText(existing == null ? "" : existing.getUsername());
+        // 从设置备份导入但本机尚无密码时 load() 返回 null，仍回填已保存的地址/目录/账号，用户只需补填密码
+        String savedUrl = existing != null ? existing.getUrl() : store.getSavedUrl();
+        String savedDirectory = existing != null ? existing.getDirectory() : store.getSavedDirectory();
+        String savedUsername = existing != null ? existing.getUsername() : store.getSavedUsername();
+        url.setText(savedUrl == null ? "" : savedUrl);
+        directory.setText(savedDirectory == null ? "" : savedDirectory);
+        username.setText(savedUsername == null ? "" : savedUsername);
         final WebDavSettings savedSettings = existing;
         androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
                 .setTitle(R.string.webdav_configure)
@@ -852,9 +857,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 .create();
         dialog.setOnShowListener(d -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
-                WebDavSettingsStore store = new WebDavSettingsStore(requireContext());
-                if (password.getText().length() == 0 && savedSettings != null) store.saveKeepingPassword(url.getText().toString(), directory.getText().toString(), username.getText().toString());
-                else store.save(url.getText().toString(), directory.getText().toString(), username.getText().toString(), password.getText().toString());
+                WebDavSettingsStore saveStore = new WebDavSettingsStore(requireContext());
+                if (password.getText().length() == 0 && savedSettings != null) saveStore.saveKeepingPassword(url.getText().toString(), directory.getText().toString(), username.getText().toString());
+                else saveStore.save(url.getText().toString(), directory.getText().toString(), username.getText().toString(), password.getText().toString());
                 dialog.dismiss();
                 refreshWebDavSummary();
             } catch (Exception e) {

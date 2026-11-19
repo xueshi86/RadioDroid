@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
 
+import net.programmierecke.radiodroid2.webdav.WebDavSettingsStore;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -29,7 +31,8 @@ import java.util.Set;
  * <p>本机「导出/导入设置」与 WebDAV「设置」备份/恢复共用本类，保证两条路径生成与读取的文件
  * 格式完全一致。导出内容为除运行时/临时状态外的全部用户设置；每个键以
  * {@code {"type":..., "value":...}} 形式显式标注类型，避免 JSON 数字在 int/long/float 之间
- * 以及 String 与 StringSet 之间的歧义。</p>
+ * 以及 String 与 StringSet 之间的歧义。WebDAV 配置以独立的 {@code webdav} 节点附带服务器
+ * 地址、目录与账号，密码因由设备绑定的 Android Keystore 加密而不导出。</p>
  */
 public final class SettingsBackupHelper {
 
@@ -133,6 +136,18 @@ public final class SettingsBackupHelper {
             root.put("version", FORMAT_VERSION);
             root.put("exported_at", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(new Date()));
             root.put("settings", settings);
+            // WebDAV 配置只携带服务器地址、目录与账号；密码由设备绑定的 Android Keystore 加密，
+            // 换机后无法解密，因此不参与导出（导入时保留本机已有密码）。
+            WebDavSettingsStore webDavStore = new WebDavSettingsStore(context.getApplicationContext());
+            String webDavUrl = webDavStore.getSavedUrl();
+            String webDavUsername = webDavStore.getSavedUsername();
+            if (webDavUrl != null && webDavUsername != null) {
+                JSONObject webDav = new JSONObject();
+                webDav.put("url", webDavUrl);
+                webDav.put("directory", webDavStore.getSavedDirectory());
+                webDav.put("username", webDavUsername);
+                root.put("webdav", webDav);
+            }
         } catch (JSONException e) {
             throw new IOException("Unable to build settings JSON", e);
         }
@@ -214,6 +229,21 @@ public final class SettingsBackupHelper {
             }
         }
         editor.commit();
+
+        // 恢复 WebDAV 服务器地址、目录与账号；本机已有密码时保持不变，没有密码则需用户补填
+        JSONObject webDav = root.optJSONObject("webdav");
+        if (webDav != null) {
+            String url = webDav.optString("url", "");
+            String username = webDav.optString("username", "");
+            if (!url.trim().isEmpty() && !username.trim().isEmpty()) {
+                try {
+                    new WebDavSettingsStore(context.getApplicationContext())
+                            .saveConfigWithoutPassword(url, webDav.optString("directory", ""), username);
+                } catch (IllegalArgumentException ignored) {
+                    // 备份中的地址/目录无效时跳过，不影响其余设置导入
+                }
+            }
+        }
         return count;
     }
 

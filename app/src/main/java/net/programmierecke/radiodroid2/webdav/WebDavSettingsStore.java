@@ -79,6 +79,38 @@ public final class WebDavSettingsStore {
         }
     }
 
+    /**
+     * 仅保存服务器地址、目录与账号，保留已加密的密码不变。
+     * 用于「导入应用设置」带回来的 WebDAV 配置：密码无法随备份迁移，需用户自行补填。
+     */
+    public synchronized void saveConfigWithoutPassword(String url, String directory, String username) {
+        String normalizedUrl = WebDavSettings.normalizeUrl(url);
+        String normalizedDirectory = WebDavSettings.normalizeDirectory(directory);
+        if (username == null || username.trim().isEmpty()) {
+            throw new IllegalArgumentException("Missing username");
+        }
+        preferences.edit()
+                .putString(URL, normalizedUrl)
+                .putString(DIRECTORY, normalizedDirectory)
+                .putString(USERNAME, username.trim())
+                .apply();
+    }
+
+    /** 已保存的服务器地址；未配置时返回 null（即使密码缺失也会返回，便于表单回填）。 */
+    public synchronized String getSavedUrl() {
+        return preferences.getString(URL, null);
+    }
+
+    /** 已保存的服务器目录；未配置时返回空串。 */
+    public synchronized String getSavedDirectory() {
+        return preferences.getString(DIRECTORY, "");
+    }
+
+    /** 已保存的账号；未配置时返回 null。 */
+    public synchronized String getSavedUsername() {
+        return preferences.getString(USERNAME, null);
+    }
+
     private String encrypt(String password) {
         try {
             KeyPair pair = getOrCreateKeyPair();
