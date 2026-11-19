@@ -647,7 +647,7 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambia stazione</string>
     <string name="station_switch_tab_favorites">I miei preferiti</string>
-    <string name="station_switch_tab_history">Cronologia</string>
+    <string name="station_switch_tab_history">La mia cronologia</string>
     <string name="station_switch_show_all">Mostra tutto</string>
     <string name="station_switch_empty">Nessuna stazione</string>
 

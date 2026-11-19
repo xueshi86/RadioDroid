@@ -961,7 +961,7 @@
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Сменить станцию</string>
     <string name="station_switch_tab_favorites">Мои избранные</string>
-    <string name="station_switch_tab_history">История</string>
+    <string name="station_switch_tab_history">Моя история</string>
     <string name="station_switch_show_all">Показать все</string>
     <string name="station_switch_empty">Нет станций</string>
 </resources>

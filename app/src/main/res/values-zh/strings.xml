@@ -951,7 +951,7 @@
     <!-- 全屏播放器控制条：睡眠定时与换台 -->
     <string name="action_switch_station">换台</string>
     <string name="station_switch_tab_favorites">我的收藏</string>
-    <string name="station_switch_tab_history">历史</string>
+    <string name="station_switch_tab_history">我的历史</string>
     <string name="station_switch_show_all">显示全部</string>
     <string name="station_switch_empty">暂无电台</string>
 </resources>

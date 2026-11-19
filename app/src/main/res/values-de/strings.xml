@@ -570,7 +570,7 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Sender wechseln</string>
     <string name="station_switch_tab_favorites">Meine Favoriten</string>
-    <string name="station_switch_tab_history">Verlauf</string>
+    <string name="station_switch_tab_history">Mein Verlauf</string>
     <string name="station_switch_show_all">Alle anzeigen</string>
     <string name="station_switch_empty">Keine Sender</string>
 

@@ -649,7 +649,7 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Changer de station</string>
     <string name="station_switch_tab_favorites">Mes favoris</string>
-    <string name="station_switch_tab_history">Historique</string>
+    <string name="station_switch_tab_history">Mon historique</string>
     <string name="station_switch_show_all">Tout afficher</string>
     <string name="station_switch_empty">Aucune station</string>
 

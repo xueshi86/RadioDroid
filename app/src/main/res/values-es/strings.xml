@@ -969,7 +969,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambiar emisora</string>
     <string name="station_switch_tab_favorites">Mis favoritas</string>
-    <string name="station_switch_tab_history">Historial</string>
+    <string name="station_switch_tab_history">Mi historial</string>
     <string name="station_switch_show_all">Mostrar todo</string>
     <string name="station_switch_empty">No hay emisoras</string>
 </resources>

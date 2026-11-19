@@ -32,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 **统一「历史」入口命名（Issue #58）**
 
-- **调整**：换台弹窗第二页签由「最近收听」（西班牙语界面显示为 Escuchadas recientemente）更名为「历史」，与主菜单底导航的历史入口同名——两者本就是同一数据源（播放历史），不同取名与翻译曾造成用户误会；8 种语言同步统一译名（德语主菜单同步由 "Bisher gespielt" 修正为 "Verlauf"）
+- **调整**：换台弹窗第二页签由「最近收听」（西班牙语界面显示为 Escuchadas recientemente）更名为「我的历史」，与第一页签「我的收藏」命名结构对应、两侧页签宽度更均衡——两者本就是同一数据源（播放历史），不同取名与翻译曾造成用户误会；8 种语言同步统一译名（历史页签均采用对应「我的历史」表述，德语主菜单同步由 "Bisher gespielt" 修正为 "Verlauf"）
 
 **均衡器新增「生效范围」选择与收藏电台批量应用（Issue #58）**
 

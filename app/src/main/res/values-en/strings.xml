@@ -715,7 +715,7 @@ The app will automatically restart to load the new database.</string>
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Switch station</string>
     <string name="station_switch_tab_favorites">My favorites</string>
-    <string name="station_switch_tab_history">History</string>
+    <string name="station_switch_tab_history">My history</string>
     <string name="station_switch_show_all">Show all</string>
     <string name="station_switch_empty">No stations</string>
 </resources>
