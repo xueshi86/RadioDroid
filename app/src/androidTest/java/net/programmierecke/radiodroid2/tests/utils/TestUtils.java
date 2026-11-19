@@ -105,8 +105,13 @@ public class TestUtils {
 
         itemView.getLocationInWindow(originalPos);
 
-        int scrollX = (int) (originalPos[0] - (recyclerView.getX() + recyclerView.getWidth() / 2));
-        int scrollY = (int) (originalPos[1] - (recyclerView.getY() + recyclerView.getHeight() / 2));
+        // 必须与 itemView 使用同一坐标系（窗口坐标）；用 recyclerView.getY() 拿到的是
+        // 相对父容器的坐标，列表上方有工具栏时滚动量会被多算一段，导致目标项被滚出可视区域
+        int[] recyclerPos = new int[2];
+        recyclerView.getLocationInWindow(recyclerPos);
+
+        int scrollX = (int) (originalPos[0] - (recyclerPos[0] + recyclerView.getWidth() / 2));
+        int scrollY = (int) (originalPos[1] - (recyclerPos[1] + recyclerView.getHeight() / 2));
 
         recyclerView.scrollBy(scrollX, scrollY);
         uiController.loopMainThreadUntilIdle();

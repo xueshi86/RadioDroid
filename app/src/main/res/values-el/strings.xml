@@ -19,6 +19,9 @@
     <string name="detail_weblink">Διαδικτυακός δεσμός</string>
     <string name="detail_play">Αναπαραγωγή</string>
     <string name="detail_pause">Παύση</string>
+    <string name="content_desc_pause_station">Παύση αναπαραγωγής σταθμού %1$s</string>
+    <string name="content_desc_play_station">Αναπαραγωγή σταθμού %1$s</string>
+    <string name="content_desc_listening_station">Ακρόαση σταθμού %1$s</string>
     <string name="detail_stop">Διακοπή</string>
     <string name="detail_share">Κοινή Χρήση</string>
     <!-- Σύντομες ετικέτες ενεργειών (UI review P1-1): ευανάγνωστο κείμενο κάτω από τα εικονίδια -->

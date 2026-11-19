@@ -24,8 +24,9 @@ public class HttpToMockInterceptor implements Interceptor {
     public Response intercept(Chain chain) throws IOException {
         Request request = chain.request();
 
+        // 使用数字地址，避免设备上 localhost 解析失败
         HttpUrl httpUrl = new HttpUrl.Builder().scheme("http")
-                .host(address.getHostName())
+                .host(address.getAddress().getHostAddress())
                 .port(address.getPort())
                 .addQueryParameter("url", request.url().toString())
                 .build();

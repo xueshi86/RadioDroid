@@ -56,6 +56,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **修复**：访问排行与投票排行的错误页此前不显示错误文案、重试按钮无响应，现与最近更新页一致显示具体原因并支持重试
 - **清理**：合并重复的 `RadioStation` / `DataRadioStation` 双模型，`DataRadioStation` 直接作为 Room 实体并沿用原表名、列名、索引与主键，建表语句与 Room 校验哈希保持不变（数据库版本仍为 15，已有数据库文件、数据库导出/导入与旧版设置备份均完全兼容），同时删除重复实体类与全部双向转换代码
 - **重构**：将 3151 行的 `FragmentSettings` 按职责拆分为 `FragmentSettingsBase`（公共字段与文件工具）、`FragmentSettingsWebDav`（WebDAV 与设置/笔记备份恢复）、`FragmentSettingsDatabase`（数据库状态与导入导出）和 `FragmentSettings`（偏好界面组装），仅移动代码与调整可见性，界面、设置导入/恢复及数据库导入导出行为均保持不变
+- **修复**：收藏/历史列表及变更监听器改用写时复制（`CopyOnWriteArrayList`），修复播放、导入与界面线程同时读写时偶发的 `ConcurrentModificationException` 崩溃；拖拽排序改为「取出再插入」实现，避免写时复制列表的子列表视图在轮转时抛异常
+- **修复**：补齐希腊语缺失的播放、暂停与收听按钮无障碍描述文案
+- **测试**：修复收藏页拖拽 UI 测试在 Android 12 及以上无法执行的问题（注入事件 source 不一致被 InputDispatcher 取消、按住期间滚动导致拖拽项被回收、向下拖拽距离不足、横屏可视区较小），并支持目标项不在可视区时自动滚动
 
 **性能优化**
 

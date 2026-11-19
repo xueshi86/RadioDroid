@@ -94,12 +94,14 @@ public class UIFavouritesFragmentTest {
 
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(4, 0));
         // 4 0 1 2 3
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(0));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(0))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(4)))));
         assertEquals(getFakeRadioStationName(4), favouriteManager.getList().get(0).Name);
 
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(4, 3));
         // 4 0 1 3 2
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(3));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(3))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(3)))));
         assertEquals(getFakeRadioStationName(3), favouriteManager.getList().get(3).Name);
@@ -109,6 +111,7 @@ public class UIFavouritesFragmentTest {
 
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(3, 1));
         // 4 3 0 1 2
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(1));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(1))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(3)))));
         assertEquals(getFakeRadioStationName(3), favouriteManager.getList().get(1).Name);
@@ -151,6 +154,7 @@ public class UIFavouritesFragmentTest {
         onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(0));
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(0, 2));
         // 0 2 1 3 4
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(2));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(2))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(1)))));
         assertEquals(getFakeRadioStationName(1), favouriteManager.getList().get(2).Name);
@@ -188,6 +192,7 @@ public class UIFavouritesFragmentTest {
         onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(0));
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(0, 2));
         // 顺序变为：0, 10, 1, 11, ...
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(2));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(2))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(1)))));
         assertEquals(getFakeRadioStationName(1), favouriteManager.getList().get(2).Name);
@@ -196,6 +201,7 @@ public class UIFavouritesFragmentTest {
         onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(0));
         onView(withId(R.id.recyclerViewStations)).perform(recyclerDragAndDrop(2, 0));
         // 顺序变为：1, 0, 10, 11, ...
+        onView(withId(R.id.recyclerViewStations)).perform(scrollToRecyclerItem(0));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(0))
                 .check(matches(hasDescendant(withText(getFakeRadioStationName(1)))));
         onView(withRecyclerView(R.id.recyclerViewStations).atPosition(1))

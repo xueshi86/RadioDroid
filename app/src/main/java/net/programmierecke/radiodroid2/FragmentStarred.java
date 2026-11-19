@@ -84,7 +84,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
         if (adapter instanceof ItemAdapterStation) {
             List<DataRadioStation> displayed = ((ItemAdapterStation) adapter).getDisplayedStations();
             if (displayed != null) {
-                favouriteManager.listStations = displayed;
+                favouriteManager.listStations = new java.util.concurrent.CopyOnWriteArrayList<>(displayed);
             }
         }
         currentSortMode = SORT_NONE;

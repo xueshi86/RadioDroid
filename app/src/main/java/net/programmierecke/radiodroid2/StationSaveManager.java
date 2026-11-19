@@ -47,6 +47,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Observable;
 import java.util.Vector;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import info.debatty.java.stringsimilarity.Cosine;
 import okhttp3.OkHttpClient;
@@ -57,10 +58,11 @@ public class StationSaveManager extends Observable {
     }
 
     Context context;
-    List<DataRadioStation> listStations = new ArrayList<DataRadioStation>();
+    // 收藏/历史可能被播放线程、导入线程与主线程并发访问，使用写时复制列表保证遍历安全
+    List<DataRadioStation> listStations = new CopyOnWriteArrayList<>();
 
     protected StationStatusListener stationStatusListener;
-    private List<StationUpdateListener> updateListeners = new ArrayList<>();
+    private List<StationUpdateListener> updateListeners = new CopyOnWriteArrayList<>();
 
     public StationSaveManager(Context ctx) {
         this.context = ctx;
@@ -137,7 +139,7 @@ public class StationSaveManager extends Observable {
         }
 
         List<DataRadioStation> previousStations = listStations;
-        listStations = importedStations;
+        listStations = new CopyOnWriteArrayList<>(importedStations);
         try {
             if (!SaveBlocking()) {
                 listStations = previousStations;
@@ -180,7 +182,7 @@ public class StationSaveManager extends Observable {
         }
 
         List<DataRadioStation> previousStations = listStations;
-        listStations = mergedStations;
+        listStations = new CopyOnWriteArrayList<>(mergedStations);
         try {
             if (!SaveBlocking()) {
                 listStations = previousStations;
@@ -295,7 +297,15 @@ public class StationSaveManager extends Observable {
     }
 
     public void moveWithoutNotify(int fromPos, int toPos) {
-        Collections.rotate(listStations.subList(Math.min(fromPos, toPos), Math.max(fromPos, toPos) + 1), Integer.signum(fromPos - toPos));
+        if (fromPos == toPos || fromPos < 0 || toPos < 0
+                || fromPos >= listStations.size() || toPos >= listStations.size()) {
+            return;
+        }
+        // 不能对 CopyOnWriteArrayList 的 subList 视图做 Collections.rotate：
+        // 子列表首次 set 后底层数组被替换，后续操作会抛 ConcurrentModificationException。
+        // 这里用等价的「取出再插入」实现移动。
+        DataRadioStation moved = listStations.remove(fromPos);
+        listStations.add(toPos, moved);
     }
 
     public void move(int fromPos, int toPos) {
@@ -367,7 +377,7 @@ public class StationSaveManager extends Observable {
 
     public void clear() {
         List<DataRadioStation> oldStation = listStations;
-        listStations = new ArrayList<>();
+        listStations = new CopyOnWriteArrayList<>();
         Save();
 
         notifyAllListeners();

@@ -16,6 +16,7 @@ import net.programmierecke.radiodroid2.tests.utils.http.HttpToMockInterceptor;
 import net.programmierecke.radiodroid2.tests.utils.http.MockHttpDispatcher;
 
 import java.io.IOException;
+import java.net.InetAddress;
 
 import javax.annotation.Nullable;
 
@@ -69,7 +70,8 @@ public class CustomTestRunner extends AndroidJUnitRunner {
         mockWebServer.setDispatcher(mockHttpDispatcher);
 
         try {
-            mockWebServer.start();
+            // 部分设备（如 HyperOS）应用进程内无法解析 localhost，直接绑定数字回环地址
+            mockWebServer.start(InetAddress.getByName("127.0.0.1"), 0);
         } catch (IOException e) {
             e.printStackTrace();
             throw new RuntimeException(e);

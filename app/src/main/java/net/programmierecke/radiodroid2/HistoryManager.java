@@ -4,7 +4,7 @@ import android.content.Context;
 
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class HistoryManager extends StationSaveManager{
     private static final int MAXSIZE = 25;
@@ -34,7 +34,7 @@ public class HistoryManager extends StationSaveManager{
 
     private void cutList(int count){
         if (listStations.size() > count){
-            listStations = new ArrayList<>(listStations.subList(0, count));
+            listStations = new CopyOnWriteArrayList<>(listStations.subList(0, count));
         }
     }
 }

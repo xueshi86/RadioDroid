@@ -1,5 +1,6 @@
 package net.programmierecke.radiodroid2.tests.utils;
 
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -18,8 +19,6 @@ import androidx.test.espresso.util.HumanReadables;
 
 import org.hamcrest.Matcher;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 import static androidx.test.espresso.core.internal.deps.guava.base.Preconditions.checkElementIndex;
@@ -78,6 +77,8 @@ public class RecyclerDragAndDropAction implements ViewAction {
     public void perform(UiController uiController, View view) {
         final RecyclerView recyclerView = (RecyclerView) view;
 
+        // 必须在按下之前完成滚动：按住期间滚动会让被拖拽的 item 脱离 RecyclerView 被回收，
+        // ItemTouchHelper 检测到拖拽中的 item 被 detach 会直接取消拖拽。
         TestUtils.centerItemInRecycler(uiController, recyclerView, idxFrom);
         uiController.loopMainThreadUntilIdle();
 
@@ -86,7 +87,6 @@ public class RecyclerDragAndDropAction implements ViewAction {
 
         final float[] precision = precisionDescriber.describePrecision();
 
-        final List<MotionEvent> events = new ArrayList<>();
         MotionEvents.DownResultHolder downEvent = null;
 
         boolean success = false;
@@ -97,31 +97,53 @@ public class RecyclerDragAndDropAction implements ViewAction {
                 final int longPressTimeout = (int) (ViewConfiguration.getLongPressTimeout() * 1.5f);
                 uiController.loopMainThreadForAtLeast(longPressTimeout);
 
-                TestUtils.centerItemInRecycler(uiController, recyclerView, idxTo);
-                uiController.loopMainThreadUntilIdle();
-
-                final View toView = Objects.requireNonNull(recyclerView.findViewHolderForAdapterPosition(idxTo)).itemView;
-                float[] toViewPosition = GeneralLocation.TOP_CENTER.calculateCoordinates(toView);
-
-                float[][] steps = interpolate(fromViewPosition, toViewPosition, DRAG_EVENT_COUNT);
-
-                final long intervalMS = DRAG_DURATION / steps.length;
-                long eventTime = downEvent.down.getDownTime();
-                for (float[] step : steps) {
-                    eventTime += intervalMS;
-                    events.add(MotionEvents.obtainMovement(downEvent.down.getDownTime(), eventTime, step));
+                // 目标项可能在可视区之外（如横屏时列表较矮）：把指针推向对应边缘，
+                // 触发 ItemTouchHelper 的自动滚动，直到目标项被布局出来。
+                float[] lastPosition = fromViewPosition;
+                View toView = findViewHolder(recyclerView, idxTo);
+                if (toView == null) {
+                    int[] rvLocation = new int[2];
+                    recyclerView.getLocationOnScreen(rvLocation);
+                    final float edgeY = idxTo > idxFrom
+                            ? rvLocation[1] + recyclerView.getHeight() - 10
+                            : rvLocation[1] + 10;
+                    lastPosition = new float[]{fromViewPosition[0], fromViewPosition[1]};
+                    for (int guard = 0; guard < 200 && toView == null; guard++) {
+                        float delta = edgeY - lastPosition[1];
+                        lastPosition[1] += Math.signum(delta) * Math.min(40f, Math.abs(delta));
+                        if (!injectMotionEvent(uiController, downEvent.down, MotionEvent.ACTION_MOVE, lastPosition)) {
+                            break;
+                        }
+                        uiController.loopMainThreadForAtLeast(30);
+                        toView = findViewHolder(recyclerView, idxTo);
+                    }
+                }
+                if (toView == null) {
+                    throw new IllegalStateException("Target item " + idxTo + " is not laid out");
                 }
 
-                eventTime += intervalMS;
-                events.add(
-                        MotionEvent.obtain(
-                                downEvent.down.getDownTime(),
-                                eventTime,
-                                MotionEvent.ACTION_UP,
-                                toViewPosition[0],
-                                toViewPosition[1],
-                                0));
-                uiController.injectMotionEventSequence(events);
+                // 向下拖时指针需越过目标项的底边才满足 ItemTouchHelper 的换位条件；
+                // 若停在目标项顶部（TOP_CENTER）只会移动半个条目，不会触发换位。
+                final GeneralLocation toLocation = idxTo > idxFrom
+                        ? GeneralLocation.BOTTOM_CENTER
+                        : GeneralLocation.TOP_CENTER;
+                final float[] toViewPosition = toLocation.calculateCoordinates(toView);
+
+                final float[][] steps = interpolate(lastPosition, toViewPosition, DRAG_EVENT_COUNT);
+                final long intervalMS = DRAG_DURATION / steps.length;
+
+                // 逐个事件按真实时间注入，并显式带上与 DOWN 相同的 source。
+                // 否则 Android 12+ 的 InputDispatcher 会因「source 从 TOUCHSCREEN 变为默认值」
+                // 判定事件流不一致，丢弃 MOVE 并发送 ACTION_CANCEL，拖拽随即被取消。
+                for (float[] step : steps) {
+                    if (!injectMotionEvent(uiController, downEvent.down, MotionEvent.ACTION_MOVE, step)) {
+                        throw new IllegalStateException("Failed to inject drag move");
+                    }
+                    uiController.loopMainThreadForAtLeast(intervalMS);
+                }
+                if (!injectMotionEvent(uiController, downEvent.down, MotionEvent.ACTION_UP, toViewPosition)) {
+                    throw new IllegalStateException("Failed to inject drag up");
+                }
                 success = true;
             } catch (Exception e) {
                 throw new PerformException.Builder()
@@ -130,10 +152,6 @@ public class RecyclerDragAndDropAction implements ViewAction {
                         .withCause(e)
                         .build();
             } finally {
-                for (MotionEvent event : events) {
-                    event.recycle();
-                }
-
                 if (downEvent != null) {
                     downEvent.down.recycle();
                 }
@@ -150,5 +168,30 @@ public class RecyclerDragAndDropAction implements ViewAction {
     @Override
     public String getDescription() {
         return swiper.toString().toLowerCase() + " recycler-drag-and-drop";
+    }
+
+    private static View findViewHolder(RecyclerView recyclerView, int position) {
+        RecyclerView.ViewHolder holder = recyclerView.findViewHolderForAdapterPosition(position);
+        return holder == null ? null : holder.itemView;
+    }
+
+    /**
+     * 构造并注入与 DOWN 同一手势流的事件：沿用其 downTime/source/deviceId，eventTime 取当前真实时间，
+     * 避免 InputDispatcher 判定事件不一致。
+     */
+    private static boolean injectMotionEvent(UiController uiController, MotionEvent downEvent, int action, float[] coordinates) throws Exception {
+        MotionEvent event = MotionEvent.obtain(
+                downEvent.getDownTime(),
+                SystemClock.uptimeMillis(),
+                action,
+                coordinates[0],
+                coordinates[1],
+                0);
+        event.setSource(downEvent.getSource());
+        try {
+            return uiController.injectMotionEvent(event);
+        } finally {
+            event.recycle();
+        }
     }
 }
