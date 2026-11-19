@@ -15,8 +15,8 @@ import net.programmierecke.radiodroid2.history.TrackHistoryDao;
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
 import net.programmierecke.radiodroid2.lyrics.LyricsCacheDao;
 import net.programmierecke.radiodroid2.lyrics.LyricsCacheEntry;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationDao;
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 
 import java.util.concurrent.Executor;
@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 
 import static net.programmierecke.radiodroid2.history.TrackHistoryEntry.MAX_UNKNOWN_TRACK_DURATION;
 
-@Database(entities = {TrackHistoryEntry.class, RadioStation.class, UpdateTimestamp.class, RadioStationFts.class, LyricsCacheEntry.class}, version = 15)
+@Database(entities = {TrackHistoryEntry.class, DataRadioStation.class, UpdateTimestamp.class, RadioStationFts.class, LyricsCacheEntry.class}, version = 15)
 @TypeConverters({Converters.class})
 public abstract class RadioDroidDatabase extends RoomDatabase {
     public abstract TrackHistoryDao songHistoryDao();

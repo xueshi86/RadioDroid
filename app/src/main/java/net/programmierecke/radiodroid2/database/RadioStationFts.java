@@ -4,10 +4,12 @@ import androidx.room.Entity;
 import androidx.room.Fts4;
 import androidx.room.ColumnInfo;
 
+import net.programmierecke.radiodroid2.station.DataRadioStation;
+
 /**
  * 用于全文搜索的FTS表
  */
-@Fts4(contentEntity = RadioStation.class)
+@Fts4(contentEntity = DataRadioStation.class)
 @Entity(tableName = "radio_stations_fts")
 public class RadioStationFts {
     @ColumnInfo(name = "station_uuid")

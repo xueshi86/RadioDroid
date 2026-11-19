@@ -62,10 +62,10 @@ public class RadioStationRepository {
      * 同一查询重复请求时复用同一个 LiveData：Room 生成的 LiveData 自带结果缓存，
      * 仅在对应数据表失效（数据更新）时才重查数据库，从而避免逐键输入或重复请求时反复全表扫描。
      */
-    private final Map<String, LiveData<List<RadioStation>>> searchResultCache = Collections.synchronizedMap(
-            new LinkedHashMap<String, LiveData<List<RadioStation>>>(32, 0.75f, true) {
+    private final Map<String, LiveData<List<DataRadioStation>>> searchResultCache = Collections.synchronizedMap(
+            new LinkedHashMap<String, LiveData<List<DataRadioStation>>>(32, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<String, LiveData<List<RadioStation>>> eldest) {
+                protected boolean removeEldestEntry(Map.Entry<String, LiveData<List<DataRadioStation>>> eldest) {
                     return size() > 32;
                 }
             });
@@ -277,10 +277,7 @@ public class RadioStationRepository {
                     }
 
                     // 主库直写 REPLACE（uuid 主键，天然去重/覆盖）
-                    List<RadioStation> entities = new ArrayList<>(fresh.size());
-                    for (DataRadioStation s : fresh) {
-                        entities.add(RadioStation.fromDataRadioStation(s));
-                    }
+                    final List<DataRadioStation> entities = fresh;
                     final int batchSize = 1000;
                     for (int i = 0; i < entities.size(); i += batchSize) {
                         int end = Math.min(i + batchSize, entities.size());
@@ -597,7 +594,7 @@ public class RadioStationRepository {
             
             // 按国家代码下载所有电台数据。每个国家用 search 端点 limit=100000 一次拉全，
             // 覆盖目录快照遗漏的中文及非拉丁命名电台（中国、日本、韩国、俄罗斯、希腊等）。
-            final List<RadioStation> commonStations = java.util.Collections.synchronizedList(new ArrayList<>());
+            final List<DataRadioStation> commonStations = java.util.Collections.synchronizedList(new ArrayList<>());
             int totalDownloaded = 0;
             
             // 获取SharedPreferences，用于获取服务器响应时间
@@ -768,14 +765,8 @@ public class RadioStationRepository {
                         List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString);
                         
                         if (dataStations != null && !dataStations.isEmpty()) {
-                            List<RadioStation> radioStations = new ArrayList<>();
-                            for (DataRadioStation dataStation : dataStations) {
-                                RadioStation radioStation = RadioStation.fromDataRadioStation(dataStation);
-                                radioStations.add(radioStation);
-                            }
-                            
-                            commonStations.addAll(radioStations);
-                            int pageDownloadedCount = radioStations.size();
+                            commonStations.addAll(dataStations);
+                            int pageDownloadedCount = dataStations.size();
                             int currentTotal = totalDownloadedAtomic.addAndGet(pageDownloadedCount);
                             
                             Log.d(TAG, "线程 " + Thread.currentThread().getId() + " 已下载国家 " + countryCode + "，共 " + pageDownloadedCount + " 个电台，累计下载 " + currentTotal + "/" + totalStations + " 个电台");
@@ -834,12 +825,8 @@ public class RadioStationRepository {
                         if (resultString != null) {
                             List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString);
                             if (dataStations != null && !dataStations.isEmpty()) {
-                                List<RadioStation> radioStations = new ArrayList<>();
-                                for (DataRadioStation dataStation : dataStations) {
-                                    radioStations.add(RadioStation.fromDataRadioStation(dataStation));
-                                }
-                                commonStations.addAll(radioStations);
-                                totalDownloadedAtomic.addAndGet(radioStations.size());
+                                commonStations.addAll(dataStations);
+                                totalDownloadedAtomic.addAndGet(dataStations.size());
                                 countryOk = true;
                             }
                         }
@@ -861,7 +848,7 @@ public class RadioStationRepository {
             }
 
             // 收集所有下载的数据
-            List<RadioStation> allDownloadedStations = new ArrayList<>(commonStations);
+            List<DataRadioStation> allDownloadedStations = new ArrayList<>(commonStations);
             
             // 更新总下载数
             totalDownloaded = totalDownloadedAtomic.get();
@@ -873,7 +860,7 @@ public class RadioStationRepository {
                 final int insertBatchSize = 1000;
                 for (int i = 0; i < allDownloadedStations.size(); i += insertBatchSize) {
                     int endIndex = Math.min(i + insertBatchSize, allDownloadedStations.size());
-                    List<RadioStation> batchToInsert = allDownloadedStations.subList(i, endIndex);
+                    List<DataRadioStation> batchToInsert = allDownloadedStations.subList(i, endIndex);
                     tempRadioStationDao.insertAll(batchToInsert);
                     Log.d(TAG, "批量插入了 " + batchToInsert.size() + " 个电台到临时数据库，进度: " + endIndex + "/" + allDownloadedStations.size());
                 }
@@ -972,7 +959,7 @@ public class RadioStationRepository {
     private void replaceMainFromTemp() {
         synchronized (sSyncLock) {
             try {
-                List<RadioStation> allStationsFromTemp = tempRadioStationDao.getAllStations();
+                List<DataRadioStation> allStationsFromTemp = tempRadioStationDao.getAllStations();
                 Log.d(TAG, "从临时数据库获取到 " + allStationsFromTemp.size() + " 个电台");
                 
                 if (allStationsFromTemp.isEmpty()) {
@@ -985,7 +972,7 @@ public class RadioStationRepository {
                 final int insertBatchSize = 2000;
                 for (int i = 0; i < allStationsFromTemp.size(); i += insertBatchSize) {
                     int endIndex = Math.min(i + insertBatchSize, allStationsFromTemp.size());
-                    List<RadioStation> batch = new ArrayList<>(allStationsFromTemp.subList(i, endIndex));
+                    List<DataRadioStation> batch = new ArrayList<>(allStationsFromTemp.subList(i, endIndex));
                     radioStationDao.insertAll(batch);
                 }
 
@@ -1117,71 +1104,71 @@ public class RadioStationRepository {
     }
     
     // 按名称获取所有电台
-    public LiveData<List<RadioStation>> getAllStationsByName() {
+    public LiveData<List<DataRadioStation>> getAllStationsByName() {
         return radioStationDao.getAllStationsByName();
     }
 
-    public LiveData<List<RadioStation>> getAllStationsByClickCount() {
+    public LiveData<List<DataRadioStation>> getAllStationsByClickCount() {
         return radioStationDao.getAllStationsByClickCount();
     }
 
     // 随机获取一个电台
-    public RadioStation getRandomStationSync() {
+    public DataRadioStation getRandomStationSync() {
         return radioStationDao.getRandomStationSync();
     }
 
     // 按点击次数获取电台
-    public LiveData<List<RadioStation>> getStationsByClickCount() {
+    public LiveData<List<DataRadioStation>> getStationsByClickCount() {
         return radioStationDao.getStationsByClickCount();
     }
     
     // 获取点击排行前N个电台
-    public LiveData<List<RadioStation>> getTopClickStations(int limit) {
+    public LiveData<List<DataRadioStation>> getTopClickStations(int limit) {
         return radioStationDao.getTopClickStations(limit);
     }
     
-    public LiveData<List<RadioStation>> getTopClickStationsAll() {
+    public LiveData<List<DataRadioStation>> getTopClickStationsAll() {
         return radioStationDao.getTopClickStationsAll();
     }
     
     // 按投票数获取电台
-    public LiveData<List<RadioStation>> getStationsByVotes() {
+    public LiveData<List<DataRadioStation>> getStationsByVotes() {
         return radioStationDao.getStationsByVotes();
     }
     
     // 获取投票排行前N个电台
-    public LiveData<List<RadioStation>> getTopVoteStations(int limit) {
+    public LiveData<List<DataRadioStation>> getTopVoteStations(int limit) {
         return radioStationDao.getTopVoteStations(limit);
     }
     
-    public LiveData<List<RadioStation>> getTopVoteStationsAll() {
+    public LiveData<List<DataRadioStation>> getTopVoteStationsAll() {
         return radioStationDao.getTopVoteStationsAll();
     }
     
     // 按最后更改时间获取电台
-    public LiveData<List<RadioStation>> getStationsByLastChangeTime() {
+    public LiveData<List<DataRadioStation>> getStationsByLastChangeTime() {
         return radioStationDao.getStationsByLastChangeTime();
     }
     
     // 获取最近更新的电台（限制数量）
-    public LiveData<List<RadioStation>> getRecentlyChangedStations(int limit) {
+    public LiveData<List<DataRadioStation>> getRecentlyChangedStations(int limit) {
         return radioStationDao.getRecentlyChangedStations(limit);
     }
 
-    public LiveData<List<RadioStation>> getRecentlyChangedWorkingStations(int limit) {
+    public LiveData<List<DataRadioStation>> getRecentlyChangedWorkingStations(int limit) {
         return radioStationDao.getRecentlyChangedWorkingStations(limit);
     }
     
-    public LiveData<List<RadioStation>> getRecentlyChangedStationsAll() {
+    public LiveData<List<DataRadioStation>> getRecentlyChangedStationsAll() {
         return radioStationDao.getRecentlyChangedStationsAll();
     }
 
-    public LiveData<List<RadioStation>> getRecentlyChangedWorkingStationsAll() {
+    public LiveData<List<DataRadioStation>> getRecentlyChangedWorkingStationsAll() {
         return radioStationDao.getRecentlyChangedWorkingStationsAll();
     }
     
     // 获取最近点击的电台（限制数量）
-    public LiveData<List<RadioStation>> getRecentlyPlayedStations(int limit) {
+    public LiveData<List<DataRadioStation>> getRecentlyPlayedStations(int limit) {
         return radioStationDao.getRecentlyPlayedStations(limit);
     }
     
@@ -1197,7 +1184,7 @@ public class RadioStationRepository {
     }
     
     // 按国家获取电台
-    public LiveData<List<RadioStation>> getStationsByCountry(String country) {
+    public LiveData<List<DataRadioStation>> getStationsByCountry(String country) {
         return radioStationDao.getStationsByCountry(country);
     }
     
@@ -1212,48 +1199,48 @@ public class RadioStationRepository {
     }
     
     // 按语言获取电台
-    public LiveData<List<RadioStation>> getStationsByLanguage(String language) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguage(String language) {
         return radioStationDao.getStationsByLanguage(language);
     }
 
-    public LiveData<List<RadioStation>> getStationsByLanguageAll(String language) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguageAll(String language) {
         return radioStationDao.getStationsByLanguageAll(language);
     }
     
     // 按语言获取电台（限制数量）
-    public LiveData<List<RadioStation>> getStationsByLanguageWithLimit(String language, int limit) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguageWithLimit(String language, int limit) {
         return radioStationDao.getStationsByLanguageWithLimit(language, limit);
     }
     
     // 按语言和国家获取电台（限制数量）
-    public LiveData<List<RadioStation>> getStationsByLanguageAndCountry(String language, String countryCode, int limit) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguageAndCountry(String language, String countryCode, int limit) {
         return radioStationDao.getStationsByLanguageAndCountry(language, countryCode, limit);
     }
     
     // 按语言和国家获取电台（不限制数量）
-    public LiveData<List<RadioStation>> getStationsByLanguageAndCountry(String language, String countryCode) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguageAndCountry(String language, String countryCode) {
         return radioStationDao.getStationsByLanguageAndCountry(language, countryCode);
     }
     
     // 按国家获取电台（限制数量）
-    public LiveData<List<RadioStation>> getStationsByCountryWithLimit(String countryCode, int limit) {
+    public LiveData<List<DataRadioStation>> getStationsByCountryWithLimit(String countryCode, int limit) {
         return radioStationDao.getStationsByCountryWithLimit(countryCode, limit);
     }
 
-    public LiveData<List<RadioStation>> getStationsByCountryCodeAll(String countryCode) {
+    public LiveData<List<DataRadioStation>> getStationsByCountryCodeAll(String countryCode) {
         return radioStationDao.getStationsByCountryCodeAll(countryCode);
     }
 
     // 以下三个同步查询与"本地电台"列表页加载链路一致，供无播放历史时后台线程取第一个可播放电台
-    public List<RadioStation> getStationsByCountryCodeAllSync(String countryCode) {
+    public List<DataRadioStation> getStationsByCountryCodeAllSync(String countryCode) {
         return radioStationDao.getStationsByCountryCodeAllSync(countryCode);
     }
 
-    public List<RadioStation> getStationsByLanguageAllSync(String language) {
+    public List<DataRadioStation> getStationsByLanguageAllSync(String language) {
         return radioStationDao.getStationsByLanguageAllSync(language);
     }
 
-    public List<RadioStation> getAllStationsByClickCountSync() {
+    public List<DataRadioStation> getAllStationsByClickCountSync() {
         return radioStationDao.getAllStationsByClickCountSync();
     }
     
@@ -1263,7 +1250,7 @@ public class RadioStationRepository {
     }
     
     // 按标签获取电台
-    public LiveData<List<RadioStation>> getStationsByTag(String tag) {
+    public LiveData<List<DataRadioStation>> getStationsByTag(String tag) {
         return radioStationDao.getStationsByTag(tag);
     }
     
@@ -1410,8 +1397,8 @@ public class RadioStationRepository {
     /**
      * 取或建搜索结果缓存项：同一键（搜索方法 + 原始查询）返回同一个 LiveData 实例。
      */
-    private LiveData<List<RadioStation>> cachedSearch(String key, Supplier<LiveData<List<RadioStation>>> loader) {
-        LiveData<List<RadioStation>> cached = searchResultCache.get(key);
+    private LiveData<List<DataRadioStation>> cachedSearch(String key, Supplier<LiveData<List<DataRadioStation>>> loader) {
+        LiveData<List<DataRadioStation>> cached = searchResultCache.get(key);
         if (cached == null) {
             cached = loader.get();
             searchResultCache.put(key, cached);
@@ -1420,103 +1407,103 @@ public class RadioStationRepository {
     }
 
     // 搜索电台（关键词做 LIKE 通配符转义，配合 DAO 的 ESCAPE '\' 防止 %/_ 被当作通配符）
-    public LiveData<List<RadioStation>> searchStations(String query) {
+    public LiveData<List<DataRadioStation>> searchStations(String query) {
         String key = "searchStations|" + query;
         return cachedSearch(key, () -> radioStationDao.searchStations(escapeLike(query)));
     }
 
     // 使用FTS快速搜索电台（净化 FTS 特殊字符后传参）
-    public LiveData<List<RadioStation>> searchStationsFast(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsFast(String query) {
         String key = "searchStationsFast|" + query;
         return cachedSearch(key, () -> canUseFts(query) ? radioStationDao.searchStationsFast(sanitizeFtsQuery(query)) : radioStationDao.searchStations(escapeLike(query)));
     }
     
     // 使用FTS按名称快速搜索电台
-    public LiveData<List<RadioStation>> searchStationsByNameFast(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByNameFast(String query) {
         String key = "searchStationsByNameFast|" + query;
         return cachedSearch(key, () -> canUseFts(query) ? radioStationDao.searchStationsByNameFast(sanitizeFtsQuery(query)) : radioStationDao.searchStationsByName(escapeLike(query)));
     }
     
     // 使用FTS按标签快速搜索电台
-    public LiveData<List<RadioStation>> searchStationsByTagsFast(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByTagsFast(String query) {
         String key = "searchStationsByTagsFast|" + query;
         return cachedSearch(key, () -> canUseFts(query) ? radioStationDao.searchStationsByTagsFast(sanitizeFtsQuery(query)) : radioStationDao.searchStationsByTags(escapeLike(query)));
     }
     
     // 使用FTS按国家快速搜索电台
-    public LiveData<List<RadioStation>> searchStationsByCountryFast(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByCountryFast(String query) {
         String key = "searchStationsByCountryFast|" + query;
         return cachedSearch(key, () -> canUseFts(query) ? radioStationDao.searchStationsByCountryFast(sanitizeFtsQuery(query)) : radioStationDao.searchStationsByCountry(escapeLike(query)));
     }
     
     // 使用FTS按语言快速搜索电台
-    public LiveData<List<RadioStation>> searchStationsByLanguageFast(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByLanguageFast(String query) {
         String key = "searchStationsByLanguageFast|" + query;
         return cachedSearch(key, () -> canUseFts(query) ? radioStationDao.searchStationsByLanguageFast(sanitizeFtsQuery(query)) : radioStationDao.searchStationsByLanguage(escapeLike(query)));
     }
     
     // 按名称搜索电台
-    public LiveData<List<RadioStation>> searchStationsByName(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByName(String query) {
         String key = "searchStationsByName|" + query;
         return cachedSearch(key, () -> radioStationDao.searchStationsByName(escapeLike(query)));
     }
     
     // 按标签搜索电台
-    public LiveData<List<RadioStation>> searchStationsByTags(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByTags(String query) {
         String key = "searchStationsByTags|" + query;
         return cachedSearch(key, () -> radioStationDao.searchStationsByTags(escapeLike(query)));
     }
     
     // 按国家搜索电台
-    public LiveData<List<RadioStation>> searchStationsByCountry(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByCountry(String query) {
         String key = "searchStationsByCountry|" + query;
         return cachedSearch(key, () -> radioStationDao.searchStationsByCountry(escapeLike(query)));
     }
     
     // 按语言搜索电台
-    public LiveData<List<RadioStation>> searchStationsByLanguage(String query) {
+    public LiveData<List<DataRadioStation>> searchStationsByLanguage(String query) {
         String key = "searchStationsByLanguage|" + query;
         return cachedSearch(key, () -> radioStationDao.searchStationsByLanguage(escapeLike(query)));
     }
     
     // 按国家代码获取电台
-    public LiveData<List<RadioStation>> getStationsByCountryCode(String countryCode) {
+    public LiveData<List<DataRadioStation>> getStationsByCountryCode(String countryCode) {
         return radioStationDao.getStationsByCountryCode(countryCode);
     }
     
     // 按精确语言获取电台
-    public LiveData<List<RadioStation>> getStationsByLanguageExact(String language) {
+    public LiveData<List<DataRadioStation>> getStationsByLanguageExact(String language) {
         return radioStationDao.getStationsByLanguageExact(language);
     }
     
     // 按精确标签获取电台
-    public LiveData<List<RadioStation>> getStationsByTagExact(String tag) {
+    public LiveData<List<DataRadioStation>> getStationsByTagExact(String tag) {
         return radioStationDao.getStationsByTagExact(tag);
     }
     
     // 分页查询方法
-    public DataSource.Factory<Integer, RadioStation> getAllStationsPaged() {
+    public DataSource.Factory<Integer, DataRadioStation> getAllStationsPaged() {
         return radioStationDao.getAllStationsPaged();
     }
     
-    public DataSource.Factory<Integer, RadioStation> getStationsByClickCountPaged() {
+    public DataSource.Factory<Integer, DataRadioStation> getStationsByClickCountPaged() {
         return radioStationDao.getStationsByClickCountPaged();
     }
     
-    public DataSource.Factory<Integer, RadioStation> getStationsByVotesPaged() {
+    public DataSource.Factory<Integer, DataRadioStation> getStationsByVotesPaged() {
         return radioStationDao.getStationsByVotesPaged();
     }
     
-    public DataSource.Factory<Integer, RadioStation> getStationsByLastChangeTimePaged() {
+    public DataSource.Factory<Integer, DataRadioStation> getStationsByLastChangeTimePaged() {
         return radioStationDao.getStationsByLastChangeTimePaged();
     }
     
-    public DataSource.Factory<Integer, RadioStation> searchStationsPaged(String query) {
+    public DataSource.Factory<Integer, DataRadioStation> searchStationsPaged(String query) {
         return radioStationDao.searchStationsPaged(escapeLike(query));
     }
     
     // 根据UUID获取电台
-    public RadioStation getStationByUuid(String uuid) {
+    public DataRadioStation getStationByUuid(String uuid) {
         return radioStationDao.getStationById(uuid);
     }
     
@@ -1528,7 +1515,7 @@ public class RadioStationRepository {
      * @param keyword 关键词搜索，为空表示不搜索
      * @return 符合条件的电台列表
      */
-    public LiveData<List<RadioStation>> searchStationsByMultiCriteria(String country, String language, String tag, String keyword) {
+    public LiveData<List<DataRadioStation>> searchStationsByMultiCriteria(String country, String language, String tag, String keyword) {
         String key = "multiCriteria|" + country + "|" + language + "|" + tag + "|" + keyword;
         return cachedSearch(key, () -> radioStationDao.searchStationsByMultiCriteria(country, language, tag, escapeLike(keyword)));
     }

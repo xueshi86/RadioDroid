@@ -23,7 +23,6 @@ import net.programmierecke.radiodroid2.FragmentBase;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable;
 import net.programmierecke.radiodroid2.utils.DatabaseEmptyHelper;
@@ -53,13 +52,13 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
     private String lastSearchQuery = "";
     private Boolean lastShowBroken;
 
-    private LiveData<List<RadioStation>> activeStations;
-    private LiveData<List<RadioStation>> activeSearchResults;
+    private LiveData<List<DataRadioStation>> activeStations;
+    private LiveData<List<DataRadioStation>> activeSearchResults;
 
     /**
      * 提供基础列表查询。showBroken 为 false 时应只返回可用电台。
      */
-    protected abstract LiveData<List<RadioStation>> createStationsQuery(boolean showBroken);
+    protected abstract LiveData<List<DataRadioStation>> createStationsQuery(boolean showBroken);
 
     /**
      * 查询结果为空，或结果在「显示损坏电台」关闭时被全部过滤。
@@ -232,7 +231,7 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
         activeStations.observe(getViewLifecycleOwner(), this::handleStations);
     }
 
-    private void handleStations(List<RadioStation> radioStations) {
+    private void handleStations(List<DataRadioStation> radioStations) {
         if (!isAdded() || getView() == null || stationListAdapter == null) {
             return;
         }
@@ -268,7 +267,7 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
 
         showLoading(true);
 
-        LiveData<List<RadioStation>> results = createSearchQuery(searchStyle, query);
+        LiveData<List<DataRadioStation>> results = createSearchQuery(searchStyle, query);
         // 重复搜索时先解绑上一次查询，避免 Observer 在页面存活期间不断叠加
         if (activeSearchResults != null) {
             activeSearchResults.removeObservers(getViewLifecycleOwner());
@@ -281,7 +280,7 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
         activeSearchResults.observe(getViewLifecycleOwner(), this::handleSearchResults);
     }
 
-    private LiveData<List<RadioStation>> createSearchQuery(StationsFilter.SearchStyle searchStyle, String query) {
+    private LiveData<List<DataRadioStation>> createSearchQuery(StationsFilter.SearchStyle searchStyle, String query) {
         switch (searchStyle) {
             case ByTagExact:
                 return repository.searchStationsByTags(query);
@@ -295,7 +294,7 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
         }
     }
 
-    private void handleSearchResults(List<RadioStation> radioStations) {
+    private void handleSearchResults(List<DataRadioStation> radioStations) {
         if (!isAdded() || getView() == null || stationListAdapter == null) {
             return;
         }
@@ -309,13 +308,13 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
         showContent(true);
     }
 
-    private List<DataRadioStation> toDataStations(List<RadioStation> radioStations, boolean showBroken) {
+    private List<DataRadioStation> toDataStations(List<DataRadioStation> radioStations, boolean showBroken) {
         List<DataRadioStation> dataStations = new ArrayList<>();
-        for (RadioStation radioStation : radioStations) {
+        for (DataRadioStation radioStation : radioStations) {
             if (radioStation == null) {
                 continue;
             }
-            DataRadioStation dataStation = radioStation.toDataRadioStation();
+            DataRadioStation dataStation = radioStation;
             if (dataStation != null && (showBroken || dataStation.Working)) {
                 dataStations.add(dataStation);
             }

@@ -3,7 +3,6 @@ package net.programmierecke.radiodroid2.station;
 import androidx.lifecycle.LiveData;
 
 import net.programmierecke.radiodroid2.R;
-import net.programmierecke.radiodroid2.database.RadioStation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +10,7 @@ import java.util.List;
 public class FragmentRecentlyChanged extends FragmentStationListBase {
 
     @Override
-    protected LiveData<List<RadioStation>> createStationsQuery(boolean showBroken) {
+    protected LiveData<List<DataRadioStation>> createStationsQuery(boolean showBroken) {
         return showBroken
                 ? repository.getRecentlyChangedStationsAll()
                 : repository.getRecentlyChangedWorkingStationsAll();

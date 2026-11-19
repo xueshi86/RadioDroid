@@ -20,8 +20,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.ui.StationPlaceholderUtils;
 
 import java.text.DateFormat;
@@ -150,9 +150,9 @@ public class TrackHistoryAdapter extends PagedListAdapter<TrackHistoryEntry, Tra
                 TrackHistoryEntry entry = pagedList.get(i);
                 if (entry != null && !TextUtils.isEmpty(entry.stationUuid) && !homePageUrlCache.containsKey(entry.stationUuid)) {
                     try {
-                        RadioStation station = database.radioStationDao().getStationById(entry.stationUuid);
-                        if (station != null && !TextUtils.isEmpty(station.homepage)) {
-                            homePageUrlCache.put(entry.stationUuid, station.homepage);
+                        DataRadioStation station = database.radioStationDao().getStationById(entry.stationUuid);
+                        if (station != null && !TextUtils.isEmpty(station.HomePageUrl)) {
+                            homePageUrlCache.put(entry.stationUuid, station.HomePageUrl);
                             changed = true;
                         } else {
                             homePageUrlCache.put(entry.stationUuid, "");

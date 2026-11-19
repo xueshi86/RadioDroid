@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import net.programmierecke.radiodroid2.database.RadioStation;
+
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,10 +21,10 @@ import java.util.List;
  */
 class StationFirstPlayablePickerTest {
 
-    private static RadioStation station(boolean working, String name) {
-        RadioStation s = new RadioStation();
-        s.name = name;
-        s.lastcheckok = working;
+    private static DataRadioStation station(boolean working, String name) {
+        DataRadioStation s = new DataRadioStation();
+        s.Name = name;
+        s.Working = working;
         return s;
     }
 
@@ -39,7 +40,7 @@ class StationFirstPlayablePickerTest {
 
     @Test
     void allBrokenReturnsNull() {
-        List<RadioStation> list = Arrays.asList(
+        List<DataRadioStation> list = Arrays.asList(
                 station(false, "A-broken"),
                 station(false, "B-broken"));
         assertNull(StationFirstPlayablePicker.firstPlayableOf(list));
@@ -47,51 +48,51 @@ class StationFirstPlayablePickerTest {
 
     @Test
     void singleWorkingReturnsIt() {
-        RadioStation only = station(true, "only");
-        RadioStation pick = StationFirstPlayablePicker.firstPlayableOf(Collections.singletonList(only));
+        DataRadioStation only = station(true, "only");
+        DataRadioStation pick = StationFirstPlayablePicker.firstPlayableOf(Collections.singletonList(only));
         assertSame(only, pick);
     }
 
     @Test
     void returnsFirstWorkingInListOrder() {
-        List<RadioStation> list = Arrays.asList(
+        List<DataRadioStation> list = Arrays.asList(
                 station(false, "A-broken"),
                 station(true, "B-working"),
                 station(true, "C-working"));
-        RadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
-        assertEquals("B-working", pick.name);
+        DataRadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
+        assertEquals("B-working", pick.Name);
     }
 
     @Test
     void skipsBrokenAtListFront_andPreservesOrderAsPriority() {
-        List<RadioStation> list = Arrays.asList(
+        List<DataRadioStation> list = Arrays.asList(
                 station(false, "first-broken"),
                 station(true, "second-working"));
-        RadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
-        assertEquals("second-working", pick.name);
+        DataRadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
+        assertEquals("second-working", pick.Name);
     }
 
     @Test
     void skipsNullElements() {
-        List<RadioStation> list = Arrays.asList(
+        List<DataRadioStation> list = Arrays.asList(
                 null,
                 station(false, "broken"),
                 station(true, "good"),
                 null);
-        RadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
+        DataRadioStation pick = StationFirstPlayablePicker.firstPlayableOf(list);
         assertNotNull(pick);
-        assertEquals("good", pick.name);
+        assertEquals("good", pick.Name);
     }
 
     @Test
     void allNullElementsReturnsNull() {
-        List<RadioStation> list = Arrays.asList(null, null);
+        List<DataRadioStation> list = Arrays.asList(null, null);
         assertNull(StationFirstPlayablePicker.firstPlayableOf(list));
     }
 
     @Test
     void listWithOnlyNullAndBrokenReturnsNull() {
-        List<RadioStation> list = Arrays.asList(
+        List<DataRadioStation> list = Arrays.asList(
                 null,
                 station(false, "broken"));
         assertNull(StationFirstPlayablePicker.firstPlayableOf(list));
@@ -99,10 +100,10 @@ class StationFirstPlayablePickerTest {
 
     @Test
     void doesNotMutateInputList() {
-        List<RadioStation> original = new ArrayList<>(Arrays.asList(
+        List<DataRadioStation> original = new ArrayList<>(Arrays.asList(
                 station(false, "a"),
                 station(true, "b")));
-        List<RadioStation> copy = new ArrayList<>(original);
+        List<DataRadioStation> copy = new ArrayList<>(original);
         StationFirstPlayablePicker.firstPlayableOf(original);
         assertEquals(copy.size(), original.size());
         for (int i = 0; i < copy.size(); i++) {

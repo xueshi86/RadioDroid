@@ -26,7 +26,6 @@ import net.programmierecke.radiodroid2.FragmentBase;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
@@ -60,7 +59,7 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
     private RadioStationRepository repository;
     private StationsFilter.SearchStyle lastSearchStyle = StationsFilter.SearchStyle.ByName;
     private String lastSearchQuery = "";
-    private LiveData<List<RadioStation>> activeSearchResults;
+    private LiveData<List<DataRadioStation>> activeSearchResults;
     private int currentSortMode = SORT_CLICK_COUNT;
     private boolean sortAscending = false;
     private static final int MAX_DISPLAY_STATIONS = 1000;
@@ -374,16 +373,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         if (getActivity() != null) {
             getActivity().runOnUiThread(() -> {
                 // 首先尝试加载系统国家的电台
-                repository.getStationsByCountryCodeAll(systemCountry).observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+                repository.getStationsByCountryCodeAll(systemCountry).observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
                     @Override
-                    public void onChanged(List<RadioStation> radioStations) {
+                    public void onChanged(List<DataRadioStation> radioStations) {
                         if (radioStations != null && !radioStations.isEmpty()) {
                             hideError();
                             // 转换为DataRadioStation，预分配容量以提高性能
                             List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                            for (RadioStation radioStation : radioStations) {
+                            for (DataRadioStation radioStation : radioStations) {
                                 if (radioStation != null) {
-                                    DataRadioStation dataStation = radioStation.toDataRadioStation();
+                                    DataRadioStation dataStation = radioStation;
                                     if (dataStation != null) {
                                         dataStations.add(dataStation);
                                     }
@@ -429,16 +428,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         if (getActivity() != null) {
             getActivity().runOnUiThread(() -> {
                 // 首先尝试加载系统语言和国家的电台
-                repository.getStationsByLanguageAndCountry(languageCode, systemCountry).observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+                repository.getStationsByLanguageAndCountry(languageCode, systemCountry).observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
                     @Override
-                    public void onChanged(List<RadioStation> radioStations) {
+                    public void onChanged(List<DataRadioStation> radioStations) {
                         if (radioStations != null && !radioStations.isEmpty()) {
                             hideError();
                             // 转换为DataRadioStation，预分配容量以提高性能
                             List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                            for (RadioStation radioStation : radioStations) {
+                            for (DataRadioStation radioStation : radioStations) {
                                 if (radioStation != null) {
-                                    DataRadioStation dataStation = radioStation.toDataRadioStation();
+                                    DataRadioStation dataStation = radioStation;
                                     if (dataStation != null) {
                                         dataStations.add(dataStation);
                                     }
@@ -470,16 +469,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         if (getActivity() != null) {
             getActivity().runOnUiThread(() -> {
                 // 尝试加载系统语言的电台（不限制国家）
-                repository.getStationsByLanguageAll(languageCode).observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+                repository.getStationsByLanguageAll(languageCode).observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
                     @Override
-                    public void onChanged(List<RadioStation> radioStations) {
+                    public void onChanged(List<DataRadioStation> radioStations) {
                         if (radioStations != null && !radioStations.isEmpty()) {
                             hideError();
                             // 转换为DataRadioStation，预分配容量以提高性能
                             List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                            for (RadioStation radioStation : radioStations) {
+                            for (DataRadioStation radioStation : radioStations) {
                                 if (radioStation != null) {
-                                    DataRadioStation dataStation = radioStation.toDataRadioStation();
+                                    DataRadioStation dataStation = radioStation;
                                     if (dataStation != null) {
                                         dataStations.add(dataStation);
                                     }
@@ -516,16 +515,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             return;
         }
         
-        repository.getAllStationsByClickCount().observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+        repository.getAllStationsByClickCount().observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
             @Override
-            public void onChanged(List<RadioStation> radioStations) {
+            public void onChanged(List<DataRadioStation> radioStations) {
                 if (radioStations != null && !radioStations.isEmpty()) {
                     hideError();
                     // 转换RadioStation为DataRadioStation，预分配容量以提高性能
                     List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                    for (RadioStation radioStation : radioStations) {
+                    for (DataRadioStation radioStation : radioStations) {
                         if (radioStation != null) {
-                            DataRadioStation dataStation = radioStation.toDataRadioStation();
+                            DataRadioStation dataStation = radioStation;
                             if (dataStation != null) {
                                 dataStations.add(dataStation);
                             }
@@ -554,16 +553,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             return;
         }
         
-        repository.getStationsByClickCount().observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+        repository.getStationsByClickCount().observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
             @Override
-            public void onChanged(List<RadioStation> radioStations) {
+            public void onChanged(List<DataRadioStation> radioStations) {
                 if (radioStations != null && !radioStations.isEmpty()) {
                     hideError();
                     // 转换RadioStation为DataRadioStation，预分配容量以提高性能
                     List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                    for (RadioStation radioStation : radioStations) {
+                    for (DataRadioStation radioStation : radioStations) {
                         if (radioStation != null) {
-                            DataRadioStation dataStation = radioStation.toDataRadioStation();
+                            DataRadioStation dataStation = radioStation;
                             if (dataStation != null) {
                                 dataStations.add(dataStation);
                             }
@@ -589,16 +588,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             return;
         }
         
-        repository.getStationsByVotes().observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+        repository.getStationsByVotes().observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
             @Override
-            public void onChanged(List<RadioStation> radioStations) {
+            public void onChanged(List<DataRadioStation> radioStations) {
                 if (radioStations != null && !radioStations.isEmpty()) {
                     hideError();
                     // 转换RadioStation为DataRadioStation，预分配容量以提高性能
                     List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                    for (RadioStation radioStation : radioStations) {
+                    for (DataRadioStation radioStation : radioStations) {
                         if (radioStation != null) {
-                            DataRadioStation dataStation = radioStation.toDataRadioStation();
+                            DataRadioStation dataStation = radioStation;
                             if (dataStation != null) {
                                 dataStations.add(dataStation);
                             }
@@ -624,16 +623,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             return;
         }
         
-        repository.getStationsByLastChangeTime().observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+        repository.getStationsByLastChangeTime().observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
             @Override
-            public void onChanged(List<RadioStation> radioStations) {
+            public void onChanged(List<DataRadioStation> radioStations) {
                 if (radioStations != null && !radioStations.isEmpty()) {
                     hideError();
                     // 转换RadioStation为DataRadioStation
                     List<DataRadioStation> dataStations = new ArrayList<>();
-                    for (RadioStation radioStation : radioStations) {
+                    for (DataRadioStation radioStation : radioStations) {
                         if (radioStation != null) {
-                            DataRadioStation dataStation = radioStation.toDataRadioStation();
+                            DataRadioStation dataStation = radioStation;
                             if (dataStation != null) {
                                 dataStations.add(dataStation);
                             }
@@ -694,16 +693,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         if (query != null && !query.isEmpty()) {
             // 执行搜索
             activeSearchResults = repository.searchStations(query);
-            activeSearchResults.observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+            activeSearchResults.observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
                 @Override
-                public void onChanged(List<RadioStation> radioStations) {
+                public void onChanged(List<DataRadioStation> radioStations) {
                     if (radioStations != null && !radioStations.isEmpty()) {
                         hideError();
                         // 转换RadioStation为DataRadioStation
                         List<DataRadioStation> dataStations = new ArrayList<>();
-                        for (RadioStation radioStation : radioStations) {
+                        for (DataRadioStation radioStation : radioStations) {
                             if (radioStation != null) {
-                                DataRadioStation dataStation = radioStation.toDataRadioStation();
+                                DataRadioStation dataStation = radioStation;
                                 if (dataStation != null) {
                                     dataStations.add(dataStation);
                                 }
@@ -745,16 +744,16 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         Log.d(TAG, "Loading stations for country(" + countryCode + ")");
         
         // 加载指定国家的电台
-        repository.getStationsByCountryCodeAll(countryCode).observe(getViewLifecycleOwner(), new Observer<List<RadioStation>>() {
+        repository.getStationsByCountryCodeAll(countryCode).observe(getViewLifecycleOwner(), new Observer<List<DataRadioStation>>() {
             @Override
-            public void onChanged(List<RadioStation> radioStations) {
+            public void onChanged(List<DataRadioStation> radioStations) {
                 if (radioStations != null && !radioStations.isEmpty()) {
                     hideError();
                     // 转换RadioStation为DataRadioStation，预分配容量以提高性能
                     List<DataRadioStation> dataStations = new ArrayList<>(radioStations.size());
-                    for (RadioStation radioStation : radioStations) {
+                    for (DataRadioStation radioStation : radioStations) {
                         if (radioStation != null) {
-                            DataRadioStation dataStation = radioStation.toDataRadioStation();
+                            DataRadioStation dataStation = radioStation;
                             if (dataStation != null) {
                                 dataStations.add(dataStation);
                             }

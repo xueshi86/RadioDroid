@@ -18,7 +18,6 @@ import androidx.annotation.Nullable;
 import androidx.collection.ArraySet;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
@@ -482,11 +481,11 @@ public class StationSaveManager extends Observable {
                         continue;
                     }
 
-                    RadioStation localStation = repository.getStationByUuid(station.StationUuid);
+                    DataRadioStation localStation = repository.getStationByUuid(station.StationUuid);
                     if (localStation == null) {
                         continue;
                     }
-                    DataRadioStation details = localStation.toDataRadioStation();
+                    DataRadioStation details = localStation;
                     if (missingIcon && details.hasIcon()) {
                         station.IconUrl = details.IconUrl;
                         changed = true;
@@ -891,9 +890,9 @@ public class StationSaveManager extends Observable {
         RadioStationRepository repository = RadioStationRepository.getInstance(context);
         Map<String, DataRadioStation> localByUuid = new HashMap<>();
         for (String uuid : listUuids) {
-            RadioStation localStation = repository.getStationByUuid(uuid);
+            DataRadioStation localStation = repository.getStationByUuid(uuid);
             if (localStation != null) {
-                localByUuid.put(uuid, localStation.toDataRadioStation());
+                localByUuid.put(uuid, localStation);
             }
         }
 

@@ -16,8 +16,8 @@ import net.programmierecke.radiodroid2.BuildConfig;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -579,42 +579,42 @@ public class RecordingsManager {
 
         if (isEmpty(uuid)) {
             // 完全没有归属线索时尝试按文件名里的电台名反查
-            RadioStation byName = findStationByFileName(db, dr);
+            DataRadioStation byName = findStationByFileName(db, dr);
             if (byName == null) {
                 return null;
             }
-            uuid = byName.stationUuid;
-            name = byName.name;
-            iconUrl = byName.favicon;
-            homePageUrl = byName.homepage;
+            uuid = byName.StationUuid;
+            name = byName.Name;
+            iconUrl = byName.IconUrl;
+            homePageUrl = byName.HomePageUrl;
             return new StationInfo(uuid, name, iconUrl, homePageUrl);
         }
 
-        RadioStation station = db.radioStationDao().getStationById(uuid);
+        DataRadioStation station = db.radioStationDao().getStationById(uuid);
 
         // 时间匹配可能因曲目历史未及时记录换台而得到错误电台：
         // 用文件名里的电台名做一致性校验，不符时按文件名重新定位，仍找不到就宁可不显示图标。
         if (uuidFromHistory && (station == null || !isStationNameConsistent(station, dr))) {
-            RadioStation byName = findStationByFileName(db, dr);
+            DataRadioStation byName = findStationByFileName(db, dr);
             if (byName == null) {
                 return null;
             }
             station = byName;
-            uuid = byName.stationUuid;
-            name = byName.name;
-            iconUrl = byName.favicon;
-            homePageUrl = byName.homepage;
+            uuid = byName.StationUuid;
+            name = byName.Name;
+            iconUrl = byName.IconUrl;
+            homePageUrl = byName.HomePageUrl;
         }
 
         if (station != null) {
             if (isEmpty(name)) {
-                name = station.name;
+                name = station.Name;
             }
             if (isEmpty(iconUrl)) {
-                iconUrl = station.favicon;
+                iconUrl = station.IconUrl;
             }
             if (isEmpty(homePageUrl)) {
-                homePageUrl = station.homepage;
+                homePageUrl = station.HomePageUrl;
             }
         }
 
@@ -625,11 +625,11 @@ public class RecordingsManager {
      * 电台名称经文件名清理后是否与录音文件名开头一致。
      * 中文台名清理后为空，此时无法校验，保留时间匹配结果。
      */
-    private boolean isStationNameConsistent(RadioStation station, DataRecording dr) {
+    private boolean isStationNameConsistent(DataRadioStation station, DataRecording dr) {
         if (dr.Name == null) {
             return false;
         }
-        String sanitized = Utils.sanitizeName(station.name, 70);
+        String sanitized = Utils.sanitizeName(station.Name, 70);
         return sanitized.isEmpty() || dr.Name.startsWith(sanitized);
     }
 
@@ -637,7 +637,7 @@ public class RecordingsManager {
      * 按文件名开头的电台名片段在电台库中反查，取清理后名称与文件名前缀匹配最长的一个。
      * 文件名格式不含电台名（如以序号/日期开头或中文台名被清理为空）时返回 null。
      */
-    private RadioStation findStationByFileName(RadioDroidDatabase db, DataRecording dr) {
+    private DataRadioStation findStationByFileName(RadioDroidDatabase db, DataRecording dr) {
         if (dr.Name == null) {
             return null;
         }
@@ -652,10 +652,10 @@ public class RecordingsManager {
             return null;
         }
 
-        RadioStation best = null;
+        DataRadioStation best = null;
         int bestLength = 0;
-        for (RadioStation station : db.radioStationDao().getStationsByRawNamePrefix(prefixToken)) {
-            String sanitized = Utils.sanitizeName(station.name, 70);
+        for (DataRadioStation station : db.radioStationDao().getStationsByRawNamePrefix(prefixToken)) {
+            String sanitized = Utils.sanitizeName(station.Name, 70);
             if (!sanitized.isEmpty() && dr.Name.startsWith(sanitized) && sanitized.length() > bestLength) {
                 best = station;
                 bestLength = sanitized.length();

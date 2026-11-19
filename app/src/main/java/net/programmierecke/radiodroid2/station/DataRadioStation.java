@@ -4,6 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.Index;
+import androidx.room.PrimaryKey;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.content.Intent;
@@ -34,6 +41,18 @@ import okhttp3.OkHttpClient;
 
 import static net.programmierecke.radiodroid2.Utils.resourceToUri;
 
+@Entity(tableName = "radio_stations",
+		indices = {
+				@Index(value = {"name"}),
+				@Index(value = {"clickcount"}),
+				@Index(value = {"votes"}),
+				@Index(value = {"lastchangetime"}),
+				@Index(value = {"lastclicktime"}),
+				@Index(value = {"country"}),
+				@Index(value = {"countrycode"}),
+				@Index(value = {"language"}),
+				@Index(value = {"tags"})
+		})
 public class DataRadioStation implements Parcelable {
 	static final String TAG = "DATAStation";
 	public static final int MAX_REFRESH_RETRIES = 16;
@@ -44,32 +63,84 @@ public class DataRadioStation implements Parcelable {
     public DataRadioStation() {
 	}
 
-	public String Name;
+	// 以下字段与 radio_stations 表列一一对应，字段顺序保持与旧实体一致，
+	// 以保证 Room 生成的建表语句不变（数据库文件/版本/导出格式保持兼容）。
+	@PrimaryKey
+	@NonNull
+	@ColumnInfo(name = "station_uuid")
 	public String StationUuid="";
+
+	@ColumnInfo(name = "change_uuid")
 	public String ChangeUuid="";
+
+	@ColumnInfo(name = "name")
+	public String Name;
+
+	@ColumnInfo(name = "url")
 	public String StreamUrl;
+
+	@ColumnInfo(name = "homepage")
 	public String HomePageUrl;
+
+	@ColumnInfo(name = "favicon")
 	public String IconUrl;
+
+	@ColumnInfo(name = "country")
 	public String Country;
+
+	@ColumnInfo(name = "countrycode")
 	public String CountryCode;
+
+	@ColumnInfo(name = "state")
 	public String State;
+
+	@ColumnInfo(name = "tags")
 	public String TagsAll;
+
+	@ColumnInfo(name = "language")
 	public String Language;
-	public String LastChangeTime;
+
+	@ColumnInfo(name = "clickcount")
 	public int ClickCount;
+
+	@ColumnInfo(name = "clicktrend")
 	public int ClickTrend;
+
+	@ColumnInfo(name = "votes")
 	public int Votes;
-	public int RefreshRetryCount;
+
+	@ColumnInfo(name = "bitrate")
 	public int Bitrate;
+
+	@ColumnInfo(name = "codec")
 	public String Codec;
+
+	@ColumnInfo(name = "lastcheckok")
 	public boolean Working = true;
+
+	@ColumnInfo(name = "hls")
 	public boolean Hls = false;
+
+	@ColumnInfo(name = "lastchangetime")
+	public String LastChangeTime;
+
+	@ColumnInfo(name = "lastclicktime")
+	public String LastClickTime;
+
+	// 以下为运行时字段，不参与持久化
+	@Ignore
+	public int RefreshRetryCount;
+
+	@Ignore
 	public boolean DeletedOnServer = false;
 
+	@Ignore
 	public String playableUrl;
 
+	@Ignore
 	public StationSaveManager queue;
-	
+
+	@Ignore
 	@Deprecated
 	public String StationId = "";
 

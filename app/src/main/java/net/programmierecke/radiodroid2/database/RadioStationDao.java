@@ -10,25 +10,27 @@ import androidx.room.Query;
 import androidx.room.Transaction;
 import androidx.room.Update;
 
+import net.programmierecke.radiodroid2.station.DataRadioStation;
+
 import java.util.List;
 
 @Dao
 public interface RadioStationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insertAll(List<RadioStation> stations);
+    void insertAll(List<DataRadioStation> stations);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insert(RadioStation station);
+    void insert(DataRadioStation station);
 
     @Update
-    void update(RadioStation station);
+    void update(DataRadioStation station);
 
     // 播放点击上报成功后本地计数 +1，并刷新 lastclicktime
     @Query("UPDATE radio_stations SET clickcount = clickcount + 1, lastclicktime = :now WHERE station_uuid = :uuid")
     void incrementClickCount(String uuid, String now);
 
     @Delete
-    void delete(RadioStation station);
+    void delete(DataRadioStation station);
 
     @Query("DELETE FROM radio_stations")
     void deleteAll();
@@ -37,50 +39,50 @@ public interface RadioStationDao {
     int getCount();
 
     @Query("SELECT * FROM radio_stations ORDER BY name ASC LIMIT 1000")
-    LiveData<List<RadioStation>> getAllStationsByName();
+    LiveData<List<DataRadioStation>> getAllStationsByName();
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC")
-    LiveData<List<RadioStation>> getAllStationsByClickCount();
+    LiveData<List<DataRadioStation>> getAllStationsByClickCount();
 
     @Query("SELECT * FROM radio_stations WHERE lastcheckok = 1 ORDER BY RANDOM() LIMIT 1")
-    RadioStation getRandomStationSync();
+    DataRadioStation getRandomStationSync();
 
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getStationsByClickCount();
+    LiveData<List<DataRadioStation>> getStationsByClickCount();
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getTopClickStations(int limit);
+    LiveData<List<DataRadioStation>> getTopClickStations(int limit);
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getTopClickStationsAll();
+    LiveData<List<DataRadioStation>> getTopClickStationsAll();
 
     @Query("SELECT * FROM radio_stations ORDER BY votes DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getStationsByVotes();
+    LiveData<List<DataRadioStation>> getStationsByVotes();
 
     @Query("SELECT * FROM radio_stations ORDER BY votes DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getTopVoteStations(int limit);
+    LiveData<List<DataRadioStation>> getTopVoteStations(int limit);
 
     @Query("SELECT * FROM radio_stations ORDER BY votes DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getTopVoteStationsAll();
+    LiveData<List<DataRadioStation>> getTopVoteStationsAll();
 
     @Query("SELECT * FROM radio_stations ORDER BY lastchangetime DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getStationsByLastChangeTime();
+    LiveData<List<DataRadioStation>> getStationsByLastChangeTime();
 
     @Query("SELECT * FROM radio_stations ORDER BY lastchangetime DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getRecentlyChangedStations(int limit);
+    LiveData<List<DataRadioStation>> getRecentlyChangedStations(int limit);
 
     @Query("SELECT * FROM radio_stations ORDER BY lastchangetime DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getRecentlyChangedStationsAll();
+    LiveData<List<DataRadioStation>> getRecentlyChangedStationsAll();
 
     @Query("SELECT * FROM radio_stations WHERE lastcheckok = 1 ORDER BY lastchangetime DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getRecentlyChangedWorkingStations(int limit);
+    LiveData<List<DataRadioStation>> getRecentlyChangedWorkingStations(int limit);
 
     @Query("SELECT * FROM radio_stations WHERE lastcheckok = 1 ORDER BY lastchangetime DESC LIMIT 1000")
-    LiveData<List<RadioStation>> getRecentlyChangedWorkingStationsAll();
+    LiveData<List<DataRadioStation>> getRecentlyChangedWorkingStationsAll();
 
     @Query("SELECT * FROM radio_stations ORDER BY lastclicktime DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getRecentlyPlayedStations(int limit);
+    LiveData<List<DataRadioStation>> getRecentlyPlayedStations(int limit);
 
     @Query("SELECT DISTINCT country FROM radio_stations WHERE country != '' ORDER BY country ASC")
     LiveData<List<String>> getAllCountries();
@@ -89,7 +91,7 @@ public interface RadioStationDao {
     List<String> getAllCountriesSync();
 
     @Query("SELECT * FROM radio_stations WHERE country = :country ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByCountry(String country);
+    LiveData<List<DataRadioStation>> getStationsByCountry(String country);
 
     @Query("SELECT DISTINCT language FROM radio_stations WHERE language != '' ORDER BY language ASC")
     LiveData<List<String>> getAllLanguages();
@@ -98,45 +100,45 @@ public interface RadioStationDao {
     List<String> getAllLanguagesSync();
 
     @Query("SELECT * FROM radio_stations WHERE language = :language ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByLanguage(String language);
+    LiveData<List<DataRadioStation>> getStationsByLanguage(String language);
 
     @Query("SELECT * FROM radio_stations WHERE language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%' ORDER BY clickcount DESC")
-    LiveData<List<RadioStation>> getStationsByLanguageAll(String language);
+    LiveData<List<DataRadioStation>> getStationsByLanguageAll(String language);
 
     @Query("SELECT * FROM radio_stations WHERE language = :language ORDER BY clickcount DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getStationsByLanguageWithLimit(String language, int limit);
+    LiveData<List<DataRadioStation>> getStationsByLanguageWithLimit(String language, int limit);
     
     @Query("SELECT * FROM radio_stations WHERE language = :language AND UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getStationsByLanguageAndCountry(String language, String countryCode, int limit);
+    LiveData<List<DataRadioStation>> getStationsByLanguageAndCountry(String language, String countryCode, int limit);
     
     // language 字段是 "english,german" 这类逗号分隔英文全名，本地分类按系统语言降级时
     // 需按逗号分词匹配（= 精确匹配多语言字段会恒为空），与 getStationCountByTagSync 的 tags 模式一致
     @Query("SELECT * FROM radio_stations WHERE (language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%') AND UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC")
-    LiveData<List<RadioStation>> getStationsByLanguageAndCountry(String language, String countryCode);
+    LiveData<List<DataRadioStation>> getStationsByLanguageAndCountry(String language, String countryCode);
     
     @Query("SELECT * FROM radio_stations WHERE UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC LIMIT :limit")
-    LiveData<List<RadioStation>> getStationsByCountryWithLimit(String countryCode, int limit);
+    LiveData<List<DataRadioStation>> getStationsByCountryWithLimit(String countryCode, int limit);
 
     @Query("SELECT * FROM radio_stations WHERE UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC")
-    LiveData<List<RadioStation>> getStationsByCountryCodeAll(String countryCode);
+    LiveData<List<DataRadioStation>> getStationsByCountryCodeAll(String countryCode);
 
     // 以下三个同步查询与"本地电台"列表页的加载链路（国家→语言→全部，点击量降序）保持一致，
     // 供无播放历史时在后台线程取"列表中第一个可播放电台"（LIMIT 与列表页最大显示数一致）。
     @Query("SELECT * FROM radio_stations WHERE countrycode = :countryCode ORDER BY clickcount DESC LIMIT 1000")
-    List<RadioStation> getStationsByCountryCodeAllSync(String countryCode);
+    List<DataRadioStation> getStationsByCountryCodeAllSync(String countryCode);
 
     // 与本地分类列表页 getStationsByLanguageAll 的分词匹配保持一致（闹钟兜底链路一致性）
     @Query("SELECT * FROM radio_stations WHERE language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%' ORDER BY clickcount DESC LIMIT 1000")
-    List<RadioStation> getStationsByLanguageAllSync(String language);
+    List<DataRadioStation> getStationsByLanguageAllSync(String language);
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC LIMIT 1000")
-    List<RadioStation> getAllStationsByClickCountSync();
+    List<DataRadioStation> getAllStationsByClickCountSync();
 
     @Query("SELECT DISTINCT tags FROM radio_stations WHERE tags != ''")
     LiveData<List<String>> getAllTags();
     
     @Query("SELECT * FROM radio_stations WHERE tags LIKE '%' || :tag || '%' ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByTag(String tag);
+    LiveData<List<DataRadioStation>> getStationsByTag(String tag);
     
     @Query("SELECT COUNT(*) FROM radio_stations")
     int getStationCount();
@@ -195,77 +197,77 @@ public interface RadioStationDao {
 
     // 加权搜索：前缀匹配(0) > 词边界(1) > 包含(2) > 标签前缀(3) > 标签等值(4)；clickcount 次级排序
     @Query("SELECT * FROM radio_stations WHERE name LIKE :query || '%' ESCAPE '\\' OR name LIKE '%' || :query || '%' ESCAPE '\\' OR tags LIKE '%' || :query || ',%' ESCAPE '\\' OR tags LIKE :query || ',%' ESCAPE '\\' OR tags LIKE '%,' || :query ESCAPE '\\' OR tags = :query OR country LIKE :query || '%' ESCAPE '\\' OR country LIKE '%' || :query || '%' ESCAPE '\\' OR state LIKE :query || '%' ESCAPE '\\' OR state LIKE '%' || :query || '%' ESCAPE '\\' OR language LIKE :query || '%' ESCAPE '\\' OR language LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY CASE WHEN name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN name LIKE '% ' || :query || '%' ESCAPE '\\' OR name LIKE '%-' || :query || '%' ESCAPE '\\' OR name LIKE '%(' || :query || '%' ESCAPE '\\' OR name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 WHEN name LIKE '%' || :query || '%' ESCAPE '\\' THEN 2 WHEN tags LIKE :query || ',%' ESCAPE '\\' THEN 3 WHEN tags = :query THEN 4 ELSE 5 END, clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStations(String query);
+    LiveData<List<DataRadioStation>> searchStations(String query);
     
     // 使用FTS进行快速搜索（前缀 token + 加权排序）
     @Query("SELECT * FROM (SELECT rs.* FROM radio_stations rs JOIN radio_stations_fts fts ON rs.station_uuid = fts.station_uuid WHERE radio_stations_fts MATCH :query || '*' UNION SELECT rs.* FROM radio_stations rs WHERE rs.state LIKE '%' || :query || '%' ESCAPE '\\') ORDER BY CASE WHEN name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN name LIKE '% ' || :query || '%' ESCAPE '\\' OR name LIKE '%-' || :query || '%' ESCAPE '\\' OR name LIKE '%(' || :query || '%' ESCAPE '\\' OR name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsFast(String query);
+    LiveData<List<DataRadioStation>> searchStationsFast(String query);
     
     // 使用FTS按名称搜索
     @Query("SELECT rs.* FROM radio_stations rs JOIN radio_stations_fts fts ON rs.station_uuid = fts.station_uuid WHERE radio_stations_fts MATCH :query || '*' ORDER BY CASE WHEN rs.name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN rs.name LIKE '% ' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%-' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%(' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, rs.clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByNameFast(String query);
+    LiveData<List<DataRadioStation>> searchStationsByNameFast(String query);
     
     // 使用FTS按标签搜索
     @Query("SELECT rs.* FROM radio_stations rs JOIN radio_stations_fts fts ON rs.station_uuid = fts.station_uuid WHERE radio_stations_fts MATCH :query || '*' ORDER BY CASE WHEN rs.name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN rs.name LIKE '% ' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%-' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%(' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, rs.clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByTagsFast(String query);
+    LiveData<List<DataRadioStation>> searchStationsByTagsFast(String query);
     
     // 使用FTS按国家搜索
     @Query("SELECT rs.* FROM radio_stations rs JOIN radio_stations_fts fts ON rs.station_uuid = fts.station_uuid WHERE radio_stations_fts MATCH :query || '*' ORDER BY CASE WHEN rs.name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN rs.name LIKE '% ' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%-' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%(' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, rs.clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByCountryFast(String query);
+    LiveData<List<DataRadioStation>> searchStationsByCountryFast(String query);
     
     // 使用FTS按语言搜索
     @Query("SELECT rs.* FROM radio_stations rs JOIN radio_stations_fts fts ON rs.station_uuid = fts.station_uuid WHERE radio_stations_fts MATCH :query || '*' ORDER BY CASE WHEN rs.name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN rs.name LIKE '% ' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%-' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%(' || :query || '%' ESCAPE '\\' OR rs.name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, rs.clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByLanguageFast(String query);
+    LiveData<List<DataRadioStation>> searchStationsByLanguageFast(String query);
 
     @Query("SELECT * FROM radio_stations WHERE name LIKE :query || '%' ESCAPE '\\' OR name LIKE '%' || :query || '%' ESCAPE '\\' OR tags LIKE '%' || :query || ',%' ESCAPE '\\' OR tags LIKE :query || ',%' ESCAPE '\\' OR tags LIKE '%,' || :query ESCAPE '\\' OR tags = :query ORDER BY CASE WHEN name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN name LIKE '% ' || :query || '%' ESCAPE '\\' OR name LIKE '%-' || :query || '%' ESCAPE '\\' OR name LIKE '%(' || :query || '%' ESCAPE '\\' OR name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 WHEN name LIKE '%' || :query || '%' ESCAPE '\\' THEN 2 WHEN tags LIKE :query || ',%' ESCAPE '\\' THEN 3 WHEN tags = :query THEN 4 ELSE 5 END, clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByName(String query);
+    LiveData<List<DataRadioStation>> searchStationsByName(String query);
 
     @Query("SELECT * FROM radio_stations WHERE tags LIKE '%' || :query || ',%' ESCAPE '\\' OR tags LIKE :query || ',%' ESCAPE '\\' OR tags LIKE '%,' || :query ESCAPE '\\' OR tags = :query ORDER BY clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByTags(String query);
+    LiveData<List<DataRadioStation>> searchStationsByTags(String query);
 
     @Query("SELECT * FROM radio_stations WHERE country LIKE :query || '%' ESCAPE '\\' OR country LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY CASE WHEN country LIKE :query || '%' ESCAPE '\\' THEN 0 ELSE 1 END, clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByCountry(String query);
+    LiveData<List<DataRadioStation>> searchStationsByCountry(String query);
 
     @Query("SELECT * FROM radio_stations WHERE language LIKE :query || '%' ESCAPE '\\' OR language LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY CASE WHEN language LIKE :query || '%' ESCAPE '\\' THEN 0 ELSE 1 END, clickcount DESC LIMIT 100")
-    LiveData<List<RadioStation>> searchStationsByLanguage(String query);
+    LiveData<List<DataRadioStation>> searchStationsByLanguage(String query);
 
     @Query("SELECT * FROM radio_stations WHERE country = :countryCode ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByCountryCode(String countryCode);
+    LiveData<List<DataRadioStation>> getStationsByCountryCode(String countryCode);
 
     @Query("SELECT * FROM radio_stations WHERE language = :language ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByLanguageExact(String language);
+    LiveData<List<DataRadioStation>> getStationsByLanguageExact(String language);
 
     @Query("SELECT * FROM radio_stations WHERE tags LIKE '%' || :tag || '%' ORDER BY clickcount DESC LIMIT 500")
-    LiveData<List<RadioStation>> getStationsByTagExact(String tag);
+    LiveData<List<DataRadioStation>> getStationsByTagExact(String tag);
 
     // 用于分页查询的方法
     @Query("SELECT * FROM radio_stations ORDER BY name ASC")
-    DataSource.Factory<Integer, RadioStation> getAllStationsPaged();
+    DataSource.Factory<Integer, DataRadioStation> getAllStationsPaged();
     
     // 获取所有电台数据的方法
     @Query("SELECT * FROM radio_stations")
-    List<RadioStation> getAllStations();
+    List<DataRadioStation> getAllStations();
 
     @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC")
-    DataSource.Factory<Integer, RadioStation> getStationsByClickCountPaged();
+    DataSource.Factory<Integer, DataRadioStation> getStationsByClickCountPaged();
 
     @Query("SELECT * FROM radio_stations ORDER BY votes DESC")
-    DataSource.Factory<Integer, RadioStation> getStationsByVotesPaged();
+    DataSource.Factory<Integer, DataRadioStation> getStationsByVotesPaged();
 
     @Query("SELECT * FROM radio_stations ORDER BY lastchangetime DESC")
-    DataSource.Factory<Integer, RadioStation> getStationsByLastChangeTimePaged();
+    DataSource.Factory<Integer, DataRadioStation> getStationsByLastChangeTimePaged();
 
     @Query("SELECT * FROM radio_stations WHERE name LIKE '%' || :query || '%' ESCAPE '\\' OR tags LIKE '%' || :query || '%' ESCAPE '\\' OR country LIKE '%' || :query || '%' ESCAPE '\\' OR state LIKE '%' || :query || '%' ESCAPE '\\' OR language LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY CASE WHEN name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN name LIKE '% ' || :query || '%' ESCAPE '\\' OR name LIKE '%-' || :query || '%' ESCAPE '\\' OR name LIKE '%(' || :query || '%' ESCAPE '\\' OR name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, clickcount DESC")
-    DataSource.Factory<Integer, RadioStation> searchStationsPaged(String query);
+    DataSource.Factory<Integer, DataRadioStation> searchStationsPaged(String query);
 
     @Query("SELECT * FROM radio_stations WHERE station_uuid = :stationId")
-    RadioStation getStationById(String stationId);
+    DataRadioStation getStationById(String stationId);
 
     /**
      * 按名称前缀查找电台（用于旧录音按文件名中的电台名反查所属电台）。
      */
     @Query("SELECT * FROM radio_stations WHERE name LIKE :namePrefix || '%' LIMIT 100")
-    List<RadioStation> getStationsByRawNamePrefix(String namePrefix);
+    List<DataRadioStation> getStationsByRawNamePrefix(String namePrefix);
 
     @Query("SELECT station_uuid FROM radio_stations")
     List<String> getAllStationIds();
@@ -300,7 +302,7 @@ public interface RadioStationDao {
      * @return 符合条件的电台列表
      */
     @Query("SELECT * FROM radio_stations WHERE (:country = '' OR UPPER(countrycode) = UPPER(:country)) AND (:language = '' OR language = :language) AND (:tag = '' OR tags LIKE ',' || :tag || ',' OR tags LIKE :tag || ',%' OR tags LIKE '%,' || :tag OR tags = :tag) AND (:keyword = '' OR name LIKE :keyword || '%' ESCAPE '\\' OR name LIKE '%' || :keyword || '%' ESCAPE '\\' OR country LIKE :keyword || '%' ESCAPE '\\' OR country LIKE '%' || :keyword || '%' ESCAPE '\\' OR state LIKE :keyword || '%' ESCAPE '\\' OR state LIKE '%' || :keyword || '%' ESCAPE '\\' OR language LIKE :keyword || '%' ESCAPE '\\' OR language LIKE '%' || :keyword || '%' ESCAPE '\\' OR tags LIKE '%' || :keyword || '%' ESCAPE '\\') ORDER BY CASE WHEN :keyword != '' AND name LIKE :keyword || '%' ESCAPE '\\' THEN 0 WHEN :keyword != '' AND (name LIKE '% ' || :keyword || '%' ESCAPE '\\' OR name LIKE '%-' || :keyword || '%' ESCAPE '\\' OR name LIKE '%(' || :keyword || '%' ESCAPE '\\' OR name LIKE '%.' || :keyword || '%' ESCAPE '\\') THEN 1 WHEN :keyword != '' AND name LIKE '%' || :keyword || '%' ESCAPE '\\' THEN 2 ELSE 3 END, clickcount DESC LIMIT 1000")
-    LiveData<List<RadioStation>> searchStationsByMultiCriteria(String country, String language, String tag, String keyword);
+    LiveData<List<DataRadioStation>> searchStationsByMultiCriteria(String country, String language, String tag, String keyword);
     
     // 获取搜索建议
     @Query("SELECT DISTINCT name FROM radio_stations WHERE name LIKE :query || '%' ORDER BY name ASC LIMIT 5")

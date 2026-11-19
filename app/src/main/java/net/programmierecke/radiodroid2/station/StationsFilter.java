@@ -119,9 +119,9 @@ public class StationsFilter extends CustomFilter {
                         .getBoolean("show_broken", false);
                 List<DataRadioStation> appended = new ArrayList<>();
                 for (String uuid : missing) {
-                    net.programmierecke.radiodroid2.database.RadioStation rs = repository.getStationByUuid(uuid);
+                    DataRadioStation rs = repository.getStationByUuid(uuid);
                     if (rs == null) continue;
-                    DataRadioStation ds = rs.toDataRadioStation();
+                    DataRadioStation ds = rs;
                     if (ds != null && (showBroken || ds.Working)) {
                         appended.add(ds);
                     }

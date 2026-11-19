@@ -1,6 +1,7 @@
 package net.programmierecke.radiodroid2.utils;
 
-import net.programmierecke.radiodroid2.database.RadioStation;
+
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.util.List;
 
@@ -19,12 +20,12 @@ public final class StationFirstPlayablePicker {
      *
      * @param stations 已按"本地电台"列表页展示顺序排好的电台列表，可为 null
      */
-    public static RadioStation firstPlayableOf(List<RadioStation> stations) {
+    public static DataRadioStation firstPlayableOf(List<DataRadioStation> stations) {
         if (stations == null) {
             return null;
         }
-        for (RadioStation station : stations) {
-            if (station != null && station.lastcheckok) {
+        for (DataRadioStation station : stations) {
+            if (station != null && station.Working) {
                 return station;
             }
         }

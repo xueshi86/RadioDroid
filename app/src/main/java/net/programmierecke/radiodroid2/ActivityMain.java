@@ -66,7 +66,6 @@ import net.programmierecke.radiodroid2.FragmentStarred;
 import net.programmierecke.radiodroid2.FragmentTabs;
 import net.programmierecke.radiodroid2.cast.CastAwareActivity;
 import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable;
 import net.programmierecke.radiodroid2.players.PlayState;
@@ -643,8 +642,8 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                 protected DataRadioStation doInBackground(Void... params) {
                     // 从本地数据库获取电台信息
                     RadioStationRepository repository = RadioStationRepository.getInstance(context);
-                    RadioStation station = repository.getStationByUuid(stationUUID);
-                    return station != null ? station.toDataRadioStation() : null;
+                    DataRadioStation station = repository.getStationByUuid(stationUUID);
+                    return station != null ? station : null;
                 }
 
                 @Override
@@ -1348,7 +1347,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         // 避免历史为空时闹钟静默创建失败。Room 同步查询不能在主线程执行，故切换至查询线程。
         RadioDroidDatabase.getDatabase(this).getQueryExecutor().execute(() -> {
             RadioStationRepository repo = RadioStationRepository.getInstance(this);
-            RadioStation fallback = null;
+            DataRadioStation fallback = null;
             String systemCountry = Utils.getSystemCountryCode(this);
             String systemLanguage = java.util.Locale.getDefault().getLanguage();
             String languageCode = Utils.getRadioBrowserLanguageName(systemLanguage);
@@ -1363,11 +1362,11 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                 fallback = StationFirstPlayablePicker.firstPlayableOf(repo.getAllStationsByClickCountSync());
             }
 
-            final RadioStation picked = fallback;
+            final DataRadioStation picked = fallback;
             runOnUiThread(() -> {
                 if (picked != null) {
                     Toast.makeText(this, getString(R.string.alarm_no_history_auto_pick), Toast.LENGTH_LONG).show();
-                    alarmFragment.addAlarmAndShowEditor(picked.toDataRadioStation(), hour, minute);
+                    alarmFragment.addAlarmAndShowEditor(picked, hour, minute);
                 } else {
                     Toast.makeText(this, getString(R.string.alarm_no_available_station), Toast.LENGTH_LONG).show();
                 }
@@ -1668,7 +1667,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                 attempts++;
                 Log.d(TAG, "Attempt " + attempts + " to find working station");
 
-                RadioStation randomStation;
+                DataRadioStation randomStation;
                 try {
                     randomStation = repository.getRandomStationSync();
                 } catch (Exception e) {
@@ -1682,7 +1681,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
                 DataRadioStation dataStation;
                 try {
-                    dataStation = randomStation.toDataRadioStation();
+                    dataStation = randomStation;
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to convert station", e);
                     continue;

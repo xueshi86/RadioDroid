@@ -31,7 +31,6 @@ import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.database.CountryCount;
-import net.programmierecke.radiodroid2.database.RadioStation;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.ui.SearchableListDialogFragment;
 import net.programmierecke.radiodroid2.utils.DatabaseEmptyHelper;
@@ -529,7 +528,7 @@ public class FragmentMultiSearch extends FragmentBase {
         }
     }
 
-    private void handleSearchResults(List<RadioStation> radioStations) {
+    private void handleSearchResults(List<DataRadioStation> radioStations) {
         if (getView() == null) {
             return; // 异步回调返回时视图可能已销毁
         }
@@ -541,9 +540,9 @@ public class FragmentMultiSearch extends FragmentBase {
             boolean showBroken = PreferenceManager.getDefaultSharedPreferences(getContext())
                     .getBoolean("show_broken", false);
             // 转换为DataRadioStation
-            for (RadioStation radioStation : radioStations) {
+            for (DataRadioStation radioStation : radioStations) {
                 if (radioStation != null) {
-                    DataRadioStation dataStation = radioStation.toDataRadioStation();
+                    DataRadioStation dataStation = radioStation;
                     if (dataStation != null && (showBroken || dataStation.Working)) {
                         lastResults.add(dataStation);
                     }
