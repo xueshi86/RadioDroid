@@ -59,6 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **修复**：收藏/历史列表及变更监听器改用写时复制（`CopyOnWriteArrayList`），修复播放、导入与界面线程同时读写时偶发的 `ConcurrentModificationException` 崩溃；拖拽排序改为「取出再插入」实现，避免写时复制列表的子列表视图在轮转时抛异常
 - **修复**：补齐希腊语缺失的播放、暂停与收听按钮无障碍描述文案
 - **测试**：修复收藏页拖拽 UI 测试在 Android 12 及以上无法执行的问题（注入事件 source 不一致被 InputDispatcher 取消、按住期间滚动导致拖拽项被回收、向下拖拽距离不足、横屏可视区较小），并支持目标项不在可视区时自动滚动
+- **修复**：导出收藏备份时改用应用级 `FavouriteManager`，不再临时新建实例（避免短暂持有 Activity 并重复触发加载与快捷方式更新任务）
 
 **性能优化**
 

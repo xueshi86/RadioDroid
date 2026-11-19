@@ -996,8 +996,9 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
     }
 
     void SaveFavourites() {
-        // 创建导出文件名：导出时间和电台数量
-        FavouriteManager favouriteManager = new FavouriteManager(this);
+        // 创建导出文件名：导出时间和电台数量。
+        // 复用应用级 FavouriteManager，避免临时实例持有本 Activity 并触发多余的加载任务。
+        FavouriteManager favouriteManager = ((RadioDroidApp) getApplication()).getFavouriteManager();
         int favouriteCount = favouriteManager.getList().size();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
         String timestamp = sdf.format(new Date());
