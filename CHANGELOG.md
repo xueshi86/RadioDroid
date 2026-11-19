@@ -46,6 +46,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **新增**：设置 → 其他 → 统计项下新增「电台收听统计」，点击打开紧凑模式列表（仅电台图标、电台名与累计收听时长），只列听过的电台并按累计时长从多到少排序；新增文案同步补齐 8 种语言资源
 - **兼容**：收听统计数据随「导出/导入设置」正确导出导入，WebDAV 设置备份/恢复亦正确携带
 
+**代码清理（无功能变化）**
+
+- **清理**：删除 4 个已无入口的列表 Fragment（FragmentStations、FragmentCategories、FragmentCategoriesLocal、FragmentSearchLocal）、ItemAdapterCategory、PlaylistM3U/PlaylistM3UEntry、MediaPlayer 播放器栈（minSdk 16 下不可达）及空文件 ActivityRadioStationDetail，共约 3300 行
+- **清理**：移除无引用布局与图标资源；将播放器布局实际引用的上一台/下一台图标重新纳入版本控制，修复干净克隆时资源缺失的构建隐患
+- **修复**：PlayerService 改为 `exported="false"`，并移除误用的 `BIND_JOB_SERVICE` 权限声明
+- **清理**：RadioPlayer 删除不可达的 MediaPlayer 分支，统一使用 ExoPlayer
+
 ## v1.14
 
 *2026-11-03*

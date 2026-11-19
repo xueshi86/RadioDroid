@@ -19,11 +19,8 @@ import com.google.android.material.tabs.TabLayout;
 
 import net.programmierecke.radiodroid2.interfaces.IFragmentRefreshable;
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable;
-import net.programmierecke.radiodroid2.station.FragmentCategoriesLocal;
 import net.programmierecke.radiodroid2.station.FragmentLocalStations;
 import net.programmierecke.radiodroid2.station.FragmentRecentlyChanged;
-import net.programmierecke.radiodroid2.station.FragmentSearchLocal;
-import net.programmierecke.radiodroid2.station.FragmentStations;
 import net.programmierecke.radiodroid2.station.FragmentTopClick;
 import net.programmierecke.radiodroid2.station.FragmentTopVote;
 import net.programmierecke.radiodroid2.station.StationsFilter;
