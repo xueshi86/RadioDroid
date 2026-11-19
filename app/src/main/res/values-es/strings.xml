@@ -312,18 +312,13 @@
     <string name="equalizer_bass_boost_strength">Intensidad</string>
     <string name="equalizer_preset">Preset</string>
     <string name="equalizer_custom">Personalizado</string>
-    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
-    <string name="menu_eq_apply_favorites">Establecer como ecualizador de favoritas</string>
-    <string name="menu_eq_clear_favorites_config">Borrar el ecualizador de favoritas</string>
-    <string name="menu_eq_clear_station_configs">Borrar configuraciones de ecualización por emisora</string>
-    <string name="eq_apply_favorites_confirm">¿Establecer la configuración actual del ecualizador como ecualizador de las emisoras favoritas? Se usará al reproducir emisoras favoritas (salvo que la emisora tenga su propia configuración); las demás emisoras no se ven afectadas.\n\nLas emisoras en reproducción aplicarán el cambio al reiniciar la reproducción.</string>
-    <string name="eq_apply_favorites_done">Guardado como ecualizador de las emisoras favoritas</string>
-    <string name="eq_clear_favorites_confirm">¿Borrar el ecualizador de las emisoras favoritas? Después las emisoras favoritas usarán la configuración global.\n\nLas emisoras en reproducción aplicarán el cambio al reiniciar la reproducción.</string>
-    <string name="eq_clear_favorites_done">Ecualizador de las emisoras favoritas borrado</string>
-    <string name="eq_clear_favorites_none">No hay ecualizador configurado para las emisoras favoritas</string>
-    <string name="eq_clear_station_confirm">¿Borrar la configuración individual del ecualizador de %1$d emisoras? Después usarán la configuración global.\n\nLas emisoras en reproducción aplicarán el cambio al reiniciar la reproducción.</string>
-    <string name="eq_clear_station_done">Configuración borrada de %1$d emisoras</string>
-    <string name="eq_clear_station_none">Todas las emisoras ya usan la configuración global del ecualizador</string>
+    <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
+    <string name="eq_target_label">Ámbito de aplicación</string>
+    <string name="eq_target_global">Todas las emisoras (global)</string>
+    <string name="eq_target_favorites">Emisoras favoritas</string>
+    <string name="eq_favorites_applied">Ecualizador individual aplicado a %1$d emisoras favoritas; surtirá efecto al reiniciar la reproducción</string>
+    <string name="eq_favorites_removed">Ecualizador individual retirado de %1$d emisoras favoritas; ahora usan la configuración global</string>
+    <string name="eq_favorites_none">Aún no hay emisoras favoritas</string>
     <string name="equalizer_preset_voice">Voz</string>
     <string name="equalizer_preset_music">Música</string>
     <string name="eq_preset_normal">Normal</string>

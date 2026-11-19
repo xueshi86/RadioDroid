@@ -18,7 +18,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
@@ -26,11 +25,12 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import net.programmierecke.radiodroid2.R;
+import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.List;
 
 public class EqualizerActivity extends AppCompatActivity {
 
@@ -45,14 +45,17 @@ public class EqualizerActivity extends AppCompatActivity {
 
     private static final String STATION_PREF_PREFIX = "station_eq_";
 
-    // 收藏电台专用配置键：一组配置作用于全部收藏电台，
-    // 优先级为 电台专属配置 > 收藏专用配置 > 全局配置，
-    // 用于实现「均衡器只对收藏电台生效，其他电台保持默认」（Issue #58 用户澄清后的需求）
-    public static final String PREF_FAV_EQ_ENABLED = "eq_favorites_enabled";
-    public static final String PREF_FAV_EQ_PRESET = "eq_favorites_preset";
-    public static final String PREF_FAV_BAND_LEVELS = "eq_favorites_band_levels";
-    public static final String PREF_FAV_BASS_BOOST_ENABLED = "eq_favorites_bass_boost_enabled";
-    public static final String PREF_FAV_BASS_BOOST_STRENGTH = "eq_favorites_bass_boost_strength";
+    // 收藏模式的独立配置键：与全局配置互不干扰，仅通过「批量写入收藏电台逐台配置」生效
+    // （个性配置 > 全局配置），不参与播放端配置选择（Issue #58 用户澄清后的需求）
+    private static final String PREF_FAV_EQ_ENABLED = "eq_favorites_enabled";
+    private static final String PREF_FAV_EQ_PRESET = "eq_favorites_preset";
+    private static final String PREF_FAV_BAND_LEVELS = "eq_favorites_band_levels";
+    private static final String PREF_FAV_BASS_BOOST_ENABLED = "eq_favorites_bass_boost_enabled";
+    private static final String PREF_FAV_BASS_BOOST_STRENGTH = "eq_favorites_bass_boost_strength";
+
+    // 生效范围（仅全局打开均衡器页时可选；逐台打开时无此选择）
+    private static final int TARGET_GLOBAL = 0;
+    private static final int TARGET_FAVORITES = 1;
 
     private static final String PREF_CACHE_NUM_BANDS = "eq_cache_num_bands";
     private static final String PREF_CACHE_CENTER_FREQS = "eq_cache_center_freqs";
@@ -101,19 +104,61 @@ public class EqualizerActivity extends AppCompatActivity {
     private Spinner spinnerPreset;
     private LinearLayout layoutBands;
     private TextView textNotPlaying;
+    private LinearLayout layoutEqTarget;
+    private Spinner spinnerEqTarget;
 
     private SharedPreferences prefs;
 
     private String stationUuid;
 
+    /** 当前生效范围（仅在全局打开、无 stationUuid 时有意义）。 */
+    private int eqTarget = TARGET_GLOBAL;
+
+    /** 抑制启用开关监听器（程序化 setChecked 期间避免误触发批量写入）。 */
+    private boolean suppressEnabledSwitch = false;
+
     /**
-     * Get the SharedPreferences key for a setting, prefixed with station UUID if applicable.
+     * Get the SharedPreferences key for a setting:
+     * 逐台模式 → station_eq_&lt;uuid&gt;_*；收藏模式 → eq_favorites_*；全局模式 → 全局键。
      */
     private String key(String baseKey) {
         if (stationUuid != null && !stationUuid.isEmpty()) {
             return STATION_PREF_PREFIX + stationUuid + "_" + baseKey;
         }
+        if (eqTarget == TARGET_FAVORITES) {
+            return favoritesKey(baseKey);
+        }
         return baseKey;
+    }
+
+    private static String favoritesKey(String baseKey) {
+        switch (baseKey) {
+            case PREF_EQ_ENABLED:
+                return PREF_FAV_EQ_ENABLED;
+            case PREF_EQ_PRESET:
+                return PREF_FAV_EQ_PRESET;
+            case PREF_BAND_LEVELS:
+                return PREF_FAV_BAND_LEVELS;
+            case PREF_BASS_BOOST_ENABLED:
+                return PREF_FAV_BASS_BOOST_ENABLED;
+            case PREF_BASS_BOOST_STRENGTH:
+                return PREF_FAV_BASS_BOOST_STRENGTH;
+            default:
+                return baseKey;
+        }
+    }
+
+    private boolean isStationContext() {
+        return stationUuid != null && !stationUuid.isEmpty();
+    }
+
+    private boolean isFavoritesContext() {
+        return !isStationContext() && eqTarget == TARGET_FAVORITES;
+    }
+
+    /** 收藏模式不触碰实时均衡器对象：改动保存到偏好并批量写入逐台配置，重新播放后生效。 */
+    private boolean liveAllowed() {
+        return !isFavoritesContext();
     }
 
     /**
@@ -123,13 +168,6 @@ public class EqualizerActivity extends AppCompatActivity {
         if (stationUuid == null || stationUuid.isEmpty()) return false;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return prefs.contains(STATION_PREF_PREFIX + stationUuid + "_" + PREF_EQ_ENABLED);
-    }
-
-    /**
-     * 收藏电台专用配置是否已设置（以 enabled 键存在为标记；清除即回退全局）。
-     */
-    public static boolean hasFavoritesEqualizer(SharedPreferences prefs) {
-        return prefs.contains(PREF_FAV_EQ_ENABLED);
     }
 
     /**
@@ -191,23 +229,6 @@ public class EqualizerActivity extends AppCompatActivity {
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 溢出菜单：收藏电台专用配置（设为/清除）与清除电台个性化配置（Issue #58 用户澄清后的需求）
-        toolbar.inflateMenu(R.menu.menu_equalizer);
-        toolbar.setOnMenuItemClickListener(item -> {
-            final int id = item.getItemId();
-            if (id == R.id.menu_eq_apply_favorites) {
-                confirmApplyToFavorites();
-                return true;
-            } else if (id == R.id.menu_eq_clear_favorites_config) {
-                confirmClearFavoritesConfig();
-                return true;
-            } else if (id == R.id.menu_eq_clear_station_configs) {
-                confirmClearAllStationConfigs();
-                return true;
-            }
-            return false;
-        });
-
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         switchEnabled = findViewById(R.id.switchEqualizerEnabled);
@@ -217,6 +238,8 @@ public class EqualizerActivity extends AppCompatActivity {
         spinnerPreset = findViewById(R.id.spinnerPreset);
         layoutBands = findViewById(R.id.layoutBands);
         textNotPlaying = findViewById(R.id.textNotPlaying);
+        layoutEqTarget = findViewById(R.id.layoutEqTarget);
+        spinnerEqTarget = findViewById(R.id.spinnerEqTarget);
 
         audioSessionId = PlayerServiceUtil.getAudioSessionId();
 
@@ -424,8 +447,7 @@ public class EqualizerActivity extends AppCompatActivity {
     }
 
     private void setupUI() {
-        boolean wasEnabled = prefs.getBoolean(key(PREF_EQ_ENABLED), false);
-        switchEnabled.setChecked(wasEnabled);
+        setupTargetSpinner();
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             switchEnabled.setEnabled(false);
@@ -434,25 +456,127 @@ public class EqualizerActivity extends AppCompatActivity {
             return;
         }
 
-        if (hasLiveEqualizer) {
-            equalizer.setEnabled(wasEnabled);
+        setupEnabledSwitch();
+        setupPresetSpinner();
+        setupBandSliders();
+        setupBassBoost();
+        loadCurrentTargetState();
+    }
+
+    /** 生效范围下拉：仅全局打开均衡器页时显示（逐台打开时隐藏）。 */
+    private void setupTargetSpinner() {
+        if (isStationContext()) {
+            layoutEqTarget.setVisibility(View.GONE);
+            return;
         }
 
+        final String[] targets = {
+                getString(R.string.eq_target_global),
+                getString(R.string.eq_target_favorites)
+        };
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, targets);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerEqTarget.setAdapter(adapter);
+        spinnerEqTarget.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position == eqTarget) {
+                    return;
+                }
+                eqTarget = position;
+                loadCurrentTargetState();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+    }
+
+    private void setupEnabledSwitch() {
         switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressEnabledSwitch) {
+                return;
+            }
             prefs.edit().putBoolean(key(PREF_EQ_ENABLED), isChecked).apply();
-            if (hasLiveEqualizer && equalizer != null) {
+            if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
                 equalizer.setEnabled(isChecked);
                 if (bassBoost != null) {
                     bassBoost.setEnabled(isChecked && switchBassBoost.isChecked());
                 }
             }
             updateControlsState(isChecked);
+            if (isFavoritesContext()) {
+                if (isChecked) {
+                    batchApplyFavoritesConfig();
+                } else {
+                    batchRemoveFavoritesConfig();
+                }
+            }
         });
+    }
 
-        setupPresetSpinner();
-        setupBandSliders();
-        setupBassBoost();
+    /**
+     * 按当前生效范围刷新界面取值与控件可用状态。
+     * 收藏模式开关显示实际状态：收藏电台中存在逐台个性配置即视为开启。
+     */
+    private void loadCurrentTargetState() {
+        if (isFavoritesContext()) {
+            boolean actual = anyFavoriteStationHasEq();
+            if (prefs.getBoolean(key(PREF_EQ_ENABLED), false) != actual) {
+                prefs.edit().putBoolean(key(PREF_EQ_ENABLED), actual).apply();
+            }
+        }
+
+        final boolean wasEnabled = prefs.getBoolean(key(PREF_EQ_ENABLED), false);
+        suppressEnabledSwitch = true;
+        switchEnabled.setChecked(wasEnabled);
+        suppressEnabledSwitch = false;
+
+        if (liveAllowed() && hasLiveEqualizer && equalizer != null) {
+            equalizer.setEnabled(wasEnabled);
+        }
+
+        switchBassBoost.setChecked(prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
+        final int strength = prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0);
+        seekBarBassBoost.setProgress(strength);
+        textBassBoostValue.setText(String.valueOf(strength / 10));
+
+        if (liveAllowed() && hasLiveEqualizer && bassBoost != null) {
+            bassBoost.setEnabled(wasEnabled && switchBassBoost.isChecked());
+            if (strength > 0 && switchBassBoost.isChecked()) {
+                try {
+                    bassBoost.setStrength((short) strength);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        if (liveAllowed() && hasLiveEqualizer && equalizer != null) {
+            restoreBandLevels();
+        }
+        // 滑杆显示当前上下文保存的频段值（收藏模式不读实时均衡器）
+        applyLevelsToSliders(getInitialBandLevels());
+
+        // 预设下拉同步到当前配置（值未变化时 setSelection 不触发回调，无副作用）
+        final int savedPreset = prefs.getInt(key(PREF_EQ_PRESET), -1);
+        final int targetPos = presetToPosition(savedPreset);
+        if (spinnerPreset.getSelectedItemPosition() != targetPos) {
+            spinnerPreset.setSelection(targetPos);
+        }
         updateControlsState(wasEnabled);
+    }
+
+    private int presetToPosition(int savedPreset) {
+        if (savedPreset == PRESET_VOICE) {
+            return eqNumSystemPresets + 1;
+        } else if (savedPreset == PRESET_MUSIC) {
+            return eqNumSystemPresets + 2;
+        } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
+            return savedPreset + 1;
+        }
+        return 0;
     }
 
     private void setupPresetSpinner() {
@@ -476,7 +600,7 @@ public class EqualizerActivity extends AppCompatActivity {
             spinnerPreset.setSelection(eqNumSystemPresets + 2);
         } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
             spinnerPreset.setSelection(savedPreset + 1);
-            if (hasLiveEqualizer) {
+            if (hasLiveEqualizer && liveAllowed()) {
                 try {
                     equalizer.usePreset((short) savedPreset);
                 } catch (Exception e) {
@@ -488,7 +612,7 @@ public class EqualizerActivity extends AppCompatActivity {
             if (savedPreset >= eqNumSystemPresets && savedPreset != PRESET_VOICE && savedPreset != PRESET_MUSIC) {
                 prefs.edit().putInt(key(PREF_EQ_PRESET), -1).apply();
             }
-            if (hasLiveEqualizer) {
+            if (hasLiveEqualizer && liveAllowed()) {
                 restoreBandLevels();
             }
         }
@@ -499,6 +623,7 @@ public class EqualizerActivity extends AppCompatActivity {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (position == 0) {
                     prefs.edit().putInt(key(PREF_EQ_PRESET), -1).apply();
+                    syncFavoritesIfEnabled();
                     return;
                 }
                 if (position == finalNumSystemPresets + 1) {
@@ -506,6 +631,7 @@ public class EqualizerActivity extends AppCompatActivity {
                     applyVoicePreset();
                     updateBandSliders();
                     saveBandLevels();
+                    syncFavoritesIfEnabled();
                     return;
                 }
                 if (position == finalNumSystemPresets + 2) {
@@ -513,11 +639,12 @@ public class EqualizerActivity extends AppCompatActivity {
                     applyMusicPreset();
                     updateBandSliders();
                     saveBandLevels();
+                    syncFavoritesIfEnabled();
                     return;
                 }
                 short presetIndex = (short) (position - 1);
                 prefs.edit().putInt(key(PREF_EQ_PRESET), presetIndex).apply();
-                if (hasLiveEqualizer) {
+                if (hasLiveEqualizer && liveAllowed()) {
                     try {
                         equalizer.usePreset(presetIndex);
                         updateBandSliders();
@@ -531,12 +658,20 @@ public class EqualizerActivity extends AppCompatActivity {
                     updateBandSliders();
                     saveBandLevelsFromUI();
                 }
+                syncFavoritesIfEnabled();
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
+    }
+
+    /** 收藏模式且开关已打开时，把当前收藏配置批量同步到收藏电台逐台配置。 */
+    private void syncFavoritesIfEnabled() {
+        if (isFavoritesContext() && switchEnabled.isChecked()) {
+            batchApplyFavoritesConfig();
+        }
     }
 
     private void applyCachedSystemPreset(int presetIndex) {
@@ -590,7 +725,7 @@ public class EqualizerActivity extends AppCompatActivity {
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                     if (fromUser) {
                         short newLevel = (short) (progress + eqMinLevel);
-                        if (hasLiveEqualizer && equalizer != null) {
+                        if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
                             try {
                                 equalizer.setBandLevel(bandIndex, newLevel);
                             } catch (Exception ignored) {
@@ -609,6 +744,8 @@ public class EqualizerActivity extends AppCompatActivity {
 
                 @Override
                 public void onStopTrackingTouch(SeekBar seekBar) {
+                    // 收藏模式：拖动结束后批量同步一次，避免拖动过程逐帧写入收藏电台
+                    syncFavoritesIfEnabled();
                 }
             });
 
@@ -632,7 +769,7 @@ public class EqualizerActivity extends AppCompatActivity {
                 levels[i] = cached[i];
             }
             return levels;
-        } else if (hasLiveEqualizer && equalizer != null) {
+        } else if (liveAllowed() && hasLiveEqualizer && equalizer != null) {
             short[] levels = new short[eqNumBands];
             for (short i = 0; i < eqNumBands; i++) {
                 try {
@@ -681,7 +818,7 @@ public class EqualizerActivity extends AppCompatActivity {
 
     private void applyVoicePreset() {
         short[] levels = computeVoiceBandLevels();
-        if (hasLiveEqualizer && equalizer != null) {
+        if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
             for (short i = 0; i < eqNumBands; i++) {
                 try {
                     equalizer.setBandLevel(i, levels[i]);
@@ -725,7 +862,7 @@ public class EqualizerActivity extends AppCompatActivity {
 
     private void applyMusicPreset() {
         short[] levels = computeMusicBandLevels();
-        if (hasLiveEqualizer && equalizer != null) {
+        if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
             for (short i = 0; i < eqNumBands; i++) {
                 try {
                     equalizer.setBandLevel(i, levels[i]);
@@ -775,13 +912,14 @@ public class EqualizerActivity extends AppCompatActivity {
                 TextView textLevel = child.findViewById(R.id.textBandLevel);
                 if (seekBar != null && textLevel != null) {
                     short level;
-                    if (hasLiveEqualizer && equalizer != null) {
+                    if (liveAllowed() && hasLiveEqualizer && equalizer != null) {
                         try {
                             level = equalizer.getBandLevel((short) i);
                         } catch (Exception e) {
                             level = 0;
                         }
                     } else {
+                        // 收藏模式/无实时均衡器：保持滑杆当前值（已由预设应用写入）
                         level = (short) (seekBar.getProgress() + eqMinLevel);
                     }
                     seekBar.setProgress(level - eqMinLevel);
@@ -792,7 +930,7 @@ public class EqualizerActivity extends AppCompatActivity {
     }
 
     private void saveBandLevels() {
-        if (hasLiveEqualizer && equalizer != null) {
+        if (liveAllowed() && hasLiveEqualizer && equalizer != null) {
             StringBuilder sb = new StringBuilder();
             for (short i = 0; i < eqNumBands; i++) {
                 try {
@@ -826,9 +964,11 @@ public class EqualizerActivity extends AppCompatActivity {
         boolean wasBassBoostEnabled = prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false);
         int savedStrength = prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0);
 
+        suppressEnabledSwitch = true;
         switchBassBoost.setChecked(wasBassBoostEnabled);
+        suppressEnabledSwitch = false;
 
-        if (hasLiveEqualizer && bassBoost != null) {
+        if (liveAllowed() && hasLiveEqualizer && bassBoost != null) {
             bassBoost.setEnabled(wasBassBoostEnabled && switchEnabled.isChecked());
             if (savedStrength > 0 && wasBassBoostEnabled) {
                 try {
@@ -843,17 +983,18 @@ public class EqualizerActivity extends AppCompatActivity {
 
         switchBassBoost.setOnCheckedChangeListener((buttonView, isChecked) -> {
             prefs.edit().putBoolean(key(PREF_BASS_BOOST_ENABLED), isChecked).apply();
-            if (hasLiveEqualizer && bassBoost != null) {
+            if (liveAllowed() && hasLiveEqualizer && bassBoost != null) {
                 bassBoost.setEnabled(isChecked && switchEnabled.isChecked());
             }
             seekBarBassBoost.setEnabled(isChecked && switchEnabled.isChecked());
+            syncFavoritesIfEnabled();
         });
 
         seekBarBassBoost.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
-                    if (hasLiveEqualizer && bassBoost != null) {
+                    if (liveAllowed() && hasLiveEqualizer && bassBoost != null) {
                         try {
                             bassBoost.setStrength((short) progress);
                         } catch (Exception ignored) {
@@ -870,6 +1011,8 @@ public class EqualizerActivity extends AppCompatActivity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                // 收藏模式：拖动结束后批量同步一次，避免拖动过程逐帧写入收藏电台
+                syncFavoritesIfEnabled();
             }
         });
     }
@@ -942,137 +1085,100 @@ public class EqualizerActivity extends AppCompatActivity {
         return String.format("%.1f dB", db);
     }
 
+    /** 是否存在任意收藏电台带有逐台个性均衡器配置（收藏模式开关的实际状态）。 */
+    private boolean anyFavoriteStationHasEq() {
+        List<DataRadioStation> favorites = ((RadioDroidApp) getApplication()).getFavouriteManager().getList();
+        if (favorites == null) {
+            return false;
+        }
+        for (DataRadioStation station : favorites) {
+            if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
+                continue;
+            }
+            if (prefs.contains(STATION_PREF_PREFIX + station.StationUuid + "_" + PREF_EQ_ENABLED)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
-     * 把当前界面上下文（全局或某电台）的完整均衡器配置写入收藏电台专用配置。
-     * 收藏专用是一组键而非逐电台副本：收藏列表增减自动跟随，存储 O(1)，
-     * 且能表达「只对收藏电台生效，其他电台保持默认/全局」的语义。
+     * 收藏模式：把当前收藏配置批量写入收藏列表全部电台的逐台配置。
+     * 逐台配置优先于全局配置，故收藏电台即按此配置生效；
+     * 与逐台单独设置互为「后操作者生效」——批量写入覆盖已有逐台配置。
      */
-    private void copyCurrentConfigToFavorites(SharedPreferences.Editor editor) {
-        editor.putBoolean(PREF_FAV_EQ_ENABLED, prefs.getBoolean(key(PREF_EQ_ENABLED), false));
-        editor.putInt(PREF_FAV_EQ_PRESET, prefs.getInt(key(PREF_EQ_PRESET), -1));
-        editor.putString(PREF_FAV_BAND_LEVELS, prefs.getString(key(PREF_BAND_LEVELS), null));
-        editor.putBoolean(PREF_FAV_BASS_BOOST_ENABLED, prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
-        editor.putInt(PREF_FAV_BASS_BOOST_STRENGTH, prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0));
-    }
-
-    /** 「设为收藏电台专用配置」：确认后把当前配置写入收藏专用配置（Issue #58 用户澄清后的需求）。 */
-    private void confirmApplyToFavorites() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_eq_apply_favorites)
-                .setMessage(R.string.eq_apply_favorites_confirm)
-                .setPositiveButton(R.string.action_ok, (dialog, which) -> {
-                    final SharedPreferences.Editor editor = prefs.edit();
-                    copyCurrentConfigToFavorites(editor);
-                    editor.commit();
-                    Toast.makeText(this, R.string.eq_apply_favorites_done, Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.action_cancel, null)
-                .show();
-    }
-
-    /** 「清除收藏电台专用配置」：确认后删除收藏专用键，收藏电台回退为全局配置。 */
-    private void confirmClearFavoritesConfig() {
-        if (!prefs.contains(PREF_FAV_EQ_ENABLED)) {
-            Toast.makeText(this, R.string.eq_clear_favorites_none, Toast.LENGTH_SHORT).show();
+    private void batchApplyFavoritesConfig() {
+        List<DataRadioStation> favorites = ((RadioDroidApp) getApplication()).getFavouriteManager().getList();
+        if (favorites == null || favorites.isEmpty()) {
+            Toast.makeText(this, R.string.eq_favorites_none, Toast.LENGTH_SHORT).show();
+            // 无收藏电台可写入：回退开关，保持与实际状态一致
+            suppressEnabledSwitch = true;
+            switchEnabled.setChecked(false);
+            suppressEnabledSwitch = false;
+            prefs.edit().putBoolean(key(PREF_EQ_ENABLED), false).apply();
+            updateControlsState(false);
             return;
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_eq_clear_favorites_config)
-                .setMessage(R.string.eq_clear_favorites_confirm)
-                .setPositiveButton(R.string.action_ok, (dialog, which) -> {
-                    prefs.edit()
-                            .remove(PREF_FAV_EQ_ENABLED)
-                            .remove(PREF_FAV_EQ_PRESET)
-                            .remove(PREF_FAV_BAND_LEVELS)
-                            .remove(PREF_FAV_BASS_BOOST_ENABLED)
-                            .remove(PREF_FAV_BASS_BOOST_STRENGTH)
-                            .commit();
-                    Toast.makeText(this, R.string.eq_clear_favorites_done, Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.action_cancel, null)
-                .show();
+        final SharedPreferences.Editor editor = prefs.edit();
+        int count = 0;
+        for (DataRadioStation station : favorites) {
+            if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
+                continue;
+            }
+            final String prefix = STATION_PREF_PREFIX + station.StationUuid + "_";
+            editor.putBoolean(prefix + PREF_EQ_ENABLED, prefs.getBoolean(key(PREF_EQ_ENABLED), false));
+            editor.putInt(prefix + PREF_EQ_PRESET, prefs.getInt(key(PREF_EQ_PRESET), -1));
+            editor.putString(prefix + PREF_BAND_LEVELS, prefs.getString(key(PREF_BAND_LEVELS), null));
+            editor.putBoolean(prefix + PREF_BASS_BOOST_ENABLED, prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
+            editor.putInt(prefix + PREF_BASS_BOOST_STRENGTH, prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0));
+            count++;
+        }
+        // 同步落盘，确保返回播放界面即可按新配置重新播放生效
+        editor.commit();
+        Toast.makeText(this,
+                getString(R.string.eq_favorites_applied, count),
+                Toast.LENGTH_SHORT).show();
     }
 
-    /** 「清除所有电台专属配置」：确认后删除全部 station_eq_* 键，电台回退使用全局配置。 */
-    private void confirmClearAllStationConfigs() {
-        final Set<String> stationKeys = new HashSet<>();
-        for (String k : prefs.getAll().keySet()) {
-            if (k.startsWith(STATION_PREF_PREFIX)) {
-                stationKeys.add(k);
-            }
-        }
-        if (stationKeys.isEmpty()) {
-            Toast.makeText(this, R.string.eq_clear_station_none, Toast.LENGTH_SHORT).show();
+    /**
+     * 收藏模式：批量删除收藏列表全部电台的逐台配置，收藏电台回退使用全局配置。
+     */
+    private void batchRemoveFavoritesConfig() {
+        List<DataRadioStation> favorites = ((RadioDroidApp) getApplication()).getFavouriteManager().getList();
+        if (favorites == null || favorites.isEmpty()) {
+            Toast.makeText(this, R.string.eq_favorites_none, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // 统计受影响电台数（按 uuid 去重；标准 UUID 不含下划线，首个 '_' 后为设置基名）
-        final Set<String> uuids = new HashSet<>();
-        for (String k : stationKeys) {
-            final String rest = k.substring(STATION_PREF_PREFIX.length());
-            final int idx = rest.indexOf('_');
-            if (idx > 0) {
-                uuids.add(rest.substring(0, idx));
+        final SharedPreferences.Editor editor = prefs.edit();
+        int count = 0;
+        for (DataRadioStation station : favorites) {
+            if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
+                continue;
             }
+            final String prefix = STATION_PREF_PREFIX + station.StationUuid + "_";
+            editor.remove(prefix + PREF_EQ_ENABLED);
+            editor.remove(prefix + PREF_EQ_PRESET);
+            editor.remove(prefix + PREF_BAND_LEVELS);
+            editor.remove(prefix + PREF_BASS_BOOST_ENABLED);
+            editor.remove(prefix + PREF_BASS_BOOST_STRENGTH);
+            count++;
         }
-
-        final int count = uuids.size();
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_eq_clear_station_configs)
-                .setMessage(getString(R.string.eq_clear_station_confirm, count))
-                .setPositiveButton(R.string.action_ok, (dialog, which) -> {
-                    final SharedPreferences.Editor editor = prefs.edit();
-                    for (String k : stationKeys) {
-                        editor.remove(k);
-                    }
-                    editor.commit();
-                    refreshControlsFromPrefs();
-                    Toast.makeText(this,
-                            getString(R.string.eq_clear_station_done, count),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.action_cancel, null)
-                .show();
-    }
-
-    /** 清除电台专属配置后刷新当前界面控件，回落到（全局）配置取值。 */
-    private void refreshControlsFromPrefs() {
-        switchEnabled.setChecked(prefs.getBoolean(key(PREF_EQ_ENABLED), false));
-        switchBassBoost.setChecked(prefs.getBoolean(key(PREF_BASS_BOOST_ENABLED), false));
-        final int strength = prefs.getInt(key(PREF_BASS_BOOST_STRENGTH), 0);
-        seekBarBassBoost.setProgress(strength);
-        textBassBoostValue.setText(String.valueOf(strength / 10));
-
-        if (hasLiveEqualizer && equalizer != null) {
-            restoreBandLevels();
-            updateBandSliders();
-        } else {
-            applyLevelsToSliders(loadSavedBandLevels());
-        }
-
-        // 预设下拉同步到当前配置（值未变化时 setSelection 不触发回调，无副作用）
-        final int savedPreset = prefs.getInt(key(PREF_EQ_PRESET), -1);
-        final int targetPos;
-        if (savedPreset == PRESET_VOICE) {
-            targetPos = eqNumSystemPresets + 1;
-        } else if (savedPreset == PRESET_MUSIC) {
-            targetPos = eqNumSystemPresets + 2;
-        } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
-            targetPos = savedPreset + 1;
-        } else {
-            targetPos = 0;
-        }
-        if (spinnerPreset.getSelectedItemPosition() != targetPos) {
-            spinnerPreset.setSelection(targetPos);
-        }
-        updateControlsState(switchEnabled.isChecked());
+        editor.commit();
+        Toast.makeText(this,
+                getString(R.string.eq_favorites_removed, count),
+                Toast.LENGTH_SHORT).show();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         saveBandLevels();
+        // 收藏模式兜底同步：滑杆调整后未触发拖动结束（如直接退出）时补写收藏电台
+        if (isFavoritesContext() && switchEnabled.isChecked()) {
+            batchApplyFavoritesConfig();
+        }
     }
 
     @Override

@@ -651,16 +651,11 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <string name="station_switch_show_all">Mostra tutto</string>
     <string name="station_switch_empty">Nessuna stazione</string>
 
-    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
-    <string name="menu_eq_apply_favorites">Imposta come equalizzatore delle preferite</string>
-    <string name="menu_eq_clear_favorites_config">Elimina equalizzatore delle preferite</string>
-    <string name="menu_eq_clear_station_configs">Elimina le configurazioni per stazione</string>
-    <string name="eq_apply_favorites_confirm">Impostare la configurazione attuale dell\'equalizzatore come equalizzatore delle stazioni preferite? Verrà usata durante la riproduzione delle stazioni preferite (a meno che una stazione abbia una propria configurazione); le altre stazioni non sono influenzate.\n\nLe stazioni in riproduzione applicheranno la modifica al riavvio della riproduzione.</string>
-    <string name="eq_apply_favorites_done">Salvato come equalizzatore delle stazioni preferite</string>
-    <string name="eq_clear_favorites_confirm">Eliminare l\'equalizzatore delle stazioni preferite? Le stazioni preferite useranno in seguito la configurazione globale.\n\nLe stazioni in riproduzione applicheranno la modifica al riavvio della riproduzione.</string>
-    <string name="eq_clear_favorites_done">Equalizzatore delle stazioni preferite eliminato</string>
-    <string name="eq_clear_favorites_none">Nessun equalizzatore impostato per le stazioni preferite</string>
-    <string name="eq_clear_station_confirm">Eliminare la configurazione individuale dell\'equalizzatore di %1$d stazioni? In seguito useranno la configurazione globale.\n\nLe stazioni in riproduzione applicheranno la modifica al riavvio della riproduzione.</string>
-    <string name="eq_clear_station_done">Configurazione eliminata per %1$d stazioni</string>
-    <string name="eq_clear_station_none">Tutte le stazioni usano già la configurazione globale dell\'equalizzatore</string>
+    <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
+    <string name="eq_target_label">Ambito di applicazione</string>
+    <string name="eq_target_global">Tutte le stazioni (globale)</string>
+    <string name="eq_target_favorites">Stazioni preferite</string>
+    <string name="eq_favorites_applied">Equalizzatore individuale applicato a %1$d stazioni preferite; effettivo al riavvio della riproduzione</string>
+    <string name="eq_favorites_removed">Equalizzatore individuale rimosso da %1$d stazioni preferite; ora usano la configurazione globale</string>
+    <string name="eq_favorites_none">Nessuna stazione preferita</string>
 </resources>

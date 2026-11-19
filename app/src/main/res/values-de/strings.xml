@@ -574,16 +574,11 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="station_switch_show_all">Alle anzeigen</string>
     <string name="station_switch_empty">Keine Sender</string>
 
-    <!-- 均衡器收藏专用配置（Issue #58 用户澄清后的需求）：仅收藏电台生效，其他电台不受影响 -->
-    <string name="menu_eq_apply_favorites">Als Favoriten-Equalizer festlegen</string>
-    <string name="menu_eq_clear_favorites_config">Favoriten-Equalizer löschen</string>
-    <string name="menu_eq_clear_station_configs">Senderspezifische Equalizer-Einstellungen löschen</string>
-    <string name="eq_apply_favorites_confirm">Die aktuelle Equalizer-Konfiguration als Favoriten-Equalizer festlegen? Sie wird beim Abspielen von Favoriten verwendet (außer ein Sender hat eine eigene Einstellung); andere Sender sind nicht betroffen.\n\nLaufende Sender übernehmen die Änderung nach einem Neustart der Wiedergabe.</string>
-    <string name="eq_apply_favorites_done">Als Favoriten-Equalizer gespeichert</string>
-    <string name="eq_clear_favorites_confirm">Favoriten-Equalizer löschen? Favoriten verwenden danach die globale Konfiguration.\n\nLaufende Sender übernehmen die Änderung nach einem Neustart der Wiedergabe.</string>
-    <string name="eq_clear_favorites_done">Favoriten-Equalizer gelöscht</string>
-    <string name="eq_clear_favorites_none">Kein Favoriten-Equalizer festgelegt</string>
-    <string name="eq_clear_station_confirm">Senderspezifische Equalizer-Einstellungen von %1$d Sendern löschen? Diese verwenden danach die globale Konfiguration.\n\nLaufende Sender übernehmen die Änderung nach einem Neustart der Wiedergabe.</string>
-    <string name="eq_clear_station_done">Einstellungen von %1$d Sendern gelöscht</string>
-    <string name="eq_clear_station_none">Alle Sender verwenden bereits die globale Equalizer-Konfiguration</string>
+    <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
+    <string name="eq_target_label">Wirkungsbereich</string>
+    <string name="eq_target_global">Alle Sender (global)</string>
+    <string name="eq_target_favorites">Favoriten</string>
+    <string name="eq_favorites_applied">Individueller Equalizer auf %1$d Favoriten angewendet; wirksam nach Neustart der Wiedergabe</string>
+    <string name="eq_favorites_removed">Individueller Equalizer für %1$d Favoriten entfernt; sie verwenden jetzt die globale Konfiguration</string>
+    <string name="eq_favorites_none">Keine Favoriten vorhanden</string>
 </resources>
