@@ -52,12 +52,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **清理**：移除无引用布局与图标资源；将播放器布局实际引用的上一台/下一台图标重新纳入版本控制，修复干净克隆时资源缺失的构建隐患
 - **修复**：PlayerService 改为 `exported="false"`，并移除误用的 `BIND_JOB_SERVICE` 权限声明
 - **清理**：RadioPlayer 删除不可达的 MediaPlayer 分支，统一使用 ExoPlayer
+- **清理**：访问排行、投票排行、最近更新三个列表页的重复实现（视图初始化、加载与错误状态、搜索、损坏电台过滤）合并为公共基类 `FragmentStationListBase`，净减少约 700 行
+- **修复**：访问排行与投票排行的错误页此前不显示错误文案、重试按钮无响应，现与最近更新页一致显示具体原因并支持重试
 
 **性能优化**
 
 - **优化**：电台列表更新改用 DiffUtil 增量刷新，避免 `notifyDataSetChanged` 触发整表重绘
 - **优化**：缓存国旗资源 ID 与主题色解析结果，减少列表滚动时的重复资源查找
-- **优化**：收藏/历史写盘由 `commit()` 改为 `apply()`，消除主线程 fsync 等待
+- **优化**：收藏/历史写盘由 `commit()` 改为 `apply()`，消除主线程 fsync 等待（M3U、设置与 WebDAV 的导入/恢复仍走同步写盘，保留失败回滚）
 - **优化**：冷启动时的图标缓存清理、录音迁移与录音列表扫描移至后台线程
 - **优化**：重复搜索时主动解绑上一次 LiveData Observer，避免观察者叠加；录音列表更新统一切回主线程
 

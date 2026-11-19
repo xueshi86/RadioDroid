@@ -140,7 +140,7 @@ public class StationSaveManager extends Observable {
         List<DataRadioStation> previousStations = listStations;
         listStations = importedStations;
         try {
-            if (!Save()) {
+            if (!SaveBlocking()) {
                 listStations = previousStations;
                 Log.e("SAVE", "Unable to persist imported stations");
                 return false;
@@ -183,7 +183,7 @@ public class StationSaveManager extends Observable {
         List<DataRadioStation> previousStations = listStations;
         listStations = mergedStations;
         try {
-            if (!Save()) {
+            if (!SaveBlocking()) {
                 listStations = previousStations;
                 Log.e("SAVE", "Unable to persist merged stations");
                 return false;
@@ -575,6 +575,19 @@ public class StationSaveManager extends Observable {
     }
 
     boolean Save() {
+        writeStationsToPreferences().apply();
+        return true;
+    }
+
+    /**
+     * 同步写盘版本：导入/恢复需要立即确认持久化结果并支持失败回滚，
+     * 普通收藏/历史变更走异步的 {@link #Save()}。
+     */
+    boolean SaveBlocking() {
+        return writeStationsToPreferences().commit();
+    }
+
+    private SharedPreferences.Editor writeStationsToPreferences() {
         JSONArray arr = new JSONArray();
         for (DataRadioStation station : listStations) {
             arr.put(station.toJson());
@@ -587,9 +600,7 @@ public class StationSaveManager extends Observable {
             Log.d("SAVE", "wrote: " + str);
         }
         editor.putString(getSaveId(), str);
-        // 使用 apply 异步写盘，避免收藏/历史变更时在主线程执行 fsync
-        editor.apply();
-        return true;
+        return editor;
     }
 
     public static String getSaveDir() {

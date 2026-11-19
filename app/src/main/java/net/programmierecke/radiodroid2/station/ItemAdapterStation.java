@@ -2,6 +2,7 @@ package net.programmierecke.radiodroid2.station;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import android.content.BroadcastReceiver;
@@ -254,7 +255,9 @@ public class ItemAdapterStation
      * 返回当前正在显示的电台列表（可能是排序副本），供拖拽时固化显示顺序。
      */
     public List<DataRadioStation> getDisplayedStations() {
-        return filteredStationsList;
+        // 返回副本：调用方（如收藏拖拽排序）会把该列表交给管理器持有，
+        // 若返回内部实例会造成共享可变列表，破坏 DiffUtil 的比较基线
+        return new ArrayList<>(filteredStationsList);
     }
 
     public void updateList(FragmentStarred refreshableList, List<DataRadioStation> stationsList) {
@@ -262,13 +265,14 @@ public class ItemAdapterStation
 
         List<DataRadioStation> oldList = this.filteredStationsList;
         this.stationsList = stationsList;
-        this.filteredStationsList = stationsList;
+        // 收藏/历史页传入的是管理器内部的可变列表，直接持有同一实例会让旧基线随增删一起变化，
+        // DiffUtil 将比较不出任何差异；这里始终保存独立副本作为下次比较的基线
+        this.filteredStationsList = new ArrayList<>(stationsList);
 
-        expandedPosition = -1;
-        playingStationPosition = -1;
         shouldLoadIcons = Utils.shouldLoadIcons(getContext());
 
-        if (oldList == null || oldList.isEmpty()) {
+        // 有展开项时需要整表重绑才能正确收起，退回全量刷新
+        if (oldList == null || oldList.isEmpty() || expandedPosition >= 0) {
             notifyStationsChanged();
             return;
         }
@@ -694,6 +698,14 @@ public class ItemAdapterStation
     @Override
     public void onMoved(StationViewHolder viewHolder, int from, int to) {
         stationActionsListener.onStationMoved(from, to);
+
+        // 同步内部显示列表，避免拖拽结束后再做 DiffUtil 时重复应用这次移动
+        int low = Math.min(from, to);
+        int high = Math.max(from, to);
+        if (low >= 0 && high < filteredStationsList.size()) {
+            Collections.rotate(filteredStationsList.subList(low, high + 1), Integer.signum(from - to));
+        }
+
         notifyItemMoved(from, to);
     }
 

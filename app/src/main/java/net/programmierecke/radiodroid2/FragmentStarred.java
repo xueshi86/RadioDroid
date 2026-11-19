@@ -76,8 +76,8 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
     /**
      * 排序状态下开始手动拖拽时，将当前显示顺序（排序副本）固化到底层收藏列表，
      * 并切换为"自定义顺序"，使拖拽即时生效且不被重新排序覆盖。
-     * 注意：直接赋引用（非副本），使 moveWithoutNotify 的每次移动同步作用于
-     * adapter 显示列表，拖拽过程中数据与视图保持一致（与非排序模式行为统一）。
+     * 注意：这里拿到的是显示列表的副本，底层列表与适配器各自维护顺序，
+     * 拖拽时的移动由 adapter.onMoved 同步到显示列表（避免共享可变列表破坏 DiffUtil 基线）。
      */
     private void bakeDisplayedOrderAsCustomOrder() {
         RecyclerView.Adapter<?> adapter = rvStations.getAdapter();
