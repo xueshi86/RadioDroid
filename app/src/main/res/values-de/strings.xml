@@ -459,6 +459,11 @@
     <string name="settings_notes_backup_group_title">Sicherung der Sender-Notizen</string>
     <string name="export_settings_title">Einstellungen exportieren</string>
     <string name="export_settings_summary">Alle App-Einstellungen in eine Sicherungsdatei exportieren</string>
+    <string name="settings_backup_scope_note">Die Sicherung der App-Einstellungen enthält: alle App-Einstellungen, meine Favoriten, mein Verlauf und die Hörstatistik pro Sender. Die Senderdatenbank und die Sendernotizen sind separate Dateien und werden einzeln exportiert. Beim Wiederherstellen werden lokale Favoriten und Verlauf vollständig ersetzt (nicht zusammengeführt); starte die App danach neu, damit alle Einstellungen wirksam werden.</string>
+    <string name="full_backup_title">Vollständige Sicherung in einem Schritt</string>
+    <string name="full_backup_summary">Was eine vollständige Sicherung braucht, und jede Datei von hier exportieren</string>
+    <string name="full_backup_guide_note">Für eine vollständige Sicherung werden zwei Dateien benötigt: die Senderdatenbank und die App-Einstellungen. Die App-Einstellungen enthalten bereits alle Einstellungen, meine Favoriten, meinen Verlauf und die Hörstatistik pro Sender. Die Sendernotizen sind eine separate Datei, exportiere sie nur bei Bedarf. Meine Favoriten und Mein Verlauf können auch auf ihren eigenen Seiten einzeln exportiert werden. Wenn WebDAV eingerichtet ist, sichert die Auswahl «Alle» alle Elemente auf einmal in der Cloud. Beim Wiederherstellen werden lokale Favoriten und Verlauf vollständig ersetzt (nicht zusammengeführt); starte die App danach neu, damit alle Einstellungen wirksam werden. Diese Seite fasst nur die bereits vorhandenen Exportoptionen zusammen und erzeugt keine neue Sicherungsdatei.</string>
+    <string name="full_backup_items_title">Einzeln exportieren</string>
     <string name="import_settings_title">Einstellungen importieren</string>
     <string name="import_settings_summary">Alle App-Einstellungen aus einer Sicherungsdatei importieren</string>
     <string name="settings_export_in_progress">Einstellungen werden exportiert…</string>

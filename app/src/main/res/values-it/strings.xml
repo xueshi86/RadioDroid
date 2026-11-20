@@ -536,6 +536,11 @@
     <string name="settings_notes_backup_group_title">Backup delle note delle stazioni</string>
     <string name="export_settings_title">Esporta impostazioni</string>
     <string name="export_settings_summary">Esporta tutte le impostazioni dell\'app in un file di backup</string>
+    <string name="settings_backup_scope_note">Il backup delle impostazioni include: tutte le impostazioni dell\'app, i miei preferiti, la mia cronologia e le statistiche di ascolto per stazione. Il database delle stazioni e le note sono file separati da esportare singolarmente. Il ripristino sostituisce completamente preferiti e cronologia locali (senza unione); riavvia l\'app per applicare tutte le modifiche.</string>
+    <string name="full_backup_title">Backup completo in un passo</string>
+    <string name="full_backup_summary">Vedi cosa serve per un backup completo ed esporta ogni file da qui</string>
+    <string name="full_backup_guide_note">Un backup completo richiede due file: il database delle stazioni e le impostazioni dell\'app. Le impostazioni includono già tutte le impostazioni, i miei preferiti, la mia cronologia e le statistiche di ascolto per stazione. Le note sono un file separato, da esportare solo quando serve. I miei preferiti e la mia cronologia possono essere esportati singolarmente anche dalle rispettive pagine. Se WebDAV è configurato, scegliendo «Tutto» tutti gli elementi vengono salvati nel cloud in una volta. Il ripristino sostituisce completamente preferiti e cronologia locali (senza unione); riavvia l\'app per applicare tutte le modifiche. Questa pagina raccoglie solo le opzioni di esportazione già esistenti e non crea alcun nuovo file di backup.</string>
+    <string name="full_backup_items_title">Esporta uno alla volta</string>
     <string name="import_settings_title">Importa impostazioni</string>
     <string name="import_settings_summary">Importa tutte le impostazioni dell\'app da un file di backup</string>
     <string name="settings_export_in_progress">Esportazione delle impostazioni…</string>

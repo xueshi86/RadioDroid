@@ -244,6 +244,11 @@
     <string name="settings_notes_backup_group_title">Station Notes Backup</string>
     <string name="export_settings_title">Export Settings</string>
     <string name="export_settings_summary">Export all app settings to a backup file</string>
+    <string name="settings_backup_scope_note">App settings backup includes: all app settings, My favorites, My history and station listen stats. The station database and station notes are separate files and must be exported individually. Restoring settings replaces your local favorites and history entirely (no merge); restart the app afterwards to apply all changes.</string>
+    <string name="full_backup_title">One-tap Full Backup</string>
+    <string name="full_backup_summary">See what a full backup needs and export each item from here</string>
+    <string name="full_backup_guide_note">A full backup needs two files: the station database and app settings. App settings already include all settings, My favorites, My history and station listen stats. Station notes are a separate file, export it only when needed. My favorites and My history can also be exported individually from their own pages. If WebDAV is configured, choosing «All» backs up every item to the cloud at once. Restoring app settings replaces your local favorites and history entirely (no merge); restart the app afterwards to apply all changes. This page only gathers the existing export options and creates no new backup file.</string>
+    <string name="full_backup_items_title">Export items one by one</string>
     <string name="import_settings_title">Import Settings</string>
     <string name="import_settings_summary">Import all app settings from a backup file</string>
     <string name="settings_export_in_progress">Exporting settings…</string>

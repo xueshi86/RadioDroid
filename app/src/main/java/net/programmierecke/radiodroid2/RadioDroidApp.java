@@ -241,6 +241,17 @@ public class RadioDroidApp extends MultiDexApplication {
         return fallbackStationsManager;
     }
    
+    /**
+     * 设置/备份导入写回默认 SharedPreferences 后，同步刷新常驻内存的用户数据。
+     * 收藏与历史在 Application 构造时只加载一次且无偏好监听，不刷新会导致界面仍显示
+     * 旧数据、且下一次保存会用旧内存覆盖刚导入的内容；收听统计自带偏好监听会自动重载。
+     */
+    public void reloadUserDataFromPreferences() {
+        favouriteManager.reloadFromPreferences();
+        historyManager.reloadFromPreferences();
+        favouriteManager.updateShortcuts();
+    }
+
     public HistoryManager getHistoryManager() {
         return historyManager;
     }

@@ -66,11 +66,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.text.SimpleDateFormat;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager;
@@ -182,10 +179,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
 
     protected void startSettingsExport() {
         if (!isActivityUsable()) return;
-        String defaultFileName = "RadioDroid_Settings_"
-                + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date())
-                + "_" + SettingsBackupHelper.countExportableKeys(requireContext())
-                + "." + SettingsBackupHelper.FILE_EXTENSION;
+        // 应用设置无「主数据条数」语义，省略数量段（旧模板末尾的设置项数易被误解）
+        String defaultFileName = Utils.buildExportFileName("Settings", -1, SettingsBackupHelper.FILE_EXTENSION);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             try {
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -290,6 +285,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 if (progressDialog.isShowing()) progressDialog.dismiss();
                 if (!isAdded()) return;
                 if (error == null) {
+                    // 导入写回的是默认 SharedPreferences；刷新常驻内存的收藏/历史，
+                    // 否则界面仍是旧列表，且下一次保存会把刚导入的内容覆盖回去
+                    ((RadioDroidApp) context).reloadUserDataFromPreferences();
                     showSettingsImportRestartDialog(importedCount);
                 } else {
                     boolean invalid = error instanceof IOException;
@@ -363,8 +361,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
 
     protected void launchNotesExportPicker() {
         if (!isActivityUsable()) return;
-        String defaultFileName = "RadioDroid_Notes_"
-                + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date()) + ".json";
+        int noteCount = ((RadioDroidApp) requireContext().getApplicationContext()).getStationNoteManager().count();
+        String defaultFileName = Utils.buildExportFileName("Notes", noteCount, "json");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             try {
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);

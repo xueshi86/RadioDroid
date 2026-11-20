@@ -66,6 +66,36 @@
         search:ignore="true"
         android:key="pref_category_webdav_backup_restore">
 
+        <!-- 一键完整备份：引导说明入口页，集中已有导出项，不新增任何备份动作 -->
+        <PreferenceScreen
+            android:key="pref_full_backup_guide"
+            android:title="@string/full_backup_title"
+            android:summary="@string/full_backup_summary"
+            search:ignore="true">
+
+            <Preference
+                android:key="full_backup_guide_note"
+                android:selectable="false"
+                android:summary="@string/full_backup_guide_note" />
+
+            <PreferenceCategory android:title="@string/full_backup_items_title">
+
+                <Preference
+                    android:key="full_backup_export_database"
+                    android:title="@string/export_database_title" />
+
+                <Preference
+                    android:key="full_backup_export_settings"
+                    android:title="@string/export_settings_title" />
+
+                <Preference
+                    android:key="full_backup_export_notes"
+                    android:title="@string/note_export_title" />
+
+            </PreferenceCategory>
+
+        </PreferenceScreen>
+
         <Preference
             android:key="webdav_configure"
             android:title="@string/webdav_configure"
@@ -84,6 +114,12 @@
         <PreferenceCategory
             android:title="@string/settings_backup_group_title"
             search:ignore="true">
+
+            <!-- 备份范围说明：明确设置导出已含收藏/历史/收听统计，以及数据库与备注为独立文件 -->
+            <Preference
+                android:key="settings_backup_scope_note"
+                android:selectable="false"
+                android:summary="@string/settings_backup_scope_note" />
 
             <Preference
                 android:key="export_settings"

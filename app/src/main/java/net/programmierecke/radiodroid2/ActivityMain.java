@@ -90,7 +90,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.Charset;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -996,13 +995,14 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
     }
 
     void SaveFavourites() {
-        // 创建导出文件名：导出时间和电台数量。
-        // 复用应用级 FavouriteManager，避免临时实例持有本 Activity 并触发多余的加载任务。
-        FavouriteManager favouriteManager = ((RadioDroidApp) getApplication()).getFavouriteManager();
-        int favouriteCount = favouriteManager.getList().size();
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
-        String timestamp = sdf.format(new Date());
-        String defaultFileName = "RadioDroid_Favorites_" + timestamp + "_" + favouriteCount + "stations.m3u";
+        // 收藏与历史共用导出入口：按当前页面选择类型与计数，避免历史导出误用收藏的文件名与数量
+        RadioDroidApp app = (RadioDroidApp) getApplication();
+        boolean exportingHistory = selectedMenuItem == R.id.nav_item_history;
+        String type = exportingHistory ? "History" : "Favorites";
+        int count = exportingHistory
+                ? app.getHistoryManager().getList().size()
+                : app.getFavouriteManager().getList().size();
+        String defaultFileName = Utils.buildExportFileName(type, count, "m3u");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             // API 19+ 使用系统 SAF 文件选择器

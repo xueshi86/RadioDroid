@@ -37,13 +37,10 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Observable;
 import java.util.Vector;
@@ -73,29 +70,21 @@ public class StationSaveManager extends Observable {
         return "default";
     }
     
-    // 获取默认文件名，使用数据库更新时间
+    // 获取默认文件名（API 16-18 自定义文件对话框的兜底），与 SAF 导出共用同一命名规则
     private String getDefaultFileName() {
-        try {
-            RadioStationRepository repository = RadioStationRepository.getInstance(context);
-            long updateTime = repository.getDatabaseUpdateTime();
-            
-            if (updateTime > 0) {
-                SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
-                Date date = new Date(updateTime);
-                return "RadioDroid_" + sdf.format(date) + ".m3u";
-            } else {
-                // 如果没有更新时间，使用当前时间
-                SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
-                Date date = new Date();
-                return "RadioDroid_" + sdf.format(date) + ".m3u";
-            }
-        } catch (Exception e) {
-            Log.e("SAVE", "Error getting default filename: " + e.toString());
-            // 出错时使用当前时间
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
-            Date date = new Date();
-            return "RadioDroid_" + sdf.format(date) + ".m3u";
+        String type;
+        switch (getSaveId()) {
+            case "favourites":
+                type = "Favorites";
+                break;
+            case "history":
+                type = "History";
+                break;
+            default:
+                type = "Stations";
+                break;
         }
+        return Utils.buildExportFileName(type, listStations.size(), "m3u");
     }
 
     protected void setStationStatusListener(StationStatusListener stationStatusListener) {
@@ -581,6 +570,25 @@ public class StationSaveManager extends Observable {
         } else {
             Log.w("SAVE", "Load() no stations to load");
         }
+    }
+
+    /**
+     * 设置/备份导入写回默认 SharedPreferences 后，重新加载本队列的内存列表。
+     * 与 {@link #Load()} 不同：不触发补全电台信息的异步网络任务，避免在后台导入线程
+     * 出现「写回偏好 → 重新加载 → 再次写回」的自激循环；随后统一通知 UI 观察者刷新。
+     */
+    public void reloadFromPreferences() {
+        listStations.clear();
+        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(context);
+        String str = sharedPref.getString(getSaveId(), null);
+        if (str != null) {
+            List<DataRadioStation> arr = DataRadioStation.DecodeJson(str);
+            for (DataRadioStation station : arr) {
+                station.queue = this;
+            }
+            listStations.addAll(arr);
+        }
+        notifyAllListeners();
     }
 
     boolean Save() {

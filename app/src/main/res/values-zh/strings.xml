@@ -868,6 +868,11 @@
     <string name="settings_notes_backup_group_title">电台备注备份</string>
     <string name="export_settings_title">导出设置</string>
     <string name="export_settings_summary">将应用的全部设置导出为备份文件</string>
+    <string name="settings_backup_scope_note">应用设置备份包含：全部应用设置、我的收藏、我的历史、电台收听统计。电台数据库与电台备注为独立文件，需分别导出。恢复设置会整体替换本机收藏与历史（不合并），之后请重启应用使全部设置生效。</string>
+    <string name="full_backup_title">一键完整备份</string>
+    <string name="full_backup_summary">查看完整备份所需内容，并从这里逐项导出</string>
+    <string name="full_backup_guide_note">完整备份需要两个文件：电台数据库与应用设置。应用设置已包含全部设置、我的收藏、我的历史、电台收听统计。电台备注为独立文件，需要时再单独导出；我的收藏与我的历史也可在各自页面单独导出。若已配置 WebDAV，备份时选择「全部」可一次把所有项目保存到云端。恢复应用设置会整体替换本机收藏与历史（不合并），之后请重启应用使全部设置生效。本页仅集中已有的导出入口，不会生成新的备份文件。</string>
+    <string name="full_backup_items_title">逐项导出</string>
     <string name="import_settings_title">导入设置</string>
     <string name="import_settings_summary">从备份文件导入应用的全部设置</string>
     <string name="settings_export_in_progress">正在导出设置…</string>

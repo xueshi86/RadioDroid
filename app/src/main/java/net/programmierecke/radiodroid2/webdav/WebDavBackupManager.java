@@ -109,6 +109,8 @@ public final class WebDavBackupManager {
             FileInputStream input = new FileInputStream(file);
             try {
                 SettingsBackupHelper.importFrom(context, input);
+                // settings.json 同时携带收藏/历史/收听统计，刷新常驻内存缓存使其立即生效
+                ((RadioDroidApp) context).reloadUserDataFromPreferences();
                 // 闹钟已随设置写入本地，但只注册在开机/响铃后，这里补一次注册
                 RadioAlarmManager.reregisterAll(context);
             } finally {

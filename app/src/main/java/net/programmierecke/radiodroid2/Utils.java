@@ -74,6 +74,7 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -836,6 +837,21 @@ public class Utils {
         }
 
         return true;
+    }
+
+    /**
+     * 生成统一的导出文件默认名：RDroid_&lt;类型&gt;_&lt;数量&gt;_&lt;yyyy-MM-dd_HHmm&gt;.&lt;扩展名&gt;。
+     * 数量一律为该文件承载的主数据条数（收藏/历史电台数、备注条数等）；
+     * count &lt; 0 表示该文件无条数语义（如应用设置），省略数量段。
+     * 电台数据库文件名因导入端依赖其原有时间戳格式，仍使用自己的模板。
+     */
+    public static String buildExportFileName(String type, int count, String extension) {
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.getDefault()).format(new Date());
+        StringBuilder name = new StringBuilder("RDroid_").append(type);
+        if (count >= 0) {
+            name.append('_').append(count);
+        }
+        return name.append('_').append(timestamp).append('.').append(extension).toString();
     }
 
     public static String getReadableBytes(double bytes) {
