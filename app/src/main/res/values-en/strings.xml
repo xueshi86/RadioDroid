@@ -318,6 +318,9 @@
     <string name="eq_favorites_hint">Dedicated settings for favourite stations, saved separately and do not affect the global configuration.\nSwitch on: apply a custom equalizer to all favourite stations in batch; switch off: remove them and fall back to the global equalizer.\nWhile the switch is on, preset/band/bass-boost changes are synced to all favourite stations.\nLast operation wins: batch applying overwrites per-station settings, and later per-station settings overwrite the batch.\nNewly favourited stations do not get these settings automatically; toggle the switch once to apply.\nUnfavourited stations keep their written settings; clear them individually in the station\'s equalizer page.\nCurrently playing stations pick up changes after playback restarts.</string>
     <string name="equalizer_preset_voice">Voice</string>
     <string name="equalizer_preset_music">Music</string>
+    <string name="equalizer_preset_clarity">Clarity</string>
+    <string name="equalizer_preset_night">Night</string>
+    <string name="equalizer_preset_warm">Warm</string>
     <string name="eq_preset_normal">Normal</string>
     <string name="eq_preset_classical">Classical</string>
     <string name="eq_preset_dance">Dance</string>

@@ -653,6 +653,14 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="station_switch_show_all">Tout afficher</string>
     <string name="station_switch_empty">Aucune station</string>
 
+    <!-- 均衡器应用内置预设名称 -->
+    <string name="equalizer_custom">Personnalisé</string>
+    <string name="equalizer_preset_voice">Voix</string>
+    <string name="equalizer_preset_music">Musique</string>
+    <string name="equalizer_preset_clarity">Clarté</string>
+    <string name="equalizer_preset_night">Nuit</string>
+    <string name="equalizer_preset_warm">Chaleureux</string>
+
     <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
     <string name="eq_target_label">Portée d\'application</string>
     <string name="eq_target_global">Toutes les stations (global)</string>

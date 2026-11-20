@@ -322,6 +322,9 @@
     <string name="eq_favorites_hint">Ajustes exclusivos para las emisoras favoritas; se guardan por separado y no afectan a la configuración global.\nActivar el interruptor: aplica un ecualizador individual a todas las emisoras favoritas de una vez; desactivar: lo retira y vuelve al ecualizador global.\nCon el interruptor activado, los cambios de preselección/bandas/refuerzo de graves se sincronizan con todas las emisoras favoritas.\nLa última operación tiene prioridad: la aplicación por lotes sobrescribe los ajustes por emisora, y un ajuste por emisora posterior sobrescribe el lote.\nLas emisoras añadidas después a favoritas no reciben los ajustes automáticamente; active y desactive el interruptor una vez.\nLas emisoras retiradas de favoritas conservan los ajustes escritos; se pueden borrar en la página de ecualización de cada emisora.\nLas emisoras en reproducción aplicarán los cambios al reiniciar la reproducción.</string>
     <string name="equalizer_preset_voice">Voz</string>
     <string name="equalizer_preset_music">Música</string>
+    <string name="equalizer_preset_clarity">Claridad</string>
+    <string name="equalizer_preset_night">Noche</string>
+    <string name="equalizer_preset_warm">Cálido</string>
     <string name="eq_preset_normal">Normal</string>
     <string name="eq_preset_classical">Clásica</string>
     <string name="eq_preset_dance">Dance</string>

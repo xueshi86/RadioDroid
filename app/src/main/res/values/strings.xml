@@ -585,6 +585,9 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="equalizer_custom">Custom</string>
     <string name="equalizer_preset_voice">Voice</string>
     <string name="equalizer_preset_music">Music</string>
+    <string name="equalizer_preset_clarity">Clarity</string>
+    <string name="equalizer_preset_night">Night</string>
+    <string name="equalizer_preset_warm">Warm</string>
     <string name="eq_preset_normal">Normal</string>
     <string name="eq_preset_classical">Classical</string>
     <string name="eq_preset_dance">Dance</string>

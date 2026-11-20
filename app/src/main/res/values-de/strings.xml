@@ -574,6 +574,14 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="station_switch_show_all">Alle anzeigen</string>
     <string name="station_switch_empty">Keine Sender</string>
 
+    <!-- 均衡器应用内置预设名称 -->
+    <string name="equalizer_custom">Benutzerdefiniert</string>
+    <string name="equalizer_preset_voice">Stimme</string>
+    <string name="equalizer_preset_music">Musik</string>
+    <string name="equalizer_preset_clarity">Klarheit</string>
+    <string name="equalizer_preset_night">Nacht</string>
+    <string name="equalizer_preset_warm">Warm</string>
+
     <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
     <string name="eq_target_label">Wirkungsbereich</string>
     <string name="eq_target_global">Alle Sender (global)</string>

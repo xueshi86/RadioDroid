@@ -399,6 +399,9 @@
     <string name="eq_favorites_hint">收藏电台专用设置，独立保存，不影响全局配置。\n打开开关：为全部收藏电台批量设置个性均衡器；关闭：批量取消，恢复全局。\n开关打开期间，调整预设/频段/低音增强会同步到全部收藏电台。\n后操作者优先：批量设置覆盖逐台设置，逐台设置也覆盖批量设置。\n新收藏的电台不自动获得设置，需重新开关一次。\n取消收藏的电台保留已写入的设置，可在其均衡器页单独清除。\n正在播放的电台重新播放后生效。</string>
     <string name="equalizer_preset_voice">人声</string>
     <string name="equalizer_preset_music">音乐</string>
+    <string name="equalizer_preset_clarity">清晰收音</string>
+    <string name="equalizer_preset_night">夜间收听</string>
+    <string name="equalizer_preset_warm">怀旧暖声</string>
     <string name="eq_preset_normal">正常</string>
     <string name="eq_preset_classical">古典</string>
     <string name="eq_preset_dance">舞曲</string>

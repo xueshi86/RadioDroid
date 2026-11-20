@@ -67,13 +67,35 @@ public class EqualizerActivity extends AppCompatActivity {
 
     private static final int PRESET_VOICE = -2;
     private static final int PRESET_MUSIC = -3;
+    private static final int PRESET_CLARITY = -4;
+    private static final int PRESET_NIGHT = -5;
+    private static final int PRESET_WARM = -6;
 
-    private static final short[] VOICE_BAND_LEVELS_MILLIDB = {
-            -600, -200, 500, 700, 200
-    };
+    /** 应用内置预设（ID 为负数，与系统预设 ID ≥ 0 区分）。频段值为标准 5 频段的毫贝（milliBels）增益。 */
+    private static class CustomPreset {
+        final int id;
+        final int nameRes;
+        final short[] bandLevelsMilliDb;
 
-    private static final short[] MUSIC_BAND_LEVELS_MILLIDB = {
-            500, 200, 0, 350, 500
+        CustomPreset(int id, int nameRes, short[] bandLevelsMilliDb) {
+            this.id = id;
+            this.nameRes = nameRes;
+            this.bandLevelsMilliDb = bandLevelsMilliDb;
+        }
+    }
+
+    // 人声 [-5,-2,+4,+6,+2]：砍低频、抬中频与临场感的语音清晰度经典曲线；
+    // 3.6kHz 由 +7 收敛到 +6，避免均衡器无预放大时纯提升挤占动态余量产生削波
+    // 音乐 [+5,+2,0,+3.5,+5]：温和 V 形曲线，中频平直更耐听
+    // 清晰收音 [-3,+1,+2,+2,-2]：针对低码率流（64~128kbps）的低频浑浊与高频嘶声，砍两端、抬语音临场
+    // 夜间收听 [-2,0,+1,0,-2]：深夜曲线，小音量下压两端防轰头刺耳、轻抬中频保清晰
+    // 怀旧暖声 [+3,+3,0,-1,-2]：Loudness 响度曲线变体，中低频暖声、柔化齿音
+    private static final CustomPreset[] CUSTOM_PRESETS = {
+            new CustomPreset(PRESET_VOICE, R.string.equalizer_preset_voice, new short[]{-500, -200, 400, 600, 200}),
+            new CustomPreset(PRESET_MUSIC, R.string.equalizer_preset_music, new short[]{500, 200, 0, 350, 500}),
+            new CustomPreset(PRESET_CLARITY, R.string.equalizer_preset_clarity, new short[]{-300, 100, 200, 200, -200}),
+            new CustomPreset(PRESET_NIGHT, R.string.equalizer_preset_night, new short[]{-200, 0, 100, 0, -200}),
+            new CustomPreset(PRESET_WARM, R.string.equalizer_preset_warm, new short[]{300, 300, 0, -100, -200}),
     };
 
     private static final short DEFAULT_NUM_BANDS = 5;
@@ -573,25 +595,40 @@ public class EqualizerActivity extends AppCompatActivity {
         updateControlsState(wasEnabled);
     }
 
+    private static CustomPreset findCustomPreset(int presetId) {
+        for (CustomPreset preset : CUSTOM_PRESETS) {
+            if (preset.id == presetId) {
+                return preset;
+            }
+        }
+        return null;
+    }
+
+    private boolean isValidPresetId(int presetId) {
+        return (presetId >= 0 && presetId < eqNumSystemPresets) || findCustomPreset(presetId) != null;
+    }
+
     private int presetToPosition(int savedPreset) {
-        if (savedPreset == PRESET_VOICE) {
-            return eqNumSystemPresets + 1;
-        } else if (savedPreset == PRESET_MUSIC) {
-            return eqNumSystemPresets + 2;
-        } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
+        if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
             return savedPreset + 1;
+        }
+        for (int i = 0; i < CUSTOM_PRESETS.length; i++) {
+            if (CUSTOM_PRESETS[i].id == savedPreset) {
+                return eqNumSystemPresets + 1 + i;
+            }
         }
         return 0;
     }
 
     private void setupPresetSpinner() {
-        String[] presetNames = new String[eqNumSystemPresets + 3];
+        String[] presetNames = new String[eqNumSystemPresets + 1 + CUSTOM_PRESETS.length];
         presetNames[0] = getString(R.string.equalizer_custom);
         for (int i = 0; i < eqNumSystemPresets; i++) {
             presetNames[i + 1] = getLocalizedPresetName(eqSystemPresetNames[i], i);
         }
-        presetNames[eqNumSystemPresets + 1] = getString(R.string.equalizer_preset_voice);
-        presetNames[eqNumSystemPresets + 2] = getString(R.string.equalizer_preset_music);
+        for (int i = 0; i < CUSTOM_PRESETS.length; i++) {
+            presetNames[eqNumSystemPresets + 1 + i] = getString(CUSTOM_PRESETS[i].nameRes);
+        }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                 R.layout.spinner_item_eq, presetNames);
@@ -599,12 +636,13 @@ public class EqualizerActivity extends AppCompatActivity {
         spinnerPreset.setAdapter(adapter);
 
         int savedPreset = prefs.getInt(key(PREF_EQ_PRESET), -1);
-        if (savedPreset == PRESET_VOICE) {
-            spinnerPreset.setSelection(eqNumSystemPresets + 1);
-        } else if (savedPreset == PRESET_MUSIC) {
-            spinnerPreset.setSelection(eqNumSystemPresets + 2);
-        } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
-            spinnerPreset.setSelection(savedPreset + 1);
+        if (savedPreset != -1 && !isValidPresetId(savedPreset)) {
+            // 无效的预设 ID（旧版本遗留等）重置为自定义
+            prefs.edit().putInt(key(PREF_EQ_PRESET), -1).apply();
+            savedPreset = -1;
+        }
+        spinnerPreset.setSelection(presetToPosition(savedPreset));
+        if (savedPreset >= 0 && savedPreset < eqNumSystemPresets) {
             if (hasLiveEqualizer && liveAllowed()) {
                 try {
                     equalizer.usePreset((short) savedPreset);
@@ -614,9 +652,6 @@ public class EqualizerActivity extends AppCompatActivity {
                 }
             }
         } else {
-            if (savedPreset >= eqNumSystemPresets && savedPreset != PRESET_VOICE && savedPreset != PRESET_MUSIC) {
-                prefs.edit().putInt(key(PREF_EQ_PRESET), -1).apply();
-            }
             if (hasLiveEqualizer && liveAllowed()) {
                 restoreBandLevels();
             }
@@ -631,17 +666,14 @@ public class EqualizerActivity extends AppCompatActivity {
                     syncFavoritesIfEnabled();
                     return;
                 }
-                if (position == finalNumSystemPresets + 1) {
-                    prefs.edit().putInt(key(PREF_EQ_PRESET), PRESET_VOICE).apply();
-                    applyVoicePreset();
-                    updateBandSliders();
-                    saveBandLevels();
-                    syncFavoritesIfEnabled();
-                    return;
-                }
-                if (position == finalNumSystemPresets + 2) {
-                    prefs.edit().putInt(key(PREF_EQ_PRESET), PRESET_MUSIC).apply();
-                    applyMusicPreset();
+                if (position > finalNumSystemPresets) {
+                    int index = position - finalNumSystemPresets - 1;
+                    if (index < 0 || index >= CUSTOM_PRESETS.length) {
+                        return;
+                    }
+                    CustomPreset preset = CUSTOM_PRESETS[index];
+                    prefs.edit().putInt(key(PREF_EQ_PRESET), preset.id).apply();
+                    applyCustomPreset(preset);
                     updateBandSliders();
                     saveBandLevels();
                     syncFavoritesIfEnabled();
@@ -761,10 +793,9 @@ public class EqualizerActivity extends AppCompatActivity {
     private short[] getInitialBandLevels() {
         int savedPreset = prefs.getInt(key(PREF_EQ_PRESET), -1);
 
-        if (savedPreset == PRESET_VOICE) {
-            return computeVoiceBandLevels();
-        } else if (savedPreset == PRESET_MUSIC) {
-            return computeMusicBandLevels();
+        CustomPreset customPreset = findCustomPreset(savedPreset);
+        if (customPreset != null) {
+            return computeCustomBandLevels(customPreset);
         } else if (savedPreset >= 0 && savedPreset < eqNumSystemPresets
                 && eqSystemPresetBandLevels != null
                 && eqSystemPresetBandLevels[savedPreset] != null) {
@@ -789,18 +820,10 @@ public class EqualizerActivity extends AppCompatActivity {
         }
     }
 
-    private short[] computeVoiceBandLevels() {
+    private short[] computeCustomBandLevels(CustomPreset preset) {
         short[] levels = new short[eqNumBands];
         for (int i = 0; i < eqNumBands; i++) {
-            levels[i] = calculateVoiceBandLevel(eqCenterFreqs[i], i, eqNumBands);
-        }
-        return levels;
-    }
-
-    private short[] computeMusicBandLevels() {
-        short[] levels = new short[eqNumBands];
-        for (int i = 0; i < eqNumBands; i++) {
-            levels[i] = calculateMusicBandLevel(eqCenterFreqs[i], i, eqNumBands);
+            levels[i] = calculateBandLevel(preset, eqCenterFreqs[i], i);
         }
         return levels;
     }
@@ -821,8 +844,8 @@ public class EqualizerActivity extends AppCompatActivity {
         return levels;
     }
 
-    private void applyVoicePreset() {
-        short[] levels = computeVoiceBandLevels();
+    private void applyCustomPreset(CustomPreset preset) {
+        short[] levels = computeCustomBandLevels(preset);
         if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
             for (short i = 0; i < eqNumBands; i++) {
                 try {
@@ -832,6 +855,26 @@ public class EqualizerActivity extends AppCompatActivity {
             }
         }
         applyLevelsToSliders(levels);
+    }
+
+    /** 标准频段（≤5）按索引直接取预设值；>5 频段设备按中心频率回退映射到最近的频段区间。 */
+    private short calculateBandLevel(CustomPreset preset, int centerFreqMilliHz, int bandIndex) {
+        if (bandIndex < preset.bandLevelsMilliDb.length) {
+            return preset.bandLevelsMilliDb[bandIndex];
+        }
+        int idx;
+        if (centerFreqMilliHz < 200000) {
+            idx = 0;
+        } else if (centerFreqMilliHz < 500000) {
+            idx = 1;
+        } else if (centerFreqMilliHz < 2000000) {
+            idx = 2;
+        } else if (centerFreqMilliHz < 5000000) {
+            idx = 3;
+        } else {
+            idx = 4;
+        }
+        return preset.bandLevelsMilliDb[Math.min(idx, preset.bandLevelsMilliDb.length - 1)];
     }
 
     private void applyLevelsToSliders(short[] levels) {
@@ -845,53 +888,6 @@ public class EqualizerActivity extends AppCompatActivity {
                     textLevel.setText(formatLevel(levels[i]));
                 }
             }
-        }
-    }
-
-    private short calculateVoiceBandLevel(int centerFreqMilliHz, int bandIndex, int totalBands) {
-        if (bandIndex < VOICE_BAND_LEVELS_MILLIDB.length) {
-            return VOICE_BAND_LEVELS_MILLIDB[bandIndex];
-        }
-        if (centerFreqMilliHz < 200000) {
-            return -600;
-        } else if (centerFreqMilliHz < 500000) {
-            return -200;
-        } else if (centerFreqMilliHz < 2000000) {
-            return 500;
-        } else if (centerFreqMilliHz < 5000000) {
-            return 700;
-        } else {
-            return 200;
-        }
-    }
-
-    private void applyMusicPreset() {
-        short[] levels = computeMusicBandLevels();
-        if (hasLiveEqualizer && liveAllowed() && equalizer != null) {
-            for (short i = 0; i < eqNumBands; i++) {
-                try {
-                    equalizer.setBandLevel(i, levels[i]);
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        applyLevelsToSliders(levels);
-    }
-
-    private short calculateMusicBandLevel(int centerFreqMilliHz, int bandIndex, int totalBands) {
-        if (bandIndex < MUSIC_BAND_LEVELS_MILLIDB.length) {
-            return MUSIC_BAND_LEVELS_MILLIDB[bandIndex];
-        }
-        if (centerFreqMilliHz < 200000) {
-            return 500;
-        } else if (centerFreqMilliHz < 500000) {
-            return 200;
-        } else if (centerFreqMilliHz < 2000000) {
-            return 0;
-        } else if (centerFreqMilliHz < 5000000) {
-            return 350;
-        } else {
-            return 500;
         }
     }
 

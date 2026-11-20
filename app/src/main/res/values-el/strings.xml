@@ -457,6 +457,14 @@
     <string name="station_switch_show_all">Εμφάνιση όλων</string>
     <string name="station_switch_empty">Δεν υπάρχουν σταθμοί</string>
 
+    <!-- 均衡器应用内置预设名称 -->
+    <string name="equalizer_custom">Προσαρμοσμένο</string>
+    <string name="equalizer_preset_voice">Φωνή</string>
+    <string name="equalizer_preset_music">Μουσική</string>
+    <string name="equalizer_preset_clarity">Καθαρότητα</string>
+    <string name="equalizer_preset_night">Νύχτα</string>
+    <string name="equalizer_preset_warm">Ζεστό</string>
+
     <!-- 均衡器生效范围与收藏模式批量应用（Issue #58 用户澄清后的需求） -->
     <string name="eq_target_label">Πεδίο εφαρμογής</string>
     <string name="eq_target_global">Όλοι οι σταθμοί (γενικά)</string>
