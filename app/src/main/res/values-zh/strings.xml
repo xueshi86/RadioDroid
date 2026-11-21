@@ -857,7 +857,7 @@
     <string name="note_export_failed">导出失败：%1$s</string>
     <string name="note_import_title">导入电台备注</string>
     <string name="note_import_summary">从 JSON 文件导入电台备注（与现有备注合并）</string>
-    <string name="note_import_success">已导入 %1$d 条备注</string>
+    <string name="note_import_success">已导入 %1$d 条备注，跳过 %2$d 条</string>
     <string name="note_import_empty">文件中没有任何备注</string>
     <string name="note_import_invalid">电台备注文件格式无效</string>
     <string name="note_import_failed">导入失败：%1$s</string>
@@ -866,19 +866,21 @@
 
     <string name="settings_backup_group_title">应用设置备份</string>
     <string name="settings_notes_backup_group_title">电台备注备份</string>
+    <string name="settings_favourites_backup_group_title">收藏电台备份</string>
+    <string name="favourites_export_summary">将全部收藏电台导出为 M3U 播放列表文件</string>
+    <string name="favourites_import_summary">从 M3U 播放列表文件导入收藏电台（可选择合并或覆盖）</string>
+    <string name="favourites_import_confirm">导入收藏时将按所选方式处理：\n\n• 覆盖：本机收藏将与文件完全一致，仅在本地存在的收藏会被移除。\n• 合并：保留本机全部收藏，并追加文件中本地没有的电台。</string>
+    <string name="favourites_export_success">已导出 %2$d 个收藏电台到 %1$s</string>
+    <string name="favourites_import_success">已导入 %1$d 个收藏电台</string>
     <string name="export_settings_title">导出设置</string>
     <string name="export_settings_summary">将应用的全部设置导出为备份文件</string>
-    <string name="settings_backup_scope_note">应用设置备份包含：全部应用设置、我的收藏、我的历史、电台收听统计。电台数据库与电台备注为独立文件，需分别导出。恢复设置会整体替换本机收藏与历史（不合并），之后请重启应用使全部设置生效。</string>
-    <string name="full_backup_title">一键完整备份</string>
-    <string name="full_backup_summary">查看完整备份所需内容，并从这里逐项导出</string>
-    <string name="full_backup_guide_note">完整备份需要两个文件：电台数据库与应用设置。应用设置已包含全部设置、我的收藏、我的历史、电台收听统计。电台备注为独立文件，需要时再单独导出；我的收藏与我的历史也可在各自页面单独导出。若已配置 WebDAV，备份时选择「全部」可一次把所有项目保存到云端。恢复应用设置会整体替换本机收藏与历史（不合并），之后请重启应用使全部设置生效。本页仅集中已有的导出入口，不会生成新的备份文件。</string>
-    <string name="full_backup_items_title">逐项导出</string>
+    <string name="settings_backup_scope_note">应用设置备份包含：全部应用设置（含闹钟设置）、我的电台播放历史、电台收听统计；不包含我的收藏电台，收藏请在「收藏电台备份」中单独导入导出。电台数据库与电台备注为独立文件，需分别导出。导入设置时，播放历史会与本机历史合并而不是替换，其余设置整体替换；导入完成后应用会自动重启。</string>
     <string name="import_settings_title">导入设置</string>
     <string name="import_settings_summary">从备份文件导入应用的全部设置</string>
     <string name="settings_export_in_progress">正在导出设置…</string>
     <string name="settings_export_success">已将 %2$d 项设置导出到 %1$s</string>
     <string name="settings_export_failed">导出设置失败：%1$s</string>
-    <string name="settings_import_message">是否从备份文件导入应用的全部设置？\n\n当前设置将被覆盖，导入后需重启应用才能生效。</string>
+    <string name="settings_import_message">是否从备份文件导入应用的全部设置？\n\n当前设置将被覆盖，播放历史会与本机历史合并。导入完成后应用将自动重启。</string>
     <string name="settings_import_in_progress">正在导入设置…</string>
     <string name="settings_import_success">已导入 %1$d 项设置</string>
     <string name="settings_import_failed">导入设置失败：%1$s</string>

@@ -118,6 +118,40 @@ public class ListenStatsManager {
         return entry == null ? 0 : entry.seconds;
     }
 
+    /**
+     * 电台 UUID 变化（数据库重建）时把累计时长迁移到新 UUID：
+     * 两边都有记录时时长累加，名称/图标保留较新的有效值。
+     */
+    public void migrateUuid(String oldUuid, String newUuid) {
+        if (oldUuid == null || newUuid == null || oldUuid.equals(newUuid)) {
+            return;
+        }
+        Entry oldEntry = entries.get(oldUuid);
+        if (oldEntry == null) {
+            return;
+        }
+        Entry newEntry = entries.get(newUuid);
+        if (newEntry == null) {
+            entries.put(newUuid, new Entry(newUuid, oldEntry.stationName, oldEntry.stationIconUrl, oldEntry.seconds));
+        } else {
+            newEntry.seconds += oldEntry.seconds;
+            if (newEntry.stationName == null || newEntry.stationName.isEmpty()) {
+                newEntry.stationName = oldEntry.stationName;
+            }
+            if (newEntry.stationIconUrl == null || newEntry.stationIconUrl.isEmpty()) {
+                newEntry.stationIconUrl = oldEntry.stationIconUrl;
+            }
+        }
+        entries.remove(oldUuid);
+
+        Long pending = pendingMillis.remove(oldUuid);
+        if (pending != null) {
+            Long newPending = pendingMillis.get(newUuid);
+            pendingMillis.put(newUuid, (newPending != null ? newPending : 0L) + pending);
+        }
+        persist();
+    }
+
     /** 听过的电台列表（未听过的电台不列入），按累计时长从多到少排序。 */
     public List<Entry> getEntriesSortedByTime() {
         List<Entry> list = new ArrayList<>();

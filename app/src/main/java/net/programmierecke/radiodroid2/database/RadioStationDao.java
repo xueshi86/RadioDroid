@@ -264,6 +264,21 @@ public interface RadioStationDao {
     DataRadioStation getStationById(String stationId);
 
     /**
+     * 收藏/历史条目兜底：按电台名精确匹配（忽略 ASCII 大小写）。
+     * 电台重建后 UUID 会变化，旧条目按 UUID 已查不到，需要按名称回查本地数据库。
+     */
+    @Query("SELECT * FROM radio_stations WHERE name = :name COLLATE NOCASE ORDER BY clickcount DESC LIMIT 1")
+    DataRadioStation getStationByName(String name);
+
+    /**
+     * 收藏/历史条目兜底：按流地址查找候选电台。
+     * 同一路流在数据库里可能同时存在 http/https 多行（也可能是不同电台复用同一地址），
+     * 由调用方再按名称筛选，避免张冠李戴。
+     */
+    @Query("SELECT * FROM radio_stations WHERE REPLACE(url, 'https://', 'http://') = REPLACE(:url, 'https://', 'http://') LIMIT 50")
+    List<DataRadioStation> getStationsByUrl(String url);
+
+    /**
      * 按名称前缀查找电台（用于旧录音按文件名中的电台名反查所属电台）。
      */
     @Query("SELECT * FROM radio_stations WHERE name LIKE :namePrefix || '%' LIMIT 100")

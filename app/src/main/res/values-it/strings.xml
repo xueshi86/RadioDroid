@@ -525,7 +525,7 @@
     <string name="note_export_failed">Esportazione non riuscita: %1$s</string>
     <string name="note_import_title">Importa note delle stazioni</string>
     <string name="note_import_summary">Importa le note delle stazioni da un file JSON (combinazione con le note esistenti)</string>
-    <string name="note_import_success">Importate %1$d note</string>
+    <string name="note_import_success">Importate %1$d note, %2$d saltate</string>
     <string name="note_import_empty">Il file non contiene note</string>
     <string name="note_import_invalid">File delle note delle stazioni non valido</string>
     <string name="note_import_failed">Importazione non riuscita: %1$s</string>
@@ -534,19 +534,21 @@
 
     <string name="settings_backup_group_title">Backup delle impostazioni</string>
     <string name="settings_notes_backup_group_title">Backup delle note delle stazioni</string>
+    <string name="settings_favourites_backup_group_title">Backup dei preferiti</string>
+    <string name="favourites_export_summary">Esporta tutti i preferiti in un file playlist M3U</string>
+    <string name="favourites_import_summary">Importa i preferiti da un file M3U (scegli unione o sostituzione)</string>
+    <string name="favourites_import_confirm">All\'importazione dei preferiti:\n\n• Sostituisci: la lista locale sarà identica al file; le stazioni presenti solo in locale verranno rimosse.\n• Unisci: mantieni tutte le stazioni locali e aggiungi quelle assenti dalla lista.</string>
+    <string name="favourites_export_success">Esportate %2$d stazioni preferite in %1$s</string>
+    <string name="favourites_import_success">Importate %1$d stazioni preferite</string>
     <string name="export_settings_title">Esporta impostazioni</string>
     <string name="export_settings_summary">Esporta tutte le impostazioni dell\'app in un file di backup</string>
-    <string name="settings_backup_scope_note">Il backup delle impostazioni include: tutte le impostazioni dell\'app, i miei preferiti, la mia cronologia e le statistiche di ascolto per stazione. Il database delle stazioni e le note sono file separati da esportare singolarmente. Il ripristino sostituisce completamente preferiti e cronologia locali (senza unione); riavvia l\'app per applicare tutte le modifiche.</string>
-    <string name="full_backup_title">Backup completo in un passo</string>
-    <string name="full_backup_summary">Vedi cosa serve per un backup completo ed esporta ogni file da qui</string>
-    <string name="full_backup_guide_note">Un backup completo richiede due file: il database delle stazioni e le impostazioni dell\'app. Le impostazioni includono già tutte le impostazioni, i miei preferiti, la mia cronologia e le statistiche di ascolto per stazione. Le note sono un file separato, da esportare solo quando serve. I miei preferiti e la mia cronologia possono essere esportati singolarmente anche dalle rispettive pagine. Se WebDAV è configurato, scegliendo «Tutto» tutti gli elementi vengono salvati nel cloud in una volta. Il ripristino sostituisce completamente preferiti e cronologia locali (senza unione); riavvia l\'app per applicare tutte le modifiche. Questa pagina raccoglie solo le opzioni di esportazione già esistenti e non crea alcun nuovo file di backup.</string>
-    <string name="full_backup_items_title">Esporta uno alla volta</string>
+    <string name="settings_backup_scope_note">Il backup delle impostazioni include: tutte le impostazioni (comprese le sveglie), la mia cronologia di riproduzione e le statistiche di ascolto. NON include i preferiti; esportali/importali separatamente in «Backup dei preferiti». Database e note sono file separati. All\'importazione la cronologia viene unita a quella esistente (non sostituita); le altre impostazioni vengono sostituite. L\'app si riavvia automaticamente al termine.</string>
     <string name="import_settings_title">Importa impostazioni</string>
     <string name="import_settings_summary">Importa tutte le impostazioni dell\'app da un file di backup</string>
     <string name="settings_export_in_progress">Esportazione delle impostazioni…</string>
     <string name="settings_export_success">%2$d impostazioni esportate in %1$s</string>
     <string name="settings_export_failed">Impossibile esportare le impostazioni: %1$s</string>
-    <string name="settings_import_message">Importare tutte le impostazioni dell\'app dal file di backup?\n\nLe impostazioni attuali verranno sovrascritte. Riavvia l\'app dopo per applicarle.</string>
+    <string name="settings_import_message">Importare tutte le impostazioni dell\'app dal file di backup?\n\nLe impostazioni attuali verranno sovrascritte e la cronologia sarà unita a quella esistente. L\'app si riavvierà automaticamente al termine.</string>
     <string name="settings_import_in_progress">Importazione delle impostazioni…</string>
     <string name="settings_import_success">%1$d impostazioni importate</string>
     <string name="settings_import_failed">Impossibile importare le impostazioni: %1$s</string>

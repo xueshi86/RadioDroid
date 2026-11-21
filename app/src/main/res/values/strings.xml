@@ -233,7 +233,7 @@
     <string name="note_export_failed">Export failed: %1$s</string>
     <string name="note_import_title">Import station notes</string>
     <string name="note_import_summary">Import station notes from a JSON file (merged with existing notes)</string>
-    <string name="note_import_success">Imported %1$d note(s)</string>
+    <string name="note_import_success">Imported %1$d note(s), skipped %2$d</string>
     <string name="note_import_empty">The file contains no notes</string>
     <string name="note_import_invalid">Invalid station notes file</string>
     <string name="note_import_failed">Import failed: %1$s</string>
@@ -242,19 +242,21 @@
 
     <string name="settings_backup_group_title">App Settings Backup</string>
     <string name="settings_notes_backup_group_title">Station Notes Backup</string>
+    <string name="settings_favourites_backup_group_title">Favorites Backup</string>
+    <string name="favourites_export_summary">Export all favorite stations to an M3U playlist file</string>
+    <string name="favourites_import_summary">Import favorite stations from an M3U file (choose merge or overwrite)</string>
+    <string name="favourites_import_confirm">Importing favorites will be handled as follows:\n\n• Overwrite: your local list will match the file exactly; favorites that only exist locally will be removed.\n• Merge: keep all local favorites and add stations that are not already in your list.</string>
+    <string name="favourites_export_success">Exported %2$d favorite station(s) to %1$s</string>
+    <string name="favourites_import_success">Imported %1$d favorite station(s)</string>
     <string name="export_settings_title">Export Settings</string>
     <string name="export_settings_summary">Export all app settings to a backup file</string>
-    <string name="settings_backup_scope_note">App settings backup includes: all app settings, My favorites, My history and station listen stats. The station database and station notes are separate files and must be exported individually. Restoring settings replaces your local favorites and history entirely (no merge); restart the app afterwards to apply all changes.</string>
-    <string name="full_backup_title">One-tap Full Backup</string>
-    <string name="full_backup_summary">See what a full backup needs and export each item from here</string>
-    <string name="full_backup_guide_note">A full backup needs two files: the station database and app settings. App settings already include all settings, My favorites, My history and station listen stats. Station notes are a separate file, export it only when needed. My favorites and My history can also be exported individually from their own pages. If WebDAV is configured, choosing «All» backs up every item to the cloud at once. Restoring app settings replaces your local favorites and history entirely (no merge); restart the app afterwards to apply all changes. This page only gathers the existing export options and creates no new backup file.</string>
-    <string name="full_backup_items_title">Export items one by one</string>
+    <string name="settings_backup_scope_note">App settings backup includes: all app settings (including alarms), My station play history and station listen stats. It does NOT include My favorites; export/import favorites separately under «Favorites Backup». The station database and station notes are separate files and must be exported individually. When importing, play history is merged with the existing history instead of being replaced; all other settings are replaced. The app restarts automatically after the import.</string>
     <string name="import_settings_title">Import Settings</string>
     <string name="import_settings_summary">Import all app settings from a backup file</string>
     <string name="settings_export_in_progress">Exporting settings…</string>
     <string name="settings_export_success">Exported %2$d settings to %1$s</string>
     <string name="settings_export_failed">Failed to export settings: %1$s</string>
-    <string name="settings_import_message">Import all app settings from the backup file?\n\nCurrent settings will be overwritten. Restart the app afterwards to apply them.</string>
+    <string name="settings_import_message">Import all app settings from the backup file?\n\nCurrent settings will be overwritten and play history will be merged with your existing history. The app will restart automatically after the import.</string>
     <string name="settings_import_in_progress">Importing settings…</string>
     <string name="settings_import_success">Imported %1$d settings</string>
     <string name="settings_import_failed">Failed to import settings: %1$s</string>

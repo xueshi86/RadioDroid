@@ -194,34 +194,6 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         return true;
     }
 
-    /**
-     * 一键完整备份引导页：只集中已有的导出入口并附说明，不新增任何备份动作或文件格式。
-     * 数据库、应用设置、电台备注三项各自复用原有导出方法（含各自的 SAF 选择器）。
-     */
-    private void setupFullBackupGuide() {
-        Preference databasePref = findPreference("full_backup_export_database");
-        if (databasePref != null) {
-            databasePref.setOnPreferenceClickListener(preference -> {
-                exportDatabase();
-                return true;
-            });
-        }
-        Preference settingsPref = findPreference("full_backup_export_settings");
-        if (settingsPref != null) {
-            settingsPref.setOnPreferenceClickListener(preference -> {
-                startSettingsExport();
-                return true;
-            });
-        }
-        Preference notesPref = findPreference("full_backup_export_notes");
-        if (notesPref != null) {
-            notesPref.setOnPreferenceClickListener(preference -> {
-                startNotesExport();
-                return true;
-            });
-        }
-    }
-
     private void setupLyricsSourceMode() {
         Preference sourceModePref = findPreference("lyrics_source_mode");
         final Preference lrclibPref = findPreference("lyrics_lrclib_base_url");
@@ -372,6 +344,29 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             }
         );
 
+        // 收藏电台导出选择器：独立 M3U 文件，与收藏页导出共用同一格式
+        exportFavouritesLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == android.app.Activity.RESULT_OK && result.getData() != null) {
+                    Uri uri = result.getData().getData();
+                    if (uri != null) {
+                        exportFavouritesToUri(uri);
+                    }
+                }
+            }
+        );
+
+        // 收藏电台导入选择器：不做 MIME 过滤，由解析阶段校验文件
+        importFavouritesLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            uri -> {
+                if (uri != null) {
+                    prepareFavouritesImportFromUri(uri);
+                }
+            }
+        );
+
         bluetoothPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 granted -> {
@@ -497,8 +492,6 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             }
         } else if (s.equals("pref_category_webdav_backup_restore")) {
             setupWebDavPreferences();
-        } else if (s.equals("pref_full_backup_guide")) {
-            setupFullBackupGuide();
         } else if (s.equals("pref_category_mpd")) {
             findPreference("mpd_servers_viewer").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
                 @Override

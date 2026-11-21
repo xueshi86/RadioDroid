@@ -54,6 +54,7 @@ import net.programmierecke.radiodroid2.service.ConnectivityChecker;
 import net.programmierecke.radiodroid2.service.MediaSessionCallback;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.StationUuidAliases;
 
 import net.programmierecke.radiodroid2.proxy.ProxySettings;
 import net.programmierecke.radiodroid2.utils.CompositeX509TrustManager;
@@ -277,6 +278,8 @@ public class Utils {
     public static volatile boolean lastResolveUsedClickEndpoint = false;
 
     public static String getRealStationLink(OkHttpClient httpClient, Context ctx, String stationId) {
+        // 快捷方式、闹钟等入口可能仍带旧 UUID，按别名表解析成当前 UUID 再向服务端取流地址
+        stationId = StationUuidAliases.resolve(ctx, stationId);
         Log.i("UTIL", "StationUUID:" + stationId);
         String result = Utils.downloadFeedRelative(httpClient, ctx, "json/url/" + stationId, true, null);
         if (result != null) {
@@ -315,6 +318,8 @@ public class Utils {
     }
 
     public static DataRadioStation getStationByUuid(OkHttpClient httpClient, Context ctx, String stationUuid) {
+        // UUID 可能因电台重建而变化，按别名表解析成当前 UUID 再查询
+        stationUuid = StationUuidAliases.resolve(ctx, stationUuid);
         Log.w("UTIL", "Search by uuid:" + stationUuid);
         String result = Utils.downloadFeedRelative(httpClient, ctx, "json/stations/byuuid/" + stationUuid, true, null);
         if (result != null) {
@@ -840,18 +845,14 @@ public class Utils {
     }
 
     /**
-     * 生成统一的导出文件默认名：RDroid_&lt;类型&gt;_&lt;数量&gt;_&lt;yyyy-MM-dd_HHmm&gt;.&lt;扩展名&gt;。
-     * 数量一律为该文件承载的主数据条数（收藏/历史电台数、备注条数等）；
-     * count &lt; 0 表示该文件无条数语义（如应用设置），省略数量段。
+     * 生成统一的导出文件默认名：RadioDroid_&lt;类型&gt;_&lt;数量&gt;_&lt;yyyyMMdd_HHmmss&gt;.&lt;扩展名&gt;。
+     * 数量一律为该文件承载的主数据条数（收藏电台数、备注条数、设置项数等）。
+     * 日期与时间分段，时间精确到秒，避免同一分钟内多次导出得到同名文件。
      * 电台数据库文件名因导入端依赖其原有时间戳格式，仍使用自己的模板。
      */
     public static String buildExportFileName(String type, int count, String extension) {
-        String timestamp = new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.getDefault()).format(new Date());
-        StringBuilder name = new StringBuilder("RDroid_").append(type);
-        if (count >= 0) {
-            name.append('_').append(count);
-        }
-        return name.append('_').append(timestamp).append('.').append(extension).toString();
+        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+        return "RadioDroid_" + type + "_" + count + "_" + timestamp + "." + extension;
     }
 
     public static String getReadableBytes(double bytes) {

@@ -52,6 +52,13 @@ public interface TrackHistoryDao {
     @Query("DELETE FROM track_history WHERE uid < (SELECT MIN(uid) FROM (SELECT uid FROM track_history ORDER BY uid DESC LIMIT :limit))")
     void truncateHistory(int limit);
 
+    /**
+     * 电台 UUID 变化（数据库重建）时，把旧 UUID 下的曲目历史迁移到新 UUID，
+     * 否则「本台历史」与录音归属反查会丢失这些记录。
+     */
+    @Query("UPDATE track_history SET station_uuid = :newUuid WHERE station_uuid = :oldUuid")
+    void migrateStationUuid(String oldUuid, String newUuid);
+
     @Query("DELETE FROM track_history")
     void deleteHistory();
 }

@@ -117,6 +117,10 @@ public class RadioDroidApp extends MultiDexApplication {
         listenStatsManager = new ListenStatsManager(
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
 
+        // 启动自愈：收藏/历史之外，备注、收听统计、闹钟里也可能残留旧 UUID。
+        // 后台执行，数据库尚未同步时自动跳过（与收藏/历史的补全逻辑互补）
+        net.programmierecke.radiodroid2.station.StationSelfHealer.healAsync(this);
+
         UiModeManager uiModeManager = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         if (uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
             tvChannelManager = new TvChannelManager(this);

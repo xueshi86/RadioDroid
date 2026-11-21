@@ -513,6 +513,17 @@ public class ItemAdapterStation
         holder.textViewShortDescription.setText(station.getShortDetails(getContext()));
         holder.textViewTags.setText(station.TagsAll != null ? station.TagsAll.replace(",", ", ") : "");
 
+        // 详情/标签为空时收起空行（收藏、历史中可能存在缺少码率、语言或标签的条目，
+        // 例如旧版 M3U 导入的电台）：空 TextView 仍会占满一整行，
+        // 会让电台名下方空出一片、卡片重心偏移。收起后标题在行内居中。
+        boolean compactStyle = prefs.getBoolean("compact_style", false);
+        holder.textViewShortDescription.setVisibility(
+                !compactStyle && !TextUtils.isEmpty(holder.textViewShortDescription.getText())
+                        ? View.VISIBLE : View.GONE);
+        holder.textViewTags.setVisibility(
+                !isExpanded && !TextUtils.isEmpty(holder.textViewTags.getText())
+                        ? View.VISIBLE : View.GONE);
+
         // 备注行内容：可见性由 setupStandard/CompactStyle 决定；
         // 显示开关打开时无备注也保留占位（空文本），保证所有卡片高度一致
         holder.textViewNote.setText(customNote != null ? customNote : "");

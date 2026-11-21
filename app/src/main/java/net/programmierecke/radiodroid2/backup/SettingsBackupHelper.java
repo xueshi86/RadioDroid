@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
 
+import net.programmierecke.radiodroid2.RadioDroidApp;
+import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.webdav.WebDavSettingsStore;
 
 import org.json.JSONArray;
@@ -21,6 +23,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -67,7 +70,9 @@ public final class SettingsBackupHelper {
             "last_played_queue_source",
             // 电台自定义备注（Issue #54）：独立于设置的单独数据，走 station_notes.json 专属导入导出，
             // 不允许混入设置备份文件
-            "station_notes"
+            "station_notes",
+            // 收藏电台：走独立的收藏备份文件（M3U）导入导出，不再混入设置备份文件
+            "favourites"
     ));
 
     private SettingsBackupHelper() {
@@ -185,12 +190,20 @@ public final class SettingsBackupHelper {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         SharedPreferences.Editor editor = preferences.edit();
         int count = 0;
+        String historyJson = null;
         Iterator<String> keys = settings.keys();
         while (keys.hasNext()) {
             String key = keys.next();
             if (EXCLUDED_KEYS.contains(key)) continue;
             JSONObject item = settings.optJSONObject(key);
             if (item == null) continue;
+            // 播放历史不是普通设置项：导入时与本机历史合并，而不是整体替换
+            if ("history".equals(key)) {
+                if ("string".equals(item.optString("type", ""))) {
+                    historyJson = item.optString("value", null);
+                }
+                continue;
+            }
             String type = item.optString("type", "");
             try {
                 switch (type) {
@@ -229,6 +242,18 @@ public final class SettingsBackupHelper {
             }
         }
         editor.commit();
+
+        // 合并播放历史：本地记录优先保留，仅追加备份文件中本地没有的电台
+        if (historyJson != null && !historyJson.trim().isEmpty()) {
+            List<DataRadioStation> historyStations = DataRadioStation.DecodeJson(historyJson);
+            if (historyStations != null && !historyStations.isEmpty()) {
+                Context appContext = context.getApplicationContext();
+                if (appContext instanceof RadioDroidApp
+                        && ((RadioDroidApp) appContext).getHistoryManager().mergeMultiple(historyStations)) {
+                    count++;
+                }
+            }
+        }
 
         // 恢复 WebDAV 服务器地址、目录与账号；本机已有密码时保持不变，没有密码则需用户补填
         JSONObject webDav = root.optJSONObject("webdav");

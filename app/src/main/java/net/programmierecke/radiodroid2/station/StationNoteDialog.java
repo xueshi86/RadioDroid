@@ -36,6 +36,8 @@ public class StationNoteDialog {
                             @Nullable OnNoteChangedListener listener) {
         StationNoteManager noteManager = ((RadioDroidApp) context.getApplicationContext()).getStationNoteManager();
         String existing = noteManager.getNote(station.StationUuid);
+        // 顺带记录该备注所属电台的名称/流地址，UUID 变化后自愈可凭此找回
+        noteManager.rememberStation(station);
 
         final EditText editText = new EditText(context);
         editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -58,7 +60,7 @@ public class StationNoteDialog {
                 .setPositiveButton(R.string.note_action_save, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.note_action_clear, (d, which) -> {
-                    noteManager.setNote(station.StationUuid, null);
+                    noteManager.setNote(station, null);
                     notifyLists(context, station);
                     if (listener != null) listener.onNoteChanged(null);
                 })
@@ -83,7 +85,7 @@ public class StationNoteDialog {
         dialog.show();
         // 覆盖保存按钮：点击时不自动关闭，先校验（保留行为简单：空文本=清除备注）
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            noteManager.setNote(station.StationUuid, editText.getText().toString());
+            noteManager.setNote(station, editText.getText().toString());
             String saved = noteManager.getNote(station.StationUuid);
             Toast.makeText(context.getApplicationContext(),
                     TextUtils.isEmpty(saved) ? R.string.note_cleared_toast : R.string.note_saved_toast,

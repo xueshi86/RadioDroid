@@ -1506,6 +1506,16 @@ public class RadioStationRepository {
     public DataRadioStation getStationByUuid(String uuid) {
         return radioStationDao.getStationById(uuid);
     }
+
+    // 根据电台名获取电台（UUID 失效时兜底）
+    public DataRadioStation getStationByName(String name) {
+        return radioStationDao.getStationByName(name);
+    }
+
+    // 根据流地址获取候选电台（UUID、名称都匹配不上时兜底，调用方需再按名称筛选）
+    public List<DataRadioStation> getStationsByUrl(String url) {
+        return radioStationDao.getStationsByUrl(url);
+    }
     
     /**
      * 多条件搜索电台

@@ -155,7 +155,9 @@ public final class WebDavBackupManager {
             // 服务器上的备注文件为空（如上次备份时无任何备注）：视为空集成功，不动本地数据
             if (content.isEmpty()) return;
             try {
-                ((RadioDroidApp) context).getStationNoteManager().importFromJson(content);
+                net.programmierecke.radiodroid2.station.StationNoteManager.ImportResult result =
+                        ((RadioDroidApp) context).getStationNoteManager().importFromJson(content);
+                Log.i(TAG, "Notes restored: imported=" + result.imported + ", skipped=" + result.skipped);
             } catch (org.json.JSONException e) {
                 throw new WebDavException(WebDavException.Kind.INVALID_DATA, "Notes file is invalid", e);
             }

@@ -114,6 +114,10 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected static final String TAG_NOTES_IMPORT_DIALOG = "notes_import";
     protected static final int PERM_REQ_STORAGE_NOTES_IMPORT = 7;
     protected static final int PERM_REQ_STORAGE_NOTES_EXPORT = 8;
+    protected static final String TAG_FAVOURITES_EXPORT_DIALOG = "favourites_export";
+    protected static final String TAG_FAVOURITES_IMPORT_DIALOG = "favourites_import";
+    protected static final int PERM_REQ_STORAGE_FAVOURITES_IMPORT = 9;
+    protected static final int PERM_REQ_STORAGE_FAVOURITES_EXPORT = 10;
 
     protected DatabaseUpdateProgressDialog updateDialog;
     protected ActivityResultLauncher<String[]> filePickerLauncher;
@@ -122,6 +126,8 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected ActivityResultLauncher<String[]> importSettingsLauncher;
     protected ActivityResultLauncher<Intent> exportNotesLauncher;
     protected ActivityResultLauncher<String[]> importNotesLauncher;
+    protected ActivityResultLauncher<Intent> exportFavouritesLauncher;
+    protected ActivityResultLauncher<String[]> importFavouritesLauncher;
     protected BroadcastReceiver timerFinishedReceiver;
     protected BroadcastReceiver databaseUpdatedReceiver;
     protected ActivityResultLauncher<String> bluetoothPermissionLauncher;

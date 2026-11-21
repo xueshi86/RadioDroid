@@ -20,6 +20,9 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.StationDataMigrator;
+import net.programmierecke.radiodroid2.station.StationIdentityResolver;
+import net.programmierecke.radiodroid2.station.StationUuidAliases;
 
 import org.json.JSONArray;
 
@@ -40,9 +43,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Observable;
+import java.util.Set;
 import java.util.Vector;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -188,8 +193,9 @@ public class StationSaveManager extends Observable {
     }
 
     private boolean containsStationWithUuid(List<DataRadioStation> stations, String stationUuid) {
+        String resolvedUuid = StationUuidAliases.resolve(context, stationUuid);
         for (DataRadioStation station : stations) {
-            if (stationUuid.equals(station.StationUuid)) {
+            if (resolvedUuid.equals(StationUuidAliases.resolve(context, station.StationUuid))) {
                 return true;
             }
         }
@@ -253,8 +259,10 @@ public class StationSaveManager extends Observable {
     }
 
     public DataRadioStation getById(String id) {
+        // UUID 可能因数据库重建而变化，按别名表解析后再比较，避免同一电台重复入列
+        String resolvedId = StationUuidAliases.resolve(context, id);
         for (DataRadioStation station : listStations) {
-            if (id.equals(station.StationUuid)) {
+            if (resolvedId.equals(StationUuidAliases.resolve(context, station.StationUuid))) {
                 return station;
             }
         }
@@ -448,9 +456,10 @@ public class StationSaveManager extends Observable {
     }
 
     /**
-     * 收藏/历史电台缺少图标地址时，按 UUID 从本地数据库补全图标与主页地址。
-     * 用于导入旧版 M3U（无图标扩展行）、而本地数据库稍后才同步完成的场景：
-     * 下次启动加载列表时自动补齐并持久化，无需重新导入文件。
+     * 收藏/历史电台缺少图标、主页或电台元信息（标签、语言、地区、编码、码率）时，
+     * 按 UUID 从本地数据库补全。用于导入旧版 M3U（无图标扩展行、只含名称与地址）、
+     * 或旧版本保存的条目不完整等场景：下次启动加载列表时自动补齐并持久化，
+     * 无需重新导入文件。
      */
     private void fillMissingStationInfoAsync() {
         new AsyncTask<Void, Void, Boolean>() {
@@ -474,25 +483,59 @@ public class StationSaveManager extends Observable {
                     if (!station.hasValidUuid()) {
                         continue;
                     }
-                    boolean missingIcon = !station.hasIcon();
-                    boolean missingHomePage = station.HomePageUrl == null || station.HomePageUrl.isEmpty();
-                    if (!missingIcon && !missingHomePage) {
+                    DataRadioStation details = StationIdentityResolver.resolve(context, repository, station);
+                    if (details == null) {
                         continue;
                     }
-
-                    DataRadioStation localStation = repository.getStationByUuid(station.StationUuid);
-                    if (localStation == null) {
-                        continue;
+                    if (hasText(details.StationUuid) && !details.StationUuid.equals(station.StationUuid)) {
+                        // 电台在数据库中被重建后 UUID 已变化：把旧 UUID 下的本地数据（备注、收听统计、
+                        // 曲目历史、逐台音效、闹钟）迁移到当前 UUID，并把条目改用当前 UUID，
+                        // 否则快捷方式、统计、备注等按 UUID 查找的功能会继续失效
+                        StationDataMigrator.migrateUuid(context, station.StationUuid, details.StationUuid);
+                        station.StationUuid = details.StationUuid;
+                        changed = true;
                     }
-                    DataRadioStation details = localStation;
-                    if (missingIcon && details.hasIcon()) {
+                    if (!station.hasIcon() && details.hasIcon()) {
                         station.IconUrl = details.IconUrl;
                         changed = true;
                     }
-                    if (missingHomePage && details.HomePageUrl != null && !details.HomePageUrl.isEmpty()) {
+                    if (!hasText(station.HomePageUrl) && hasText(details.HomePageUrl)) {
                         station.HomePageUrl = details.HomePageUrl;
                         changed = true;
                     }
+                    // 国家/国家代码影响列表卡片详情行前的国旗图标，与本地电台等列表保持一致
+                    if (!hasText(station.Country) && hasText(details.Country)) {
+                        station.Country = details.Country;
+                        changed = true;
+                    }
+                    if (!hasText(station.CountryCode) && hasText(details.CountryCode)) {
+                        station.CountryCode = details.CountryCode;
+                        changed = true;
+                    }
+                    if (!hasText(station.TagsAll) && hasText(details.TagsAll)) {
+                        station.TagsAll = details.TagsAll;
+                        changed = true;
+                    }
+                    if (!hasText(station.Language) && hasText(details.Language)) {
+                        station.Language = details.Language;
+                        changed = true;
+                    }
+                    if (!hasText(station.State) && hasText(details.State)) {
+                        station.State = details.State;
+                        changed = true;
+                    }
+                    if (!hasText(station.Codec) && hasText(details.Codec)) {
+                        station.Codec = details.Codec;
+                        changed = true;
+                    }
+                    if (station.Bitrate <= 0 && details.Bitrate > 0) {
+                        station.Bitrate = details.Bitrate;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    // UUID 迁移后可能与已有的同类目重合，去重后只保留靠前的一条
+                    dedupeStationsByUuid();
                 }
                 return changed;
             }
@@ -506,6 +549,26 @@ public class StationSaveManager extends Observable {
                 super.onPostExecute(changed);
             }
         }.execute();
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    /** 按 UUID 去重收藏/历史列表，保留靠前（较新）的一条。 */
+    private void dedupeStationsByUuid() {
+        Set<String> seen = new HashSet<>();
+        List<DataRadioStation> deduped = new ArrayList<>(listStations.size());
+        for (DataRadioStation station : listStations) {
+            String uuid = station.StationUuid != null ? station.StationUuid : "";
+            if (!uuid.isEmpty() && !seen.add(uuid)) {
+                continue;
+            }
+            deduped.add(station);
+        }
+        if (deduped.size() != listStations.size()) {
+            listStations = new CopyOnWriteArrayList<>(deduped);
+        }
     }
 
     public List<DataRadioStation> getList() {

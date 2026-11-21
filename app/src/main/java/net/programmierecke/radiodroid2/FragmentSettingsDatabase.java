@@ -499,6 +499,10 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
             exportNotesToUri(Uri.fromFile(file));
         } else if (TAG_NOTES_IMPORT_DIALOG.equals(dialog.getTag())) {
             importNotesFromUri(Uri.fromFile(file));
+        } else if (TAG_FAVOURITES_EXPORT_DIALOG.equals(dialog.getTag())) {
+            exportFavouritesToUri(Uri.fromFile(file));
+        } else if (TAG_FAVOURITES_IMPORT_DIALOG.equals(dialog.getTag())) {
+            prepareFavouritesImportFromFile(file);
         } else if (dialog instanceof OpenFileDialog) {
             importDatabase(Uri.fromFile(file));
         } else if (dialog instanceof SaveFileDialog) {
@@ -538,6 +542,16 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                     showNotesOpenFileDialog();
                 } else {
                     showNotesSaveFileDialog();
+                }
+            } else {
+                Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == PERM_REQ_STORAGE_FAVOURITES_IMPORT || requestCode == PERM_REQ_STORAGE_FAVOURITES_EXPORT) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (requestCode == PERM_REQ_STORAGE_FAVOURITES_IMPORT) {
+                    showFavouritesOpenFileDialog();
+                } else {
+                    showFavouritesSaveFileDialog();
                 }
             } else {
                 Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();

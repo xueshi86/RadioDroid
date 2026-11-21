@@ -78,6 +78,7 @@ import net.programmierecke.radiodroid2.service.PlayerService;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.StationsFilter;
+import net.programmierecke.radiodroid2.station.StationUuidAliases;
 import net.programmierecke.radiodroid2.utils.StationFirstPlayablePicker;
 
 
@@ -639,9 +640,10 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             new AsyncTask<Void, Void, DataRadioStation>() {
                 @Override
                 protected DataRadioStation doInBackground(Void... params) {
-                    // 从本地数据库获取电台信息
+                    // 从本地数据库获取电台信息；快捷方式/媒体会话里的 UUID 可能已过期，先按别名解析
                     RadioStationRepository repository = RadioStationRepository.getInstance(context);
-                    DataRadioStation station = repository.getStationByUuid(stationUUID);
+                    String resolvedUuid = StationUuidAliases.resolve(context, stationUUID);
+                    DataRadioStation station = repository.getStationByUuid(resolvedUuid);
                     return station != null ? station : null;
                 }
 
@@ -788,8 +790,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             if (sharedPref.getBoolean("toolbar_show_sleep_timer", true)) menuItemSleepTimer.setVisible(true);
             menuItemSort.setVisible(false);
             //menuItemSearch.setVisible(true);
-            menuItemSave.setVisible(true);
-            menuItemSave.setTitle(R.string.nav_item_save_history_playlist);
+            // 历史不再提供导出入口：播放历史随应用设置备份一起导出
 
             if (!radioDroidApp.getHistoryManager().isEmpty()) {
                 menuItemDelete.setVisible(true).setTitle(R.string.action_delete_history);
@@ -862,15 +863,11 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                             if (outputStream != null) {
                                 RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
                                 FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
-                                HistoryManager historyManager = radioDroidApp.getHistoryManager();
                                 
                                 boolean success;
                                 if (selectedMenuItem == R.id.nav_item_starred) {
                                     // 直接写入到输出流
                                     success = favouriteManager.SaveM3UToStream(outputStream);
-                                } else if (selectedMenuItem == R.id.nav_item_history) {
-                                    // 直接写入到输出流
-                                    success = historyManager.SaveM3UToStream(outputStream);
                                 } else {
                                     success = false;
                                 }
@@ -909,7 +906,6 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             new AsyncTask<Void, Void, Void>() {
                 private String fileName;
                 private Exception exception;
-                private int importedCount = 0;
                 private List<DataRadioStation> importedStations;
                 
                 @Override
@@ -938,8 +934,6 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                         }
                         if (importedStations == null || importedStations.isEmpty()) {
                             exception = new Exception(getResources().getString(R.string.error_import_failed_parse));
-                        } else {
-                            importedCount = importedStations.size();
                         }
                     } catch (Exception e) {
                         exception = e;
@@ -954,20 +948,44 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                         Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, exception.getMessage()), Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    try {
-                        RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
-                        FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
-                        if (!favouriteManager.addMultiple(importedStations)) {
-                            Toast.makeText(ActivityMain.this, R.string.error_import_failed_parse, Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        Toast.makeText(ActivityMain.this, getResources().getString(R.string.success_imported_stations, importedCount, fileName), Toast.LENGTH_LONG).show();
-                    } catch (RuntimeException e) {
-                        Log.e(TAG, "Unable to apply imported stations", e);
-                        Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
-                    }
+                    // 收藏导入必须先让用户选择合并或覆盖
+                    showFavouritesImportModeDialog(importedStations, fileName);
                 }
             }.execute();
+        }
+    }
+
+    private void showFavouritesImportModeDialog(final List<DataRadioStation> stations, final String fileName) {
+        if (stations == null || stations.isEmpty()) {
+            Toast.makeText(this, R.string.error_import_failed_parse, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this, Utils.getAlertDialogThemeResId(this))
+                .setTitle(R.string.nav_item_load_playlist)
+                .setMessage(R.string.favourites_import_confirm)
+                .setPositiveButton(R.string.webdav_restore_overwrite,
+                        (dialog, which) -> applyFavouritesImport(stations, fileName, false))
+                .setNeutralButton(R.string.webdav_restore_merge,
+                        (dialog, which) -> applyFavouritesImport(stations, fileName, true))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void applyFavouritesImport(List<DataRadioStation> stations, String fileName, boolean merge) {
+        try {
+            RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
+            FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
+            boolean success = merge
+                    ? favouriteManager.mergeMultiple(stations)
+                    : favouriteManager.addMultiple(stations);
+            if (!success) {
+                Toast.makeText(this, R.string.error_import_failed_parse, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Toast.makeText(this, getResources().getString(R.string.success_imported_stations, stations.size(), fileName), Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to apply imported stations", e);
+            Toast.makeText(this, getResources().getString(R.string.error_import_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -977,16 +995,13 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             Log.i("MAIN", "save to " + file.getParent() + "/" + file.getName());
             RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
             FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
-            HistoryManager historyManager = radioDroidApp.getHistoryManager();
 
             if (dialog instanceof SaveFileDialog) {
                 if (selectedMenuItem == R.id.nav_item_starred) {
                     favouriteManager.SaveM3U(file.getParent(), file.getName());
-                }else if (selectedMenuItem == R.id.nav_item_history) {
-                    historyManager.SaveM3U(file.getParent(), file.getName());
                 }
             } else if (dialog instanceof OpenFileDialog) {
-                favouriteManager.LoadM3U(file.getParent(), file.getName());
+                importFavouritesFromFile(file);
             }
         } catch (Exception e) {
             Log.e("MAIN", "Unable to select file", e);
@@ -994,15 +1009,39 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         }
     }
 
+    /** API 16-18 自定义文件选择器：先解析 M3U，再让用户选择合并或覆盖。 */
+    private void importFavouritesFromFile(final File file) {
+        new AsyncTask<Void, Void, List<DataRadioStation>>() {
+            private Exception exception;
+
+            @Override
+            protected List<DataRadioStation> doInBackground(Void... params) {
+                try (InputStreamReader reader = new InputStreamReader(
+                        new java.io.FileInputStream(file), Charset.forName("UTF-8"))) {
+                    return ((RadioDroidApp) getApplication()).getFavouriteManager().LoadM3UReader(reader);
+                } catch (Exception e) {
+                    exception = e;
+                    Log.e(TAG, "Unable to load file", e);
+                    return null;
+                }
+            }
+
+            @Override
+            protected void onPostExecute(List<DataRadioStation> stations) {
+                if (exception != null) {
+                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, exception.getMessage()), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showFavouritesImportModeDialog(stations, file.getName());
+            }
+        }.execute();
+    }
+
     void SaveFavourites() {
-        // 收藏与历史共用导出入口：按当前页面选择类型与计数，避免历史导出误用收藏的文件名与数量
+        // 仅收藏页可导出；历史导出已统一收敛到「设置 → 备份和恢复 → 应用设置备份」
         RadioDroidApp app = (RadioDroidApp) getApplication();
-        boolean exportingHistory = selectedMenuItem == R.id.nav_item_history;
-        String type = exportingHistory ? "History" : "Favorites";
-        int count = exportingHistory
-                ? app.getHistoryManager().getList().size()
-                : app.getFavouriteManager().getList().size();
-        String defaultFileName = Utils.buildExportFileName(type, count, "m3u");
+        int count = app.getFavouriteManager().getList().size();
+        String defaultFileName = Utils.buildExportFileName("Favorites", count, "m3u");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             // API 19+ 使用系统 SAF 文件选择器

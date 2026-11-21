@@ -68,6 +68,7 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager;
@@ -75,6 +76,7 @@ import net.programmierecke.radiodroid2.backup.SettingsBackupHelper;
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected;
 import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
+import net.programmierecke.radiodroid2.station.StationNoteManager;
 import net.programmierecke.radiodroid2.lyrics.LyricsRepository;
 import net.programmierecke.radiodroid2.players.exoplayer.OffloadSupportDetector;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateManager;
@@ -173,14 +175,30 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 return true;
             });
         }
+        // 收藏电台独立导入/导出（M3U）：与应用设置、电台备注文件互不混合
+        Preference exportFavouritesPref = findPreference("export_favourites");
+        if (exportFavouritesPref != null) {
+            exportFavouritesPref.setOnPreferenceClickListener(preference -> {
+                startFavouritesExport();
+                return true;
+            });
+        }
+        Preference importFavouritesPref = findPreference("import_favourites");
+        if (importFavouritesPref != null) {
+            importFavouritesPref.setOnPreferenceClickListener(preference -> {
+                startFavouritesImport();
+                return true;
+            });
+        }
     }
 
     // ==================== 本机应用设置导入 / 导出（复用 SettingsBackupHelper） ====================
 
     protected void startSettingsExport() {
         if (!isActivityUsable()) return;
-        // 应用设置无「主数据条数」语义，省略数量段（旧模板末尾的设置项数易被误解）
-        String defaultFileName = Utils.buildExportFileName("Settings", -1, SettingsBackupHelper.FILE_EXTENSION);
+        // 数量段表示本次实际导出的设置项数量
+        int settingsCount = SettingsBackupHelper.countExportableKeys(requireContext());
+        String defaultFileName = Utils.buildExportFileName("Settings", settingsCount, SettingsBackupHelper.FILE_EXTENSION);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             try {
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -288,7 +306,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                     // 导入写回的是默认 SharedPreferences；刷新常驻内存的收藏/历史，
                     // 否则界面仍是旧列表，且下一次保存会把刚导入的内容覆盖回去
                     ((RadioDroidApp) context).reloadUserDataFromPreferences();
-                    showSettingsImportRestartDialog(importedCount);
+                    Toast.makeText(context, getString(R.string.settings_import_success, importedCount), Toast.LENGTH_SHORT).show();
+                    // 设置导入后自动重启应用，使主题/语言/紧凑模式等全部设置生效
+                    restartApplicationForSettings();
                 } else {
                     boolean invalid = error instanceof IOException;
                     showSimpleDialog(R.string.import_settings_title,
@@ -298,17 +318,16 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         }, "SettingsImport").start();
     }
 
-    // 导入成功：提示并让用户选择是否立即重启，使主题/语言/紧凑模式等全部设置生效
-    protected void showSettingsImportRestartDialog(int count) {
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
-                .setTitle(R.string.import_settings_title)
-                .setMessage(getString(R.string.settings_import_success, count) + "\n\n" + getString(R.string.settings_import_restart_prompt))
-                .setPositiveButton(R.string.settings_import_restart_now, (dialog, which) -> {
-                    Activity activity = getActivity();
-                    if (activity != null) activity.recreate();
-                })
-                .setNegativeButton(R.string.settings_import_restart_later, null)
-                .show();
+    /**
+     * 应用设置导入成功后自动重启界面。
+     * 与原先「立即重启」按钮的行为一致：重建 Activity 会重新读取主题、语言、紧凑模式等设置，
+     * 无需用户再手动确认。
+     */
+    protected void restartApplicationForSettings() {
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.recreate();
+        }
     }
 
     protected void showSimpleDialog(int titleRes, String message) {
@@ -452,7 +471,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         if (activity == null) return;
         new Thread(() -> {
             Exception failure = null;
-            int count = 0;
+            int imported = 0;
+            int skipped = 0;
             try {
                 java.io.InputStream input = context.getContentResolver().openInputStream(uri);
                 if (input == null) throw new java.io.IOException("Unable to open input stream");
@@ -466,20 +486,25 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 // 先解析后落盘：格式无效时本地备注不受影响
                 RadioDroidApp app = (RadioDroidApp) context;
                 // 空文件（0 字节）视为空集导入：合法但无数据，本地备注不变
-                count = json.trim().isEmpty() ? 0 : app.getStationNoteManager().importFromJson(json);
+                if (!json.trim().isEmpty()) {
+                    StationNoteManager.ImportResult result = app.getStationNoteManager().importFromJson(json);
+                    imported = result.imported;
+                    skipped = result.skipped;
+                }
             } catch (org.json.JSONException e) {
                 failure = e;
             } catch (Exception e) {
                 failure = e;
             }
             final Exception error = failure;
-            final int importedCount = count;
+            final int importedCount = imported;
+            final int skippedCount = skipped;
             activity.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (error == null) {
-                    if (importedCount > 0) {
+                    if (importedCount > 0 || skippedCount > 0) {
                         showSimpleDialog(R.string.note_import_title,
-                                getString(R.string.note_import_success, importedCount));
+                                getString(R.string.note_import_success, importedCount, skippedCount));
                     } else {
                         // 空文件/无有效条目：合法但无数据，明确告知本地备注未被改动
                         showSimpleDialog(R.string.note_import_title, getString(R.string.note_import_empty));
@@ -492,6 +517,203 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 }
             });
         }, "NotesImport").start();
+    }
+
+    // ==================== 收藏电台独立导入 / 导出（M3U） ====================
+    // 收藏不再包含在应用设置备份文件中：这里提供与收藏页导出按钮完全一致的 M3U 文件，
+    // 导入时统一让用户选择「合并」或「覆盖」。
+
+    protected void startFavouritesExport() {
+        if (!isActivityUsable()) return;
+        RadioDroidApp app = (RadioDroidApp) requireActivity().getApplication();
+        int count = app.getFavouriteManager().getList().size();
+        String defaultFileName = Utils.buildExportFileName("Favorites", count, "m3u");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("audio/x-mpegurl");
+                intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+                exportFavouritesLauncher.launch(intent);
+            } catch (Exception e) {
+                Log.e(TAG, "Error launching favourites export dialog", e);
+                Toast.makeText(requireContext(), getString(R.string.error_save_file_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+            }
+        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAVOURITES_EXPORT)) {
+            showFavouritesSaveFileDialog();
+        }
+    }
+
+    protected void startFavouritesImport() {
+        if (!isActivityUsable()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            importFavouritesLauncher.launch(new String[]{"*/*"});
+        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAVOURITES_IMPORT)) {
+            showFavouritesOpenFileDialog();
+        }
+    }
+
+    protected void showFavouritesSaveFileDialog() {
+        SaveFileDialog dialog = new SaveFileDialog();
+        Bundle args = new Bundle();
+        args.putString(FileDialog.EXTENSION, "m3u");
+        args.putSerializable(FileDialog.START_DIRECTORY, Environment.getExternalStorageDirectory());
+        dialog.setArguments(args);
+        dialog.setStyle(DialogFragment.STYLE_NO_TITLE, Utils.getAlertDialogThemeResId(requireContext()));
+        dialog.show(getChildFragmentManager(), TAG_FAVOURITES_EXPORT_DIALOG);
+    }
+
+    protected void showFavouritesOpenFileDialog() {
+        OpenFileDialog dialog = new OpenFileDialog();
+        Bundle args = new Bundle();
+        args.putString(FileDialog.EXTENSION, "m3u");
+        args.putSerializable(FileDialog.START_DIRECTORY, Environment.getExternalStorageDirectory());
+        dialog.setArguments(args);
+        dialog.setStyle(DialogFragment.STYLE_NO_TITLE, Utils.getAlertDialogThemeResId(requireContext()));
+        dialog.show(getChildFragmentManager(), TAG_FAVOURITES_IMPORT_DIALOG);
+    }
+
+    protected void exportFavouritesToUri(Uri uri) {
+        if (uri == null || !isAdded() || getContext() == null) return;
+        final Context context = requireContext().getApplicationContext();
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        new Thread(() -> {
+            Exception failure = null;
+            int count = 0;
+            try {
+                RadioDroidApp app = (RadioDroidApp) context;
+                count = app.getFavouriteManager().getList().size();
+                java.io.OutputStream output = context.getContentResolver().openOutputStream(uri);
+                if (output == null) throw new IOException("Unable to open output stream");
+                try {
+                    if (!app.getFavouriteManager().SaveM3UToStream(output)) {
+                        throw new IOException("Unable to write playlist");
+                    }
+                } finally {
+                    output.close();
+                }
+            } catch (Exception e) {
+                failure = e;
+            }
+            final Exception error = failure;
+            final int exportedCount = count;
+            activity.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (error == null) {
+                    showSimpleDialog(R.string.nav_item_save_playlist,
+                            getString(R.string.favourites_export_success, getDisplayPathFromUri(uri), exportedCount));
+                } else {
+                    showSimpleDialog(R.string.nav_item_save_playlist,
+                            getString(R.string.error_save_file_failed, String.valueOf(error.getMessage())));
+                }
+            });
+        }, "FavouritesExport").start();
+    }
+
+    /** 先解析文件，再让用户选择合并或覆盖；解析失败时本地收藏不受影响。 */
+    protected void prepareFavouritesImportFromUri(Uri uri) {
+        if (uri == null || !isAdded() || getContext() == null) return;
+        final Context context = requireContext().getApplicationContext();
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        new Thread(() -> {
+            List<net.programmierecke.radiodroid2.station.DataRadioStation> stations = null;
+            Exception failure = null;
+            try {
+                RadioDroidApp app = (RadioDroidApp) context;
+                java.io.InputStream input = context.getContentResolver().openInputStream(uri);
+                if (input == null) throw new IOException("Unable to open input stream");
+                try (java.io.InputStreamReader reader = new java.io.InputStreamReader(input, java.nio.charset.Charset.forName("UTF-8"))) {
+                    stations = app.getFavouriteManager().LoadM3UReader(reader);
+                }
+            } catch (Exception e) {
+                failure = e;
+            }
+            final List<net.programmierecke.radiodroid2.station.DataRadioStation> parsed = stations;
+            final Exception error = failure;
+            activity.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (error != null) {
+                    showSimpleDialog(R.string.nav_item_load_playlist,
+                            getString(R.string.error_import_failed, String.valueOf(error.getMessage())));
+                } else if (parsed == null || parsed.isEmpty()) {
+                    showSimpleDialog(R.string.nav_item_load_playlist, getString(R.string.error_import_failed_parse));
+                } else {
+                    showFavouritesImportModeDialog(parsed);
+                }
+            });
+        }, "FavouritesImportParse").start();
+    }
+
+    /** API 16-18 自定义文件选择器回调：同样走「先解析、再选择合并/覆盖」。 */
+    protected void prepareFavouritesImportFromFile(File file) {
+        if (file == null || !isAdded() || getContext() == null) return;
+        final Context context = requireContext().getApplicationContext();
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        new Thread(() -> {
+            List<net.programmierecke.radiodroid2.station.DataRadioStation> stations = null;
+            Exception failure = null;
+            try {
+                RadioDroidApp app = (RadioDroidApp) context;
+                try (java.io.InputStreamReader reader = new java.io.InputStreamReader(
+                        new java.io.FileInputStream(file), java.nio.charset.Charset.forName("UTF-8"))) {
+                    stations = app.getFavouriteManager().LoadM3UReader(reader);
+                }
+            } catch (Exception e) {
+                failure = e;
+            }
+            final List<net.programmierecke.radiodroid2.station.DataRadioStation> parsed = stations;
+            final Exception error = failure;
+            activity.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (error != null) {
+                    showSimpleDialog(R.string.nav_item_load_playlist,
+                            getString(R.string.error_import_failed, String.valueOf(error.getMessage())));
+                } else if (parsed == null || parsed.isEmpty()) {
+                    showSimpleDialog(R.string.nav_item_load_playlist, getString(R.string.error_import_failed_parse));
+                } else {
+                    showFavouritesImportModeDialog(parsed);
+                }
+            });
+        }, "FavouritesImportParse").start();
+    }
+
+    private void showFavouritesImportModeDialog(List<net.programmierecke.radiodroid2.station.DataRadioStation> stations) {
+        if (!isActivityUsable()) return;
+        android.view.ContextThemeWrapper themedContext = new android.view.ContextThemeWrapper(requireContext(), Utils.getAlertDialogThemeResId(requireContext()));
+        View dialogView = android.view.LayoutInflater.from(themedContext)
+                .inflate(R.layout.dialog_webdav_restore_favourites, null, false);
+        ((TextView) dialogView.findViewById(R.id.textViewRestoreFavouritesMessage)).setText(R.string.favourites_import_confirm);
+
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
+                .setTitle(R.string.nav_item_load_playlist)
+                .setView(dialogView)
+                .create();
+        dialogView.findViewById(R.id.buttonRestoreOverwrite).setOnClickListener(v -> {
+            dialog.dismiss();
+            applyFavouritesImport(stations, false);
+        });
+        dialogView.findViewById(R.id.buttonRestoreMerge).setOnClickListener(v -> {
+            dialog.dismiss();
+            applyFavouritesImport(stations, true);
+        });
+        dialogView.findViewById(R.id.buttonRestoreCancel).setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private void applyFavouritesImport(List<net.programmierecke.radiodroid2.station.DataRadioStation> stations, boolean merge) {
+        RadioDroidApp app = (RadioDroidApp) requireContext().getApplicationContext();
+        boolean success = merge
+                ? app.getFavouriteManager().mergeMultiple(stations)
+                : app.getFavouriteManager().addMultiple(stations);
+        if (success) {
+            showSimpleDialog(R.string.nav_item_load_playlist,
+                    getString(R.string.favourites_import_success, stations.size()));
+        } else {
+            showSimpleDialog(R.string.nav_item_load_playlist, getString(R.string.error_import_failed_parse));
+        }
     }
 
     protected void refreshWebDavSummary() {
