@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **音频卸载 API 适配**：Media3 1.9+ 移除了 `DefaultRenderersFactory.setEnableAudioOffload`，改由 `TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED` 控制，实验性「音频卸载」开关（默认关闭）行为不变
 - **最低系统要求变更**：Media3 1.9+ 要求 **Android 6.0（API 23）**，应用 minSdk 由 16 调整为 23，**Android 5.x 及以下设备不再支持**（README 已同步说明）；「Android 5.x 实验性均衡器」兼容开关失去作用对象，留待后续版本清理
 - **构建工具链升级**：AGP 7.4.2 → 8.9.1、Gradle 8.5 → 8.11.1（wrapper 改用腾讯镜像下载）、Kotlin 插件 1.8.21 → 1.9.24、compileSdk 33 → 36（Media3 1.11.1 要求）；移除 AGP 8 已废弃的 release 块 `lintOptions` 配置；OkHttp 3.12.13 维持不升级（IcyDataSource 深度依赖其行为）
-- **验证**：free/play 双渠道编译通过，`assembleFreeDebug` 打包通过，单元测试（含 IcyDataSourceTest）全部通过；播放回归重点在真机确认：ICY 歌名显示、录音、HLS、闹钟、均衡器
+- **验证**：free/play 双渠道编译通过，`assembleFreeDebug`/`assembleFreeRelease` 打包通过，单元测试（含 IcyDataSourceTest）全部通过；真机（Android 16）完整回归通过：直播流播放（AAC 硬解 + ICY 歌名）、切台、HLS（正常流播放与失效流 404 错误路径）、录音与录音回放、闹钟触发（精确闹钟 + 音量渐增 + 音量恢复）、均衡器（启用/调增益后播放不中断不静音）、硬件优先解码开关（`hardwareFirst=true` 时硬解选中），全程零崩溃
 - **说明**：本次迁移无任何界面文案变动，8 种语言资源无需同步；`MediaBrowserServiceCompat`（Android Auto 浏览器服务）暂留 androidx.media，Media3 对其向后兼容，后续单独迁移
 
 **版本发布**

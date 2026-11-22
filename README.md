@@ -40,7 +40,7 @@
 
 两个版本的核心功能（收音机播放、离线数据库、搜索等）完全一致，区别仅在于是否包含 Google 专有服务。
 
-> **系统版本支持说明**：本应用自 v1.16 起基于 AndroidX Media3 播放内核构建，**最低系统要求为 Android 6.0+**（API 23+），Android 5.x 及以下不再支持。仍优先支持 **Android 9.0+**（API 28+），在该版本区间获得最佳体验；部分特性（如均衡器实时调节、缓冲表现）在低版本设备上可能存在小幅瑕疵，属预期行为。
+> **系统版本支持说明**：本应用自 v1.15 起将播放内核由独立版 ExoPlayer 2.x 迁移至 AndroidX Media3，**最低系统要求相应提升为 Android 6.0+**（API 23+），**Android 6.0 以前的版本（Android 5.x 及以下）不再支持**。仍优先支持 **Android 9.0+**（API 28+），在该版本区间获得最佳体验；部分特性（如均衡器实时调节、缓冲表现）在低版本设备上可能存在小幅瑕疵，属预期行为。
 
 ### 与官方原版的主要区别
 
@@ -245,7 +245,7 @@
 
 内置播放器基于 AndroidX Media3（ExoPlayer）和 Android MediaPlayer 双引擎：
 
-- **Media3（ExoPlayer）**：支持 HLS、ICY（Shoutcast）协议，对 Shoutcast 流解析元数据（自 v1.16 起由停止维护的独立版 ExoPlayer 2.x 迁移至官方接续的 AndroidX Media3 播放内核）
+- **Media3（ExoPlayer）**：支持 HLS、ICY（Shoutcast）协议，对 Shoutcast 流解析元数据（自 v1.15 起由停止维护的独立版 ExoPlayer 2.x 迁移至官方接续的 AndroidX Media3 播放内核，迁移后 Android 6.0 以前的系统不再支持）
 - **MediaPlayer**：通过 StreamProxy 代理捕获元数据
 - 播放时自动解析流内嵌的 ICY 元数据（歌曲名/艺术家），用于曲目历史记录
 - 支持通过 LastFM API 补充曲目封面等元数据
@@ -442,7 +442,7 @@ This project is a heavily customized fork of [segler-alex/RadioDroid](https://gi
 
 Core functionality is identical across both variants. The difference is the availability of Google proprietary services.
 
-> **System Version Note**: Since v1.16 the app is built on the AndroidX Media3 playback core, so the **minimum supported system is Android 6.0+** (API 23+); Android 5.x and below are no longer supported. The app is still optimized for **Android 9.0+** (API 28+), where it delivers the best experience; some features (e.g., real-time equalizer adjustments, buffering behavior) may have minor quirks on lower versions, which is expected.
+> **System Version Note**: Since v1.15 the playback core has been migrated from the standalone ExoPlayer 2.x to AndroidX Media3, so the **minimum supported system is Android 6.0+** (API 23+); **versions before Android 6.0 (Android 5.x and below) are no longer supported**. The app is still optimized for **Android 9.0+** (API 28+), where it delivers the best experience; some features (e.g., real-time equalizer adjustments, buffering behavior) may have minor quirks on lower versions, which is expected.
 
 ### Key Differences from Official RadioDroid
 
@@ -625,7 +625,7 @@ No cache → Load IconUrl from network → Success → Save to file cache + smar
 
 Dual-engine playback:
 
-- **Media3 (ExoPlayer)**: HLS, ICY (Shoutcast) supports stream metadata parsing (since v1.16 the playback core has been migrated from the discontinued standalone ExoPlayer 2.x to the officially maintained AndroidX Media3)
+- **Media3 (ExoPlayer)**: HLS, ICY (Shoutcast) supports stream metadata parsing (since v1.15 the playback core has been migrated from the discontinued standalone ExoPlayer 2.x to the officially maintained AndroidX Media3; after the migration, systems before Android 6.0 are no longer supported)
 - **MediaPlayer**: Via StreamProxy for metadata capture
 - Live ICY metadata extraction (song/artist) for track history
 - LastFM API for supplementary track artwork
