@@ -1396,26 +1396,20 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         }
     }
     
+    /**
+     * 仅同步全局 Locale；资源 Configuration 由 ActivityMain.attachBaseContext
+     * 经 createConfigurationContext 统一应用（替代已过时的 Resources.updateConfiguration
+     * 与 new Locale(String) 构造），随其后的 recreate() 重新生效。
+     */
     private void updateAppLanguage(String language) {
         Locale locale;
-        if (language.equals("system")) {
+        if (language.equals("system") || language.isEmpty()) {
             locale = Locale.getDefault();
-        } else if (language.equals("en")) {
-            locale = new Locale("en");
-        } else if (language.equals("zh")) {
-            locale = new Locale("zh");
-        } else if (language.equals("es")) {
-            locale = new Locale("es");
-        } else if (language.equals("ru")) {
-            locale = new Locale("ru");
         } else {
-            locale = Locale.getDefault();
+            locale = Locale.forLanguageTag(language);
         }
-        
+
         Locale.setDefault(locale);
-        android.content.res.Configuration config = new android.content.res.Configuration();
-        config.setLocale(locale);
-        requireContext().getResources().updateConfiguration(config, requireContext().getResources().getDisplayMetrics());
     }
 
     @Override

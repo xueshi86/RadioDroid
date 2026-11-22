@@ -127,8 +127,8 @@ public class FragmentPlayerSmall extends Fragment {
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         lifecycleCallbacks = new LifecycleCallbacks();
         requireActivity().getApplication().registerActivityLifecycleCallbacks(lifecycleCallbacks);
@@ -145,7 +145,7 @@ public class FragmentPlayerSmall extends Fragment {
             }
         });
 
-        buttonMore.setOnClickListener(view -> {
+        buttonMore.setOnClickListener(v -> {
             DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
             if (station == null) {
                 return;
@@ -158,7 +158,7 @@ public class FragmentPlayerSmall extends Fragment {
             showPlayerMenu(station, isInFavorites);
         });
 
-        requireView().setOnClickListener(view -> {
+        requireView().setOnClickListener(v -> {
             if (callback != null) {
                 callback.onToggle();
             }

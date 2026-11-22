@@ -2,7 +2,7 @@ package net.programmierecke.radiodroid2.history;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
-import androidx.paging.DataSource;
+import androidx.paging.PagingSource;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
@@ -25,10 +25,10 @@ public interface TrackHistoryDao {
     LiveData<List<TrackHistoryEntry>> getAllHistory();
 
     @Query("SELECT * FROM track_history ORDER BY uid DESC")
-    DataSource.Factory<Integer, TrackHistoryEntry> getAllHistoryPositional();
+    PagingSource<Integer, TrackHistoryEntry> getAllHistoryPositional();
 
     @Query("SELECT * FROM track_history WHERE station_uuid = :stationUuid ORDER BY uid DESC")
-    DataSource.Factory<Integer, TrackHistoryEntry> getStationHistoryPositional(String stationUuid);
+    PagingSource<Integer, TrackHistoryEntry> getStationHistoryPositional(String stationUuid);
 
     @Query("SELECT * FROM track_history ORDER BY uid DESC LIMIT 1")
     TrackHistoryEntry getLastInsertedHistoryItem();

@@ -18,7 +18,8 @@ import android.graphics.Outline;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -739,8 +740,20 @@ public class Utils {
      * Activity 重建（应用内切换预设、旋转屏幕）会复用已存在的窗口装饰，
      * 系统栏会回落成基础主题色，因此需要在 onCreate 里显式同步一次。
      */
+    /**
+     * 把当前预设的主色同步到系统栏（状态栏 / 导航栏）。
+     * <p>
+     * 系统栏颜色仅在主题里声明（android:statusBarColor=?attr/presetPrimaryColor）时，
+     * Activity 重建（应用内切换预设、旋转屏幕）会复用已存在的窗口装饰，
+     * 系统栏会回落成基础主题色，因此需要在 onCreate 里显式同步一次。
+     * <p>
+     * API 35（Android 15）起系统强制 edge-to-edge，系统栏着色 API 已失效并标记过时，
+     * 真正的替代（WindowInsetsControllerCompat + 全面重排）属于界面行为变更，
+     * 因此 35+ 直接跳过；24~34 维持原有着色行为。
+     */
+    @SuppressWarnings("deprecation")
     public static void applyThemePresetToSystemBars(final Activity activity) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return;
         }
         int presetPrimaryColor = getThemeColor(activity, R.attr.presetPrimaryColor);
@@ -829,6 +842,16 @@ public class Utils {
         return true;
     }
 
+    /**
+     * Fragment 版存储权限请求。Fragment.requestPermissions 已被标记过时
+     * （替代方案 registerForActivityResult(RequestMultiplePermissions) 需要在
+     * Fragment 生命周期 STARTED 前注册，无法在静态工具方法中实现，且涉及
+     * FragmentSettings/FragmentSettingsWebDav/FragmentSettingsDatabase 共 10+ 处
+     * request-code 回调链的重构），故保留旧行为并抑制警告。
+     * 本方法仅在 API < 33 且权限未授予时可达，届时回调仍走各 Fragment 的
+     * onRequestPermissionsResult。
+     */
+    @SuppressWarnings("deprecation")
     public static boolean verifyStoragePermissions(Fragment fragment, int request_id) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return true;
@@ -1051,18 +1074,33 @@ public class Utils {
         return "";
     }
 
+    /**
+     * 是否连接了 Wi-Fi。NetworkCapabilities 替代已过时的
+     * ConnectivityManager.getNetworkInfo(TYPE_WIFI)/NetworkInfo.isConnected。
+     */
     public static boolean hasWifiConnection(Context context) {
         ConnectivityManager connManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo mWifi = connManager.getNetworkInfo(ConnectivityManager.TYPE_WIFI);
-
-        return mWifi.isConnected();
+        Network activeNetwork = connManager.getActiveNetwork();
+        if (activeNetwork == null) {
+            return false;
+        }
+        NetworkCapabilities capabilities = connManager.getNetworkCapabilities(activeNetwork);
+        return capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
     }
 
+    /**
+     * 是否有任何可用网络。NetworkCapabilities 替代已过时的
+     * getActiveNetworkInfo()/NetworkInfo.isConnected（飞行模式下 getActiveNetwork 返回 null）。
+     */
     public static boolean hasAnyConnection(Context context) {
         ConnectivityManager connManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo netInfo = connManager.getActiveNetworkInfo();
-        //should check null because in airplane mode it will be null
-        return (netInfo != null && netInfo.isConnected());
+        Network activeNetwork = connManager.getActiveNetwork();
+        if (activeNetwork == null) {
+            return false;
+        }
+        NetworkCapabilities capabilities = connManager.getNetworkCapabilities(activeNetwork);
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     public static boolean bottomNavigationEnabled(Context context) {

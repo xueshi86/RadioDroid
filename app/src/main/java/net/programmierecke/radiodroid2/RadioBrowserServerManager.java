@@ -2,7 +2,7 @@ package net.programmierecke.radiodroid2;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
+import androidx.preference.PreferenceManager;
 import android.util.Log;
 
 import java.io.IOException;

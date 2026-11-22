@@ -12,8 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.FragmentActivity;
-import androidx.paging.PagedList;
-import androidx.paging.PagedListAdapter;
+import androidx.paging.PagingDataAdapter;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,7 +27,7 @@ import java.text.DateFormat;
 import java.util.HashMap;
 import java.util.Map;
 
-public class TrackHistoryAdapter extends PagedListAdapter<TrackHistoryEntry, TrackHistoryAdapter.TrackHistoryItemViewHolder> {
+public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, TrackHistoryAdapter.TrackHistoryItemViewHolder> {
     class TrackHistoryItemViewHolder extends RecyclerView.ViewHolder {
         final View rootview;
 
@@ -64,6 +63,7 @@ public class TrackHistoryAdapter extends PagedListAdapter<TrackHistoryEntry, Tra
         this.activity = activity;
         this.context = activity;
         inflater = LayoutInflater.from(context);
+        shouldLoadIcons = Utils.shouldLoadIcons(context);
 
         database = RadioDroidDatabase.getDatabase(activity.getApplication());
     }
@@ -96,6 +96,12 @@ public class TrackHistoryAdapter extends PagedListAdapter<TrackHistoryEntry, Tra
                 // 视图复用：同步 tag，避免图标缓存写入后按上一轮的电台刷新到错误的图片
                 holder.imageViewStationIcon.setTag(R.id.tag_station_uuid, historyEntry.stationUuid);
                 holder.imageViewStationIcon.setImageDrawable(StationPlaceholderUtils.createPlaceholderDrawable(context, null, historyEntry.stationUuid));
+            }
+
+            // PagingData 无法整页遍历预载，改为按绑定条目惰性补缓存：
+            // 命中主页且此前只显示占位图时局部刷新该行，换出真实电台图标
+            if (!TextUtils.isEmpty(iconUrl) && homePageUrl == null && !TextUtils.isEmpty(historyEntry.stationUuid)) {
+                loadHomePageUrl(historyEntry.stationUuid, holder.getBindingAdapterPosition());
             }
         } else {
             holder.imageViewStationIcon.setVisibility(View.GONE);
@@ -133,37 +139,28 @@ public class TrackHistoryAdapter extends PagedListAdapter<TrackHistoryEntry, Tra
         holder.rootview.setOnClickListener(view -> showTrackInfoDialog(historyEntry));
     }
 
-    @Override
-    public void submitList(PagedList<TrackHistoryEntry> pagedList) {
-        shouldLoadIcons = Utils.shouldLoadIcons(context);
-        super.submitList(pagedList);
-        preloadHomePageUrls(pagedList);
-    }
-
-    private void preloadHomePageUrls(final PagedList<TrackHistoryEntry> pagedList) {
-        if (pagedList == null || pagedList.size() == 0) {
-            return;
-        }
+    /**
+     * 异步查询单个电台主页并入缓存：缓存命中且此前缺主页时局部刷新对应行。
+     * 注： PagingDataAdapter 不允许 notifyDataSetChanged，只能按项刷新。
+     */
+    private void loadHomePageUrl(final String stationUuid, final int adapterPosition) {
         database.getQueryExecutor().execute(() -> {
-            boolean changed = false;
-            for (int i = 0; i < pagedList.size(); i++) {
-                TrackHistoryEntry entry = pagedList.get(i);
-                if (entry != null && !TextUtils.isEmpty(entry.stationUuid) && !homePageUrlCache.containsKey(entry.stationUuid)) {
-                    try {
-                        DataRadioStation station = database.radioStationDao().getStationById(entry.stationUuid);
-                        if (station != null && !TextUtils.isEmpty(station.HomePageUrl)) {
-                            homePageUrlCache.put(entry.stationUuid, station.HomePageUrl);
-                            changed = true;
-                        } else {
-                            homePageUrlCache.put(entry.stationUuid, "");
-                        }
-                    } catch (Exception e) {
-                        homePageUrlCache.put(entry.stationUuid, "");
-                    }
+            String url = homePageUrlCache.get(stationUuid);
+            if (url == null) {
+                try {
+                    DataRadioStation station = database.radioStationDao().getStationById(stationUuid);
+                    url = (station != null && !TextUtils.isEmpty(station.HomePageUrl)) ? station.HomePageUrl : "";
+                } catch (Exception e) {
+                    url = "";
                 }
+                homePageUrlCache.put(stationUuid, url);
             }
-            if (changed && activity != null && !activity.isFinishing()) {
-                activity.runOnUiThread(() -> notifyDataSetChanged());
+            if (!TextUtils.isEmpty(url) && activity != null && !activity.isFinishing()) {
+                activity.runOnUiThread(() -> {
+                    if (adapterPosition != RecyclerView.NO_POSITION) {
+                        notifyItemChanged(adapterPosition);
+                    }
+                });
             }
         });
     }

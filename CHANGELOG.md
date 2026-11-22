@@ -39,6 +39,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **构建**：`app/build.gradle` 永久开启 `-Xlint:deprecation`，今后过时 API 均输出具体位置便于持续治理
 - **遗留**（结构性迁移项，功能正常，逐项按需处理）：AsyncTask ×5 处（可改 Executor/协程）、`Observable`/`Observer` ×20 条（播放器↔UI 通知链，可改自定义监听接口）、Paging 2 `PagedList` ×4（迁移 Paging 3）、`Fragment.onActivityCreated` ×4、`startActivityForResult` ×2（可改 ActivityResultLauncher）、`NetworkInfo`/`ConnectivityManager` ×6（可改 `NetworkCapabilities`）、`Window` 状态栏/导航栏着色 ×2（可改 EdgeToEdge）、`Fragment.requestPermissions` ×1、语言应用处 `Resources.updateConfiguration` ×1
 
+**过时 API 迁移（个位数批次）**
+
+- **Paging 3 迁移**：曲目历史分页由 Paging 2 API（`PagedList`/`LivePagedListBuilder`/`PagedListAdapter`）迁移至 Paging 3（`PagingData`/`Pager`/`PagingDataAdapter`）；连带 **Room 2.2.6 → 2.4.3** 并新增 `room-paging` 依赖（Room 返回 `PagingSource` 需要，schema 无变化，编译期全量校验）；DAO 两个 `DataSource.Factory` 改返回 `PagingSource`，Repository 改 `Pager` + `PagingLiveData.getLiveData`（保留动态 `dao()` 获取以兼容数据库重建场景），ViewModel/Fragment 观察者改 `PagingData` 类型，提交改 `submitData(lifecycle, …)`；电台图标主页预载由「整页遍历 + 全列表刷新」改为「按绑定条目惰性补缓存 + `notifyItemChanged` 局部刷新」（PagingData 无法下标遍历且 `notifyDataSetChanged` 不允许）
+- **网络检测**：`Utils.hasWifiConnection`/`hasAnyConnection` 改用 `NetworkCapabilities`（`getActiveNetwork` + `TRANSPORT_WIFI` / `NET_CAPABILITY_INTERNET`），替代已过时的 `getNetworkInfo(TYPE_WIFI)`/`getActiveNetworkInfo`/`NetworkInfo.isConnected`（飞行模式语义不变：`getActiveNetwork` 返回 null）
+- **语言应用**：`ActivityMain` 语言初始化迁移到 `attachBaseContext` + `createConfigurationContext`（替代已过时的 `Resources.updateConfiguration`），删除 `initAppLanguage`；`FragmentSettings.updateAppLanguage` 精简为仅同步全局 `Locale`（配置由 attachBaseContext 统一应用，切换语言仍走 recreate），顺带消除其中 5 处残留的 `new Locale(String)`
+- **文件选择**：收藏导出/导入的 SAF 选择器 `startActivityForResult` → `registerForActivityResult(StartActivityForResult)`，`onActivityResult` 两分支抽为独立处理器后删除该 override（相关 requestCode 常量一并移除）
+- **Fragment 生命周期**：两个播放器 Fragment 的 `onActivityCreated` 体迁入 `onViewCreated`（等价更早回调，视图字段均已在 onCreateView 赋值）
+- **偏好类**：另有 7 个文件（RadioAlarmManager、RadioBrowserServerManager、ClickReporter、StationDataMigrator、StationNoteManager、StationSelfHealer、StationUuidAliases）残留在用的 framework `android.preference.PreferenceManager` 全部改为 `androidx.preference.PreferenceManager`
+- **显式抑制**（无等价替代，保持行为）：系统栏着色 `setStatusBarColor`/`setNavigationBarColor` 按 API 35 分档——35+ 强制 edge-to-edge 后着色已失效，直接跳过（真替代属界面行为变更，另行评估）；`Utils.verifyStoragePermissions(Fragment…)` 的 `Fragment.requestPermissions` 保留旧行为（`registerForActivityResult` 需生命周期前置注册，静态工具方法无法实现，且涉及 4 个设置 Fragment 共 10+ 处 request-code 回调链重构，另行安排）
+- **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；剩余过时 API 仅 AsyncTask（约 60 条）与 `Observable`/`Observer`（约 16 条）两个大件，按计划单独迁移
+
 **版本发布**
 
 - **变更**：应用版本号升级至 1.15（versionCode 124）

@@ -48,7 +48,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.paging.PagedList;
+import androidx.paging.PagingData;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -635,16 +635,16 @@ public class FragmentPlayerFull extends Fragment {
         updateEmptyState(historyAndRecordsPagerAdapter.emptySongHistory, historyAndRecordsPagerAdapter.recyclerViewSongHistory);
 
         trackHistoryViewModel = new ViewModelProvider(this).get(TrackHistoryViewModel.class);
-        trackHistoryViewModel.getStationHistoryPaged().observe(getViewLifecycleOwner(), new Observer<PagedList<TrackHistoryEntry>>() {
+        trackHistoryViewModel.getStationHistoryPaged().observe(getViewLifecycleOwner(), new Observer<PagingData<TrackHistoryEntry>>() {
             @Override
-            public void onChanged(@Nullable PagedList<TrackHistoryEntry> songHistoryEntries) {
-                stationHistoryAdapter.submitList(songHistoryEntries);
+            public void onChanged(@Nullable PagingData<TrackHistoryEntry> songHistoryEntries) {
+                stationHistoryAdapter.submitData(getViewLifecycleOwner().getLifecycle(), songHistoryEntries);
             }
         });
-        trackHistoryViewModel.getAllHistoryPaged().observe(getViewLifecycleOwner(), new Observer<PagedList<TrackHistoryEntry>>() {
+        trackHistoryViewModel.getAllHistoryPaged().observe(getViewLifecycleOwner(), new Observer<PagingData<TrackHistoryEntry>>() {
             @Override
-            public void onChanged(@Nullable PagedList<TrackHistoryEntry> songHistoryEntries) {
-                trackHistoryAdapter.submitList(songHistoryEntries);
+            public void onChanged(@Nullable PagingData<TrackHistoryEntry> songHistoryEntries) {
+                trackHistoryAdapter.submitData(getViewLifecycleOwner().getLifecycle(), songHistoryEntries);
             }
         });
 
@@ -714,8 +714,8 @@ public class FragmentPlayerFull extends Fragment {
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         btnPlay.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -762,7 +762,7 @@ public class FragmentPlayerFull extends Fragment {
             return false;
         });
 
-        btnRecord.setOnClickListener(view -> {
+        btnRecord.setOnClickListener(v -> {
             if (PlayerServiceUtil.isPlaying()) {
                 if (PlayerServiceUtil.isRecording()) {
                     PlayerServiceUtil.stopRecording();

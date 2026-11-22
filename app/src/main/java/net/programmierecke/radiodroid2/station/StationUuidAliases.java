@@ -1,7 +1,7 @@
 package net.programmierecke.radiodroid2.station;
 
 import android.content.Context;
-import android.preference.PreferenceManager;
+import androidx.preference.PreferenceManager;
 import android.util.Log;
 
 import org.json.JSONObject;

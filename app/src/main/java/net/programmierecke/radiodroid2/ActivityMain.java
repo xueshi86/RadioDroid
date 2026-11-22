@@ -26,6 +26,8 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
@@ -127,8 +129,26 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
     public static final int PERM_REQ_STORAGE_FAV_LOAD = 2;
 
     // Request code for creating a PDF document.
-    private static final int ACTION_SAVE_FILE = 1;
-    private static final int ACTION_LOAD_FILE = 2;
+    /**
+     * SAF 文件选择（收藏导出/导入）：ActivityResult API 替代已过时的
+     * ComponentActivity.startActivityForResult。
+     */
+    private final ActivityResultLauncher<Intent> saveFileLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    handleSaveFileResult(result.getData());
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> loadFileLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    handleLoadFileResult(result.getData());
+                }
+            });
+
 
     private SearchView mSearchView;
 
@@ -178,8 +198,6 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             System.exit(0);
             return;
         }
-
-        initAppLanguage();
 
         // 启动时静默刷新远程电台总数（轻量 stats 请求，供设置页"本地/远程电台数量"比对）。
         // 全部失败/离线/中途被杀均静默保留旧值；10 分钟节流防止 Activity 重建引发请求风暴
@@ -838,18 +856,14 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         return super.onPrepareOptionsMenu(menu);
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent resultData) {
-        super.onActivityResult(requestCode, resultCode, resultData);
+    /** 收藏导出：SAF 选择器返回后写出 M3U 文件 */
+    private void handleSaveFileResult(Intent resultData) {
+        if (resultData != null) {
+            final Uri finalUri = resultData.getData();
+            Log.d(TAG, "Choosen save path: " + finalUri);
 
-        if (requestCode == ACTION_SAVE_FILE && resultCode == RESULT_OK) {
-            Uri uri = null;
-            if (resultData != null) {
-                final Uri finalUri = resultData.getData();
-                Log.d(TAG, "Choosen save path: " + finalUri);
-                
-                // 立即返回应用，在后台执行导出操作
-                new AsyncTask<Void, Void, Boolean>() {
+            // 立即返回应用，在后台执行导出操作
+            new AsyncTask<Void, Void, Boolean>() {
                     private Exception exception;
                     private String fileName;
                     
@@ -893,17 +907,19 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                         }
                     }
                 }.execute();
-            }
         }
-        if (requestCode == ACTION_LOAD_FILE && resultCode == RESULT_OK) {
-            if (resultData == null || resultData.getData() == null) {
-                Toast.makeText(this, R.string.error_import_failed_parse, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            final Uri finalUri = resultData.getData();
-            Log.d(TAG, "Choosen load path: " + finalUri);
+    }
 
-            new AsyncTask<Void, Void, Void>() {
+    /** 收藏导入：SAF 选择器返回后解析 M3U，再由用户选择合并或覆盖 */
+    private void handleLoadFileResult(Intent resultData) {
+        if (resultData == null || resultData.getData() == null) {
+            Toast.makeText(this, R.string.error_import_failed_parse, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Uri finalUri = resultData.getData();
+        Log.d(TAG, "Choosen load path: " + finalUri);
+
+        new AsyncTask<Void, Void, Void>() {
                 private String fileName;
                 private Exception exception;
                 private List<DataRadioStation> importedStations;
@@ -952,7 +968,6 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                     showFavouritesImportModeDialog(importedStations, fileName);
                 }
             }.execute();
-        }
     }
 
     private void showFavouritesImportModeDialog(final List<DataRadioStation> stations, final String fileName) {
@@ -1049,7 +1064,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("audio/x-mpegurl");
             intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
-            startActivityForResult(intent, ACTION_SAVE_FILE);
+            saveFileLauncher.launch(intent);
         } else {
             // API 16-18 使用自定义文件对话框，需先申请存储权限
             if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_SAVE)) {
@@ -1069,7 +1084,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             // 文件有效性在 LoadM3U 解析阶段保证（无效行自动跳过）。
             intent.setType("*/*");
             intent.putExtra(Intent.EXTRA_TITLE, "playlist.m3u");
-            startActivityForResult(intent, ACTION_LOAD_FILE);
+            loadFileLauncher.launch(intent);
         } else {
             // API 16-18 使用自定义文件对话框，需先申请存储权限
             if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_LOAD)) {
@@ -1798,11 +1813,21 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         invalidateOptionsMenu();
     }
     
-    private void initAppLanguage() {
-        if (sharedPref == null) {
-            sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
-        }
-        String language = sharedPref.getString("app_language", "system");
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(applyAppLanguage(base));
+    }
+
+    /**
+     * 应用内语言：读偏好生成 Configuration，经 createConfigurationContext 注入
+     * 基础 Context（替代已过时的 Resources.updateConfiguration 模式）。
+     * 切换语言走 FragmentSettings 的 recreate()，重建时本方法重新执行生效。
+     * Locale.setDefault 仍需全局设置，供服务/工具类等非 Activity 场景跟随。
+     */
+    private static Context applyAppLanguage(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String language = prefs.getString("app_language", "system");
+
         Locale locale;
         if (language.equals("system") || language.isEmpty()) {
             locale = Locale.getDefault();
@@ -1813,8 +1838,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
         Locale.setDefault(locale);
         android.content.res.Configuration config = new android.content.res.Configuration();
-        // minSdk 23 恒 ≥ JELLY_BEAN_MR1(17)，setLocale 恒可用（原低版本 config.locale 分支已删）
         config.setLocale(locale);
-        getResources().updateConfiguration(config, getResources().getDisplayMetrics());
+        return context.createConfigurationContext(config);
     }
 }

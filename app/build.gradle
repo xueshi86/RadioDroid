@@ -174,11 +174,13 @@ dependencies {
     
     implementation 'com.github.ByteHamster:SearchPreference:v2.3.0'
 
-    implementation 'androidx.room:room-runtime:2.2.6'
+    implementation 'androidx.room:room-runtime:2.4.3'
+    // Room 的 Paging3 适配（DAO 返回 PagingSource）需要 room-paging（Room 2.4+）
+    implementation 'androidx.room:room-paging:2.4.3'
     androidTestImplementation("androidx.test.espresso:espresso-contrib:3.4.0") {
         exclude group: 'org.checkerframework', module: 'checker'
     }
-    annotationProcessor 'androidx.room:room-compiler:2.2.6'
+    annotationProcessor 'androidx.room:room-compiler:2.4.3'
 
     implementation "androidx.lifecycle:lifecycle-extensions:2.2.0"
     implementation "androidx.lifecycle:lifecycle-common-java8:2.5.1"

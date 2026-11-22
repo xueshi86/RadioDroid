@@ -6,8 +6,10 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
-import androidx.paging.LivePagedListBuilder;
-import androidx.paging.PagedList;
+import androidx.paging.PagingConfig;
+import androidx.paging.PagingData;
+import androidx.paging.PagingLiveData;
+import androidx.paging.Pager;
 
 import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
 
@@ -31,8 +33,8 @@ public class TrackHistoryRepository {
 
     private final Context appContext;
     private final Executor queryExecutor;
-    private final LiveData<PagedList<TrackHistoryEntry>> allHistoryPaged;
-    private final PagedList.Config pagedConfig;
+    private final LiveData<PagingData<TrackHistoryEntry>> allHistoryPaged;
+    private final PagingConfig pagedConfig;
 
     // For performance reasons we don't want to enforce history limit on every insert
     private final static int TRUNCATE_FREQUENCY = 20;
@@ -44,15 +46,10 @@ public class TrackHistoryRepository {
 
         queryExecutor = db.getQueryExecutor();
 
-        pagedConfig = new PagedList.Config.Builder()
-                .setPageSize(HISTORY_PAGE_SIZE)
-                .setEnablePlaceholders(true)
-                .build();
+        pagedConfig = new PagingConfig(HISTORY_PAGE_SIZE);
 
-        allHistoryPaged = new LivePagedListBuilder<>(
-                db.songHistoryDao().getAllHistoryPositional(),
-                pagedConfig)
-                .build();
+        allHistoryPaged = PagingLiveData.getLiveData(
+                new Pager<>(pagedConfig, () -> dao().getAllHistoryPositional()));
     }
 
     /**
@@ -63,15 +60,13 @@ public class TrackHistoryRepository {
         return RadioDroidDatabase.getDatabase(appContext).songHistoryDao();
     }
 
-    public LiveData<PagedList<TrackHistoryEntry>> getAllHistoryPaged() {
+    public LiveData<PagingData<TrackHistoryEntry>> getAllHistoryPaged() {
         return allHistoryPaged;
     }
 
-    public LiveData<PagedList<TrackHistoryEntry>> getStationHistoryPaged(String stationUuid) {
-        return new LivePagedListBuilder<>(
-                dao().getStationHistoryPositional(stationUuid),
-                pagedConfig)
-                .build();
+    public LiveData<PagingData<TrackHistoryEntry>> getStationHistoryPaged(String stationUuid) {
+        return PagingLiveData.getLiveData(
+                new Pager<>(pagedConfig, () -> dao().getStationHistoryPositional(stationUuid)));
     }
 
     public void insert(final TrackHistoryEntry historyEntry) {
