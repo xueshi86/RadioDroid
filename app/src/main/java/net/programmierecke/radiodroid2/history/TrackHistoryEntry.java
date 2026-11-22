@@ -7,10 +7,12 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
+import java.io.Serializable;
 import java.util.Date;
 
 @Entity(tableName = "track_history")
-public class TrackHistoryEntry {
+// Serializable 仅用于把条目经 Fragment arguments 传给详情弹窗并在配置更改后恢复
+public class TrackHistoryEntry implements Serializable {
 
     @PrimaryKey(autoGenerate = true)
     public int uid;

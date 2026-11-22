@@ -55,8 +55,8 @@ public class StationSwitchSheetDialog extends BottomSheetDialogFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setRetainInstance(true);
-
+        // 不再使用 setRetainInstance：视图与页签状态均由 onCreateView 重建初始化，
+        // 数据实时取自收藏/历史管理器，配置更改时按 DialogFragment 默认重建即可
         View view = inflater.inflate(R.layout.dialog_station_switch_sheet, container, false);
 
         textTabFavorites = view.findViewById(R.id.textTabFavorites);

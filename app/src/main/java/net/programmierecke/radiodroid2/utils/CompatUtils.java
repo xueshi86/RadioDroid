@@ -42,6 +42,18 @@ public final class CompatUtils {
     }
 
     /**
+     * Bundle.getParcelable(String) 自 API 33 起由带类型参数的重载取代。
+     */
+    @Nullable
+    @SuppressWarnings({"deprecation", "unchecked"})
+    public static <T extends Parcelable> T getParcelable(Bundle bundle, String key, Class<T> clazz) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return bundle.getParcelable(key, clazz);
+        }
+        return (T) bundle.getParcelable(key);
+    }
+
+    /**
      * Bundle.getSerializable(String) 自 API 33 起由带类型参数的重载取代。
      */
     @Nullable

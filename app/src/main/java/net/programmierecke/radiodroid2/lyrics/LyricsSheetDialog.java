@@ -66,8 +66,8 @@ public class LyricsSheetDialog extends BottomSheetDialogFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setRetainInstance(true);
-
+        // 不再使用 setRetainInstance：歌词状态已由 onSaveInstanceState/onCreateView 的
+        // savedInstanceState 恢复路径保存（STATE_* 键），配置更改时按 DialogFragment 默认重建
         View view = inflater.inflate(R.layout.dialog_lyrics_sheet, container, false);
 
         textViewTitle = view.findViewById(R.id.textViewLyricsTitle);

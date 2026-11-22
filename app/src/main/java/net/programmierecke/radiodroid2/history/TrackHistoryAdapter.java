@@ -166,7 +166,7 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
     }
 
     private void showTrackInfoDialog(final TrackHistoryEntry historyEntry) {
-        TrackHistoryInfoDialog trackHistoryInfoDialog = new TrackHistoryInfoDialog(historyEntry);
+        TrackHistoryInfoDialog trackHistoryInfoDialog = TrackHistoryInfoDialog.newInstance(historyEntry);
         trackHistoryInfoDialog.show(activity.getSupportFragmentManager(), TrackHistoryInfoDialog.FRAGMENT_TAG);
     }
 

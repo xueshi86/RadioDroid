@@ -61,6 +61,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；**AsyncTask 与 Observable/Observer 警告清零**
 - **新暴露**（此前被 100 条截断隐藏，约 99 条，待后续逐批处理）：`onActivityCreated` ×10、`getAdapterPosition` ×9、`Thread.getId` ×7、`NetworkInfo`/`CONNECTIVITY_ACTION` ×14、`FragmentPagerAdapter` ×5（→ FragmentStateAdapter）、`JobIntentService` ×4（→ WorkManager）、`setRetainInstance` ×4（→ ViewModel）、`KeyPairGeneratorSpec` ×9（→ KeyGenParameterSpec）、`requestAudioFocus` 等音频焦点 ×5、`WifiManager` 常量 ×4、`stopForeground`/`getParcelableExtra`/`getFragmentManager`/`getSerializable`/`Resources.getDrawable` 等一行级项约 20 条
 
+**过时 API 清理（结构性迁移批次，28 → 0 条，警告清零）**
+
+- **WebDAV 凭据加密**：`KeyPairGeneratorSpec` → `KeyGenParameterSpec`（API 23+，与 minSdk 23 对齐后无版本分支），证书 subject/序列号/有效期 1:1 迁移，并显式声明 PKCS1 padding 与加解密用途位；AndroidKeyStore 中旧密钥持久保存，升级安装后已存的 WebDAV 密码仍可正常解密
+- **播放服务去 JobIntentService**：全项目无 `enqueueWork` 调用且 `onHandleWork` 为空实现（纯继承残留），`PlayerService` 基类改为 `Service`；`onStartCommand` 显式返回 `START_REDELIVER_INTENT` 保持原「服务被杀后重启并重投递 intent」语义
+- **主页页签迁移 ViewPager2**：`layout_tabs.xml` 与 `FragmentTabs` 由 ViewPager1 + 已过时 `FragmentPagerAdapter` 迁移至 **ViewPager2 + FragmentStateAdapter**；TabLayout 联动改 `TabLayoutMediator`（删除 support 库 bug 时期遗留的 post workaround）；当前显示 fragment 按 FragmentStateAdapter 的 `"f"+itemId` tag 规则查询（`getCurrentVisibleFragment`/`getLocalStationsFragment`），页面切换监听改 `OnPageChangeCallback`
+- **CONNECTIVITY_ACTION 广播清零**：`ConnectivityChecker` 的广播回退分支在 minSdk 23 下恒不执行（`SDK_INT >= LOLLIPOP` 恒真），直接删除整个死分支；`ExoPlayerWrapper` 的网络恢复监听（断流挂起 → 网络恢复续播）改用 `ConnectivityManager.NetworkCallback`（`onAvailable` 触发恢复，固定主线程回调），替代已过时的 `CONNECTIVITY_ACTION` 广播
+- **setRetainInstance ×4**：换台弹窗（页签状态本就每次重建重置）与歌词弹窗（已有 `onSaveInstanceState` 恢复路径）直接移除调用；曲目详情弹窗改 `TrackHistoryEntry`（新增 `Serializable`）经 arguments 传递 + `newInstance` 工厂 + 无参构造（此前仅靠 retain 保住构造注入字段，进程恢复会崩溃的隐患一并消除）；播放器选择弹窗的 `MPDClient` 改从 Application 单例获取（与调用方传入来源一致）、点播电台经 arguments（`Parcelable`）传递
+- **工具补充**：`CompatUtils` 新增 Bundle 版 `getParcelable` API 33 分档
+- **验证**：free/play 双渠道全量重编译 **deprecation 警告清零（0 条）**，单元测试全部通过；真机回归建议覆盖：主页页签切换与 TabLayout 联动、断网恢复播放（断流 → 恢复 → 续播）、WebDAV 已存密码解密、换台/MPD 播放器选择弹窗旋转
+- **行为差异说明**：ViewPager2 对非相邻页 fragment 采取销毁重建策略（旧 FragmentPagerAdapter 仅 detach），5 个页签数据均实时取自数据库/Repository，切回后自动重载，无状态丢失
+
 **过时 API 清理（低风险批次，99 → 28 条）**
 
 - **机械替换**：`Fragment.onActivityCreated` → `onViewCreated` ×5 类（历史/收藏/本地电台/多搜索/列表基类，注释与日志文案同步更新）；`ViewHolder.getAdapterPosition` → `getBindingAdapterPosition` ×9（4 个 Adapter/手势工具类）；`Fragment.getFragmentManager` → `getParentFragmentManager` ×3（FragmentSettings）

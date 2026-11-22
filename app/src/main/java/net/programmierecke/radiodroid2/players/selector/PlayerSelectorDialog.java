@@ -35,10 +35,13 @@ import net.programmierecke.radiodroid2.station.DataRadioStation;
 import java.util.List;
 
 import static net.programmierecke.radiodroid2.Utils.parseIntWithDefault;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 
 public class PlayerSelectorDialog extends BottomSheetDialogFragment {
 
     public static final String FRAGMENT_TAG = "mpd_servers_dialog_fragment";
+
+    private static final String ARG_STATION_TO_PLAY = "arg_station_to_play";
 
     private MPDClient mpdClient;
     private DataRadioStation stationToPlay;
@@ -53,13 +56,21 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
     private Button btnEnableMPD;
     private Button btnAddMPDServer;
 
-    public PlayerSelectorDialog(@NonNull MPDClient mpdClient) {
-        this.mpdClient = mpdClient;
+    /**
+     * setRetainInstance 已移除：MPDClient 从 Application 单例获取，点播电台经
+     * arguments（Parcelable）传递，配置更改后由系统用无参构造重建并取回数据。
+     */
+    public PlayerSelectorDialog() {
     }
 
-    public PlayerSelectorDialog(@NonNull MPDClient mpdClient, @NonNull DataRadioStation stationToPlay) {
-        this.mpdClient = mpdClient;
-        this.stationToPlay = stationToPlay;
+    public static PlayerSelectorDialog newInstance(@Nullable DataRadioStation stationToPlay) {
+        PlayerSelectorDialog dialog = new PlayerSelectorDialog();
+        Bundle args = new Bundle();
+        if (stationToPlay != null) {
+            args.putParcelable(ARG_STATION_TO_PLAY, stationToPlay);
+        }
+        dialog.setArguments(args);
+        return dialog;
     }
 
     @Override
@@ -71,12 +82,12 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setRetainInstance(true);
-
         View view = inflater.inflate(R.layout.dialog_mpd_servers, container, false);
 
         RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
-        serversRepository = radioDroidApp.getMpdClient().getMpdServersRepository();
+        mpdClient = radioDroidApp.getMpdClient();
+        stationToPlay = getArguments() != null ? CompatUtils.getParcelable(getArguments(), ARG_STATION_TO_PLAY, DataRadioStation.class) : null;
+        serversRepository = mpdClient.getMpdServersRepository();
 
         recyclerViewServers = view.findViewById(R.id.recyclerViewMPDServers);
         GridLayoutManager llm = new GridLayoutManager(getContext(), 2, RecyclerView.VERTICAL, false);

@@ -410,7 +410,7 @@ public class Utils {
             return;
         }
 
-        PlayerSelectorDialog playerSelectorDialogFragment = new PlayerSelectorDialog(radioDroidApp.getMpdClient(), station);
+        PlayerSelectorDialog playerSelectorDialogFragment = PlayerSelectorDialog.newInstance(station);
         playerSelectorDialogFragment.show(fragmentManager, PlayerSelectorDialog.FRAGMENT_TAG);
     }
 

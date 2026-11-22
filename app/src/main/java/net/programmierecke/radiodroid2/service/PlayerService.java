@@ -39,7 +39,6 @@ import android.support.v4.media.MediaMetadataCompat;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.JobIntentService;
 import androidx.media.app.NotificationCompat.MediaStyle;
 import androidx.media.session.MediaButtonReceiver;
 
@@ -91,7 +90,7 @@ import net.programmierecke.radiodroid2.ui.EqualizerActivity;
 
 import static android.content.Intent.ACTION_MEDIA_BUTTON;
 
-public class PlayerService extends JobIntentService implements RadioPlayer.PlayerListener {
+public class PlayerService extends Service implements RadioPlayer.PlayerListener {
 
     protected static final int NOTIFY_ID = 1;
     private static final String NOTIFICATION_CHANNEL_ID = "default";
@@ -868,7 +867,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             }
         }
 
-        return super.onStartCommand(intent, flags, startId);
+        // 原 JobIntentService.onStartCommand 的返回语义：服务被杀后重启并重投递 intent
+        return START_REDELIVER_INTENT;
     }
 
     private void playWithoutWarnings(DataRadioStation station) {
@@ -2637,10 +2637,6 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                 });
             }
         });
-    }
-
-    @Override
-    protected void onHandleWork(@NonNull Intent intent) {
     }
 
     // ============ 音量曲线补偿 ============

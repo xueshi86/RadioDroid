@@ -2,12 +2,12 @@ package net.programmierecke.radiodroid2.players.exoplayer;
 
 
 import android.app.ActivityManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -114,23 +114,54 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     // 音量渐入由 PlayerService 统一控制，ExoPlayerWrapper 只负责静音启动
 
-    private final BroadcastReceiver networkChangedReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (fullStopTask != null && player != null && audioSource != null && Utils.hasAnyConnection(context)) {
-                Log.i(TAG, "Regained connection. Resuming playback.");
+    /**
+     * 网络恢复监听：播放中断（fullStopTask 挂起）后网络重新可用时恢复播放。
+     * CONNECTIVITY_ACTION 广播自 API 24 起仅对已过时的注册方式投递且不可靠，
+     * 统一改用 NetworkCallback（API 21+），回调固定在主线程执行。
+     */
+    private ConnectivityManager.NetworkCallback networkMonitorCallback;
 
-                cancelStopTask();
-
-                player.setMediaSource(audioSource);
-                player.prepare();
-                player.setPlayWhenReady(true);
-                // 与 playRemote 的兜底逻辑保持一致：网络恢复恢复播放后也启动轮询，
-                // 避免 STATE_READY 回调延迟/丢失时长时间静音无 Playing 通知
-                startReadyPolling(playSessionId);
-            }
+    private void registerNetworkMonitor(Context context) {
+        if (networkMonitorCallback != null) {
+            return;
         }
-    };
+        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return;
+        }
+        networkMonitorCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                if (fullStopTask != null && player != null && audioSource != null) {
+                    Log.i(TAG, "Regained connection. Resuming playback.");
+
+                    cancelStopTask();
+
+                    player.setMediaSource(audioSource);
+                    player.prepare();
+                    player.setPlayWhenReady(true);
+                    // 与 playRemote 的兜底逻辑保持一致：网络恢复恢复播放后也启动轮询，
+                    // 避免 STATE_READY 回调延迟/丢失时长时间静音无 Playing 通知
+                    startReadyPolling(playSessionId);
+                }
+            }
+        };
+        cm.registerNetworkCallback(
+                new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .build(),
+                networkMonitorCallback, new Handler(Looper.getMainLooper()));
+    }
+
+    private void unregisterNetworkMonitor(Context context) {
+        if (networkMonitorCallback != null) {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                cm.unregisterNetworkCallback(networkMonitorCallback);
+            }
+            networkMonitorCallback = null;
+        }
+    }
 
     @Override
     public void playRemote(@NonNull OkHttpClient httpClient, @NonNull String streamUrl, @NonNull Context context, boolean isAlarm) {
@@ -320,7 +351,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         };
         playerThreadHandler.postDelayed(playbackDelayRunnable, playbackDelayMs);
 
-        context.registerReceiver(networkChangedReceiver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+        registerNetworkMonitor(context);
 
         // State changed will be called when audio session id is available.
     }
@@ -333,7 +364,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         cancelPlaybackDelay();
 
         if (player != null) {
-            context.unregisterReceiver(networkChangedReceiver);
+            unregisterNetworkMonitor(context);
             player.stop();
             player.release();
             player = null;
@@ -348,7 +379,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         cancelPlaybackDelay();
 
         if (player != null) {
-            context.unregisterReceiver(networkChangedReceiver);
+            unregisterNetworkMonitor(context);
             player.stop();
             player.release();
             player = null;

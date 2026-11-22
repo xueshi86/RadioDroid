@@ -9,13 +9,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentPagerAdapter;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import net.programmierecke.radiodroid2.interfaces.IFragmentRefreshable;
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable;
@@ -38,7 +39,7 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
     private static final int IDX_CHANGED_LATELY = 3;
     private static final int IDX_MULTI_SEARCH = 4;
 
-    public static ViewPager viewPager;
+    public static ViewPager2 viewPager;
 
     private String queuedSearchQuery;
     private StationsFilter.SearchStyle queuedSearchStyle;
@@ -51,24 +52,16 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View x = inflater.inflate(R.layout.layout_tabs, null);
         final TabLayout tabLayout = getActivity().findViewById(R.id.tabs);
-        viewPager = (ViewPager) x.findViewById(R.id.viewpager);
+        viewPager = (ViewPager2) x.findViewById(R.id.viewpager);
 
         setupViewPager(viewPager);
 
-        viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
-            @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-            }
-
+        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
                 if (getActivity() != null) {
                     getActivity().invalidateOptionsMenu();
                 }
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int state) {
             }
         });
 
@@ -79,19 +72,12 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
             queuedSearchStyle = StationsFilter.SearchStyle.ByName;
         }
 
-        /*
-         * Now , this is a workaround ,
-         * The setupWithViewPager doesn't works without the runnable .
-         * Maybe a Support Library Bug .
-         */
-
-        tabLayout.post(new Runnable() {
-            @Override
-            public void run() {
-                if(getContext() != null)
-                    tabLayout.setupWithViewPager(viewPager);
-            }
-        });
+        // TabLayout 与 ViewPager2 的联动（替代已过时的 FragmentPagerAdapter + setupWithViewPager）
+        if (getContext() != null) {
+            new TabLayoutMediator(tabLayout, viewPager,
+                    (tab, position) -> tab.setText(viewPagerAdapter.pageTitleText(position)))
+                    .attach();
+        }
 
         return x;
     }
@@ -116,11 +102,11 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
         if (viewPager != null && viewPagerAdapter != null) {
             int currentItem = viewPager.getCurrentItem();
             if (currentItem >= 0 && currentItem < viewPagerAdapter.mFragmentList.size()) {
-                // ViewPager 实际显示的是 FragmentManager 按标签复用的实例；
-                // FragmentTabs 视图重建后 mFragmentList 里的新实例并不会显示（无 view、无数据），
-                // 必须按 FragmentPagerAdapter 的 tag 规则取真正显示中的实例，否则
+                // ViewPager2 实际显示的是 FragmentManager 按 FragmentStateAdapter tag 规则
+                // 复用的实例；FragmentTabs 视图重建后 mFragmentList 里的新实例并不会显示
+                // （无 view、无数据），必须按 "f"+itemId 取真正显示中的实例，否则
                 // 工具栏排序等操作会落在未 attach 的实例上而失效
-                String tag = "android:switcher:" + viewPager.getId() + ":" + currentItem;
+                String tag = "f" + viewPagerAdapter.getItemId(currentItem);
                 Fragment shown = getChildFragmentManager().findFragmentByTag(tag);
                 if (shown != null) {
                     return shown;
@@ -135,6 +121,14 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
      * 提供"本地电台"页实例，供 ActivityMain 在无播放历史时获取用户当前显示的本地电台列表。
      */
     public FragmentLocalStations getLocalStationsFragment() {
+        // 优先按 FragmentStateAdapter 的 tag 取真正显示中的实例（配置重建后
+        // fragments[] 里的新实例未被 attach），兜底回退到预创建实例
+        if (viewPagerAdapter != null) {
+            Fragment shown = getChildFragmentManager().findFragmentByTag("f" + viewPagerAdapter.getItemId(IDX_LOCAL));
+            if (shown instanceof FragmentLocalStations) {
+                return (FragmentLocalStations) shown;
+            }
+        }
         return (FragmentLocalStations) fragments[IDX_LOCAL];
     }
 
@@ -162,7 +156,7 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
         return null;
     }
 
-    private void setupViewPager(ViewPager viewPager) {
+    private void setupViewPager(ViewPager2 viewPager) {
         String countryCode = getCountryCode();
 
         fragments[IDX_LOCAL] = new FragmentLocalStations();
@@ -176,8 +170,7 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
             fragments[i].setArguments(bundle);
         }
 
-        FragmentManager m = getChildFragmentManager();
-        viewPagerAdapter = new ViewPagerAdapter(m);
+        viewPagerAdapter = new ViewPagerAdapter(this);
         if (countryCode != null){
             viewPagerAdapter.addFragment(fragments[IDX_LOCAL], R.string.action_local);
         }
@@ -209,21 +202,22 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
         }
     }
 
-    class ViewPagerAdapter extends FragmentPagerAdapter {
+    class ViewPagerAdapter extends FragmentStateAdapter {
         private final List<Fragment> mFragmentList = new ArrayList<>();
         private final List<Integer> mFragmentTitleList = new ArrayList<Integer>();
 
-        public ViewPagerAdapter(FragmentManager manager) {
-            super(manager);
+        ViewPagerAdapter(FragmentTabs fragment) {
+            super(fragment);
         }
 
+        @NonNull
         @Override
-        public Fragment getItem(int position) {
+        public Fragment createFragment(int position) {
             return mFragmentList.get(position);
         }
 
         @Override
-        public int getCount() {
+        public int getItemCount() {
             return mFragmentList.size();
         }
 
@@ -232,8 +226,7 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
             mFragmentTitleList.add(title);
         }
 
-        @Override
-        public CharSequence getPageTitle(int position) {
+        CharSequence pageTitleText(int position) {
             Resources res = getResources();
             return res.getString(mFragmentTitleList.get(position));
         }

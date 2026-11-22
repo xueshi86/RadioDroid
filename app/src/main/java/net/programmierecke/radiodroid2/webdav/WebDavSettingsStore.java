@@ -3,7 +3,8 @@ package net.programmierecke.radiodroid2.webdav;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.security.KeyPairGeneratorSpec;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
 import java.math.BigInteger;
@@ -132,7 +133,6 @@ public final class WebDavSettingsStore {
         return new String(cipher.doFinal(Base64.decode(value, Base64.DEFAULT)), Charset.forName("UTF-8"));
     }
 
-    @SuppressLint("NewApi")
     private KeyPair getOrCreateKeyPair() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
@@ -144,12 +144,15 @@ public final class WebDavSettingsStore {
         Calendar start = Calendar.getInstance();
         Calendar end = Calendar.getInstance();
         end.add(Calendar.YEAR, 20);
-        KeyPairGeneratorSpec spec = new KeyPairGeneratorSpec.Builder(context)
-                .setAlias(KEY_ALIAS)
-                .setSubject(new X500Principal("CN=" + KEY_ALIAS))
-                .setSerialNumber(BigInteger.ONE)
-                .setStartDate(start.getTime())
-                .setEndDate(end.getTime())
+        // KeyGenParameterSpec（API 23+）替代已过时的 KeyPairGeneratorSpec；
+        // 旧 key 由 AndroidKeyStore 持久保存，升级后仍可直接解密
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setCertificateSubject(new X500Principal("CN=" + KEY_ALIAS))
+                .setCertificateSerialNumber(BigInteger.ONE)
+                .setCertificateNotBefore(start.getTime())
+                .setCertificateNotAfter(end.getTime())
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
                 .build();
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA", "AndroidKeyStore");
         generator.initialize(spec);

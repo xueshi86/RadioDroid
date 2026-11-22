@@ -1267,7 +1267,7 @@ public class FragmentPlayerFull extends Fragment {
         // endTime 早于 startTime 表示曲目仍在播放，与曲目历史的"正在播放"语义一致
         entry.endTime = new Date(0);
 
-        new TrackHistoryInfoDialog(entry).show(requireActivity().getSupportFragmentManager(), TrackHistoryInfoDialog.FRAGMENT_TAG);
+        TrackHistoryInfoDialog.newInstance(entry).show(requireActivity().getSupportFragmentManager(), TrackHistoryInfoDialog.FRAGMENT_TAG);
     }
 
     private void updateConnectionTypeIcon() {

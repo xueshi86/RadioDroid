@@ -35,6 +35,7 @@ import net.programmierecke.radiodroid2.lyrics.LyricsSheetDialog;
 
 import java.text.DateFormat;
 import java.util.Objects;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 
 public class TrackHistoryInfoDialog extends BottomSheetDialogFragment {
 
@@ -44,23 +45,35 @@ public class TrackHistoryInfoDialog extends BottomSheetDialogFragment {
     // 任何兼容 fork 均可响应；仅当用户在设置中选择“外部歌词应用”时使用
     private static final String ACTION_GET_LYRICS = "com.geecko.QuickLyric.getLyrics";
 
-    private final TrackHistoryEntry historyEntry;
+    private static final String ARG_ENTRY = "arg_entry";
 
-    public TrackHistoryInfoDialog(TrackHistoryEntry historyEntry) {
-        this.historyEntry = historyEntry;
+    private TrackHistoryEntry historyEntry;
+
+    /**
+     * setRetainInstance 已移除：条目经 arguments（Serializable）传递，
+     * 配置更改/进程恢复后由系统用无参构造重建并从 arguments 取回数据。
+     */
+    public TrackHistoryInfoDialog() {
+    }
+
+    public static TrackHistoryInfoDialog newInstance(@NonNull TrackHistoryEntry historyEntry) {
+        TrackHistoryInfoDialog dialog = new TrackHistoryInfoDialog();
+        Bundle args = new Bundle();
+        args.putSerializable(ARG_ENTRY, historyEntry);
+        dialog.setArguments(args);
+        return dialog;
     }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setStyle(STYLE_NORMAL, Utils.getBottomSheetDialogThemeResId(requireContext()));
+        historyEntry = CompatUtils.getSerializable(requireArguments(), ARG_ENTRY, TrackHistoryEntry.class);
     }
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        setRetainInstance(true);
-
         View view = inflater.inflate(R.layout.dialog_track_history_details, container, false);
 
         AppCompatImageView imageViewTrackArt = view.findViewById(R.id.imageViewTrackArt);
