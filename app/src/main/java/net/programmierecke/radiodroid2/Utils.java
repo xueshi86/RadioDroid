@@ -646,7 +646,7 @@ public class Utils {
             final Configuration baseConfig = context.getResources().getConfiguration();
             for (String language : new String[]{"zh", "en", "ru", "es", "de", "fr", "it", "el"}) {
                 Configuration config = new Configuration(baseConfig);
-                config.setLocale(new Locale(language));
+                config.setLocale(Locale.forLanguageTag(language));
                 Resources resources = context.createConfigurationContext(config).getResources();
                 for (int i = 0; i < STARTUP_ACTION_STRING_IDS.length; i++) {
                     if (value.equals(resources.getString(STARTUP_ACTION_STRING_IDS[i]))) {

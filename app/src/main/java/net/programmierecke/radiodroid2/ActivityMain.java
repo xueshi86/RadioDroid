@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
@@ -33,7 +34,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.view.GravityCompat;
-import androidx.core.view.MenuItemCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import androidx.fragment.app.Fragment;
@@ -102,7 +102,7 @@ import static net.programmierecke.radiodroid2.service.MediaSessionCallback.EXTRA
 
 public class ActivityMain extends AppCompatActivity implements SearchView.OnQueryTextListener,
         NavigationView.OnNavigationItemSelectedListener,
-        BottomNavigationView.OnNavigationItemSelectedListener,
+        BottomNavigationView.OnItemSelectedListener,
         FileDialog.OnFileSelectedListener,
         SearchPreferenceResultListener,
         CastAwareActivity {
@@ -231,7 +231,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         mBottomNavigationView = findViewById(R.id.bottom_navigation);
 
         if (Utils.bottomNavigationEnabled(this)) {
-            mBottomNavigationView.setOnNavigationItemSelectedListener(this);
+            mBottomNavigationView.setOnItemSelectedListener(this);
             mNavigationView.setVisibility(View.GONE);
             mNavigationView.getLayoutParams().width = 0;
         } else {
@@ -287,7 +287,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         coordinatorLayoutParams.setBehavior(appBarLayoutBehavior);
 
         playerBottomSheet = BottomSheetBehavior.from(findViewById(R.id.bottom_sheet));
-        playerBottomSheet.setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
+        playerBottomSheet.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
             private int oldState = BottomSheetBehavior.STATE_COLLAPSED;
 
             @Override
@@ -400,7 +400,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             // 如果是从搜索按钮点击进入的，需要自动切换到搜索标签页
             if (menuItem == null && selectedMenuItem == R.id.nav_item_stations) {
                 // 延迟执行，确保FragmentTabs已经完全初始化
-                new android.os.Handler().postDelayed(() -> {
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                     Fragment currentFragment = mFragmentManager.findFragmentById(R.id.containerView);
                     if (currentFragment instanceof FragmentTabs) {
                         ((FragmentTabs) currentFragment).search(StationsFilter.SearchStyle.ByName, "");
@@ -723,7 +723,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         menuItemSort = menu.findItem(R.id.action_sort);
         menuItemCast = menu.findItem(R.id.media_route_menu_item);
         // 移除SearchView，直接使用onOptionsItemSelected处理点击事件跳转到多条件搜索界面
-        MenuItemCompat.setActionView(menuItemSearch, null);
+        menuItemSearch.setActionView(null);
 
         menuItemSleepTimer.setVisible(false);
         menuItemSearch.setVisible(false);
@@ -1448,7 +1448,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
         if (Utils.STARTUP_ACTION_PLAYER.equals(startupAction)) {
             selectMenuItem(R.id.nav_item_stations);
-            new android.os.Handler().postDelayed(() -> playerBottomSheet.setState(BottomSheetBehavior.STATE_EXPANDED), 300);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> playerBottomSheet.setState(BottomSheetBehavior.STATE_EXPANDED), 300);
             return;
         }
 
@@ -1804,35 +1804,17 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         }
         String language = sharedPref.getString("app_language", "system");
         Locale locale;
-        if (language.equals("system")) {
+        if (language.equals("system") || language.isEmpty()) {
             locale = Locale.getDefault();
-        } else if (language.equals("en")) {
-            locale = new Locale("en");
-        } else if (language.equals("zh")) {
-            locale = new Locale("zh");
-        } else if (language.equals("es")) {
-            locale = new Locale("es");
-        } else if (language.equals("ru")) {
-            locale = new Locale("ru");
-        } else if (language.equals("de")) {
-            locale = new Locale("de");
-        } else if (language.equals("fr")) {
-            locale = new Locale("fr");
-        } else if (language.equals("it")) {
-            locale = new Locale("it");
-        } else if (language.equals("el")) {
-            locale = new Locale("el");
         } else {
-            locale = Locale.getDefault();
+            // forLanguageTag 替代已过时的 new Locale(String) 构造（"en"/"zh" 等单语言码即合法 BCP-47 标签）
+            locale = Locale.forLanguageTag(language);
         }
-        
+
         Locale.setDefault(locale);
         android.content.res.Configuration config = new android.content.res.Configuration();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            config.setLocale(locale);
-        } else {
-            config.locale = locale;
-        }
+        // minSdk 23 恒 ≥ JELLY_BEAN_MR1(17)，setLocale 恒可用（原低版本 config.locale 分支已删）
+        config.setLocale(locale);
         getResources().updateConfiguration(config, getResources().getDisplayMetrics());
     }
 }

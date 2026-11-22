@@ -16,6 +16,7 @@ import android.text.TextPaint;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
@@ -45,7 +46,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Observer;
-import androidx.lifecycle.ViewModelProviders;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.paging.PagedList;
 import androidx.preference.PreferenceManager;
@@ -633,7 +634,7 @@ public class FragmentPlayerFull extends Fragment {
         });
         updateEmptyState(historyAndRecordsPagerAdapter.emptySongHistory, historyAndRecordsPagerAdapter.recyclerViewSongHistory);
 
-        trackHistoryViewModel = ViewModelProviders.of(this).get(TrackHistoryViewModel.class);
+        trackHistoryViewModel = new ViewModelProvider(this).get(TrackHistoryViewModel.class);
         trackHistoryViewModel.getStationHistoryPaged().observe(getViewLifecycleOwner(), new Observer<PagedList<TrackHistoryEntry>>() {
             @Override
             public void onChanged(@Nullable PagedList<TrackHistoryEntry> songHistoryEntries) {
@@ -736,7 +737,7 @@ public class FragmentPlayerFull extends Fragment {
                 }
                 
                 // 添加延迟检查，看看状态是否改变
-                new Handler().postDelayed(new Runnable() {
+                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         
@@ -1929,7 +1930,8 @@ public class FragmentPlayerFull extends Fragment {
         String country = "";
         if (!TextUtils.isEmpty(station.CountryCode)) {
             try {
-                country = new Locale("", station.CountryCode).getDisplayCountry();
+                // Builder.setRegion 替代已过时的 new Locale("", region) 构造，无效码由已有 try-catch 兜底
+                country = new Locale.Builder().setRegion(station.CountryCode).build().getDisplayCountry();
             } catch (Exception e) {
                 country = station.CountryCode;
             }

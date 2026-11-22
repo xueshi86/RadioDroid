@@ -253,6 +253,10 @@ public abstract class CustomFilter {
      * handled in the UI thread.</p>
      */
     private class ResultsHandler extends Handler {
+        ResultsHandler() {
+            // 显式指定主线程 Looper，替代已过时的 Handler 无参构造
+            super(Looper.getMainLooper());
+        }
         /**
          * <p>Messages received from the request handler are processed in the
          * UI thread. The processing involves calling

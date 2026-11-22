@@ -32,6 +32,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **行为不变**：被删分支在 Android 6.0+ 上从未执行；低内存机型缓冲压缩逻辑保留（改为无条件判断 `isLowRamDevice`）；注释中保留的「Android 5.x 爆音」等表述为历史根因说明，对应渐入/轮询兜底逻辑在全部版本上仍有效
 - **验证**：free/play 双渠道编译通过
 
+**清理编译期过时 API 警告（简单批次）**
+
+- **背景**：javac 报告约 100 条 `[deprecation]` 警告（API 被标记过时，仅提示不影响编译运行）；本轮修复其中所有一行级/低风险项，其余结构性迁移项按需逐步处理
+- **修复**：①`Handler` 无参构造改显式 `Looper.getMainLooper()`（13 处，含 `CustomFilter.ResultsHandler` 补显式 super）；②`new Locale(String)`/`Locale(String,String)` 改 `Locale.forLanguageTag`/`Locale.Builder`（应用语言初始化、启动动作反查、地区胶囊，共 11 处，语言初始化 if-链同步收敛为一行）；③`StationSaveManager` 误用的已废弃 framework 类 `android.preference.PreferenceManager` 改为 `androidx.preference.PreferenceManager`（6 条警告）；④底部导航 `setOnNavigationItemSelectedListener` → `setOnItemSelectedListener`、底部弹层 `setBottomSheetCallback` → `addBottomSheetCallback`、移除无用的 `MenuItemCompat`；⑤`ViewModelProviders.of` → `ViewModelProvider(this)`；⑥耳机键事件 `getParcelableExtra` 按 API 33 分支使用类型化新 API（旧分支 `@SuppressWarnings` 保留）；⑦删除 minSdk 23 后恒真的 `JELLY_BEAN_MR1` 死分支（应用语言初始化处 `config.locale` 分支）；⑧无 UUID 旧电台回退查询 `Utils.getStationById` 仍是有效功能路径，调用处显式 `@SuppressWarnings`
+- **构建**：`app/build.gradle` 永久开启 `-Xlint:deprecation`，今后过时 API 均输出具体位置便于持续治理
+- **遗留**（结构性迁移项，功能正常，逐项按需处理）：AsyncTask ×5 处（可改 Executor/协程）、`Observable`/`Observer` ×20 条（播放器↔UI 通知链，可改自定义监听接口）、Paging 2 `PagedList` ×4（迁移 Paging 3）、`Fragment.onActivityCreated` ×4、`startActivityForResult` ×2（可改 ActivityResultLauncher）、`NetworkInfo`/`ConnectivityManager` ×6（可改 `NetworkCapabilities`）、`Window` 状态栏/导航栏着色 ×2（可改 EdgeToEdge）、`Fragment.requestPermissions` ×1、语言应用处 `Resources.updateConfiguration` ×1
+
 **版本发布**
 
 - **变更**：应用版本号升级至 1.15（versionCode 124）

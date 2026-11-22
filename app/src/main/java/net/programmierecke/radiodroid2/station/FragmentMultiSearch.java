@@ -3,6 +3,7 @@ package net.programmierecke.radiodroid2.station;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -95,7 +96,7 @@ public class FragmentMultiSearch extends FragmentBase {
     private boolean tagsLoaded = false;
 
     // 防抖处理
-    private Handler searchHandler = new Handler();
+    private Handler searchHandler = new Handler(Looper.getMainLooper());
     private static final long DEBOUNCE_DELAY = 500; // 500ms
     private Runnable searchRunnable;
 

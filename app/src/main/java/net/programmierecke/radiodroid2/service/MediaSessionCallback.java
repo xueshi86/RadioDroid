@@ -2,6 +2,7 @@ package net.programmierecke.radiodroid2.service;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.support.v4.media.session.MediaSessionCompat;
@@ -31,8 +32,14 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // TIRAMISU 以下必须保留旧签名分支
     public boolean onMediaButtonEvent(Intent mediaButtonEvent) {
-        final KeyEvent event = mediaButtonEvent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+        final KeyEvent event;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            event = mediaButtonEvent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent.class);
+        } else {
+            event = mediaButtonEvent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+        }
 
         if (event.getKeyCode() == KeyEvent.KEYCODE_HEADSETHOOK) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isLongPress()) {

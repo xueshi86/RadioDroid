@@ -418,6 +418,7 @@ public class DataRadioStation implements Parcelable {
 		return null;
 	}
 
+	@SuppressWarnings("deprecation") // 无 UUID 旧电台按 StationId 回退查询，getStationById 仍是有效功能路径
 	public boolean refresh(final OkHttpClient httpClient, final Context context) {
 		boolean success = false;
 		DataRadioStation refreshedStation = (!TextUtils.isEmpty(StationUuid) ? Utils.getStationByUuid(httpClient, context, StationUuid) : Utils.getStationById(httpClient, context, StationId));

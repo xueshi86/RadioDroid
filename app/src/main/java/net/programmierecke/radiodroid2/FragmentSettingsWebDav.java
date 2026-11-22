@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
@@ -101,7 +102,7 @@ import static net.programmierecke.radiodroid2.service.PlayerService.PLAYER_SERVI
 import android.os.PowerManager;
 
 public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
-    protected final Handler webDavHandler = new Handler();
+    protected final Handler webDavHandler = new Handler(Looper.getMainLooper());
     protected int webDavCheckVersion;
     protected boolean webDavCheckActive;
     protected boolean webDavBlinkGreen;

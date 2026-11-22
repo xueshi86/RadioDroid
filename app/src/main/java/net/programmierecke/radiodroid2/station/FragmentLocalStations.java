@@ -2,6 +2,7 @@ package net.programmierecke.radiodroid2.station;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -491,12 +492,12 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
                             } else {
                                 // 如果系统语言没有电台，加载所有电台
                                 showError("系统语言(" + languageCode + ")没有找到电台，正在尝试加载所有电台...");
-                                new android.os.Handler().postDelayed(() -> loadAllStations(), 1500);
+                                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> loadAllStations(), 1500);
                             }
                         } else {
                             // 如果系统语言没有电台，加载所有电台
                             showError("系统语言(" + languageCode + ")没有找到电台，正在尝试加载所有电台...");
-                            new android.os.Handler().postDelayed(() -> loadAllStations(), 1500);
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> loadAllStations(), 1500);
                         }
                     }
                 });
@@ -766,12 +767,12 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
                     } else {
                         // 如果指定国家没有电台，加载所有电台
                         showError("国家(" + countryCode + ")没有找到电台，正在尝试加载所有电台...");
-                        new android.os.Handler().postDelayed(() -> loadAllStations(), 1500);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> loadAllStations(), 1500);
                     }
                 } else {
                     // 如果指定国家没有电台，加载所有电台
                     showError("国家(" + countryCode + ")没有找到电台，正在尝试加载所有电台...");
-                    new android.os.Handler().postDelayed(() -> loadAllStations(), 1500);
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> loadAllStations(), 1500);
                 }
             }
         });

@@ -292,3 +292,9 @@ configurations.all {
         }
     }
 }
+
+// 输出过时 API 的详细位置（javac 默认只输出汇总行）。
+// 剩余 deprecation 警告均为结构性迁移项（AsyncTask、Observable/Observer、Paging 2 等），按需逐步处理。
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs << "-Xlint:deprecation"
+}

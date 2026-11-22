@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -73,7 +74,7 @@ public class SearchableListDialogFragment extends DialogFragment {
     private String selectedName = "";
     private String allLabel = "";
 
-    private final Handler handler = new Handler();
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private static final long DEBOUNCE_DELAY = 500;
     private Runnable filterRunnable;
     private ListView listView;

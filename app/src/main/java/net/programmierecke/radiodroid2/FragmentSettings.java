@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
@@ -142,7 +143,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     // 确保在主线程中显示对话框
                     if (isActivityUsable()) {
                         // 添加一个小延迟，确保UI准备好
-                        new Handler().postDelayed(new Runnable() {
+                        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                             @Override
                             public void run() {
                                 try {
@@ -1146,7 +1147,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             String preferenceKey = args.getString("scroll_to_preference");
             if (preferenceKey != null) {
                 // 延迟滚动，确保UI已经完全加载
-                new Handler().postDelayed(() -> {
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     scrollToPreference(preferenceKey);
                 }, 300);
             }
