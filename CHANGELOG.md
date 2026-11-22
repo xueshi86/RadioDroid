@@ -5,9 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > 以下为 fork 后本项目发布的版本历史（原维护于 README 的 Changelog 章节，2026-08-26 整合迁入，README 现仅保留入口链接）。
 
-## v1.15
+## v1.15（未发布）
 
 *2026-11-15*
+
+**播放内核迁移至 AndroidX Media3（重大底层变更）**
+
+- **迁移**：播放内核由已停止维护的独立版 ExoPlayer 2.18.2（`com.google.android.exoplayer2`，2023-03 后无任何修复）整体迁移至官方接续维护的 **AndroidX Media3 1.11.1**（`androidx.media3`，与 ExoPlayer 同源代码），共迁移 7 个源文件（ExoPlayerWrapper、IcyDataSource、RadioDataSourceFactory、HardwareFirstMediaCodecSelector、ShoutcastInfo、RecordingsAdapter、IcyDataSourceTest），项目内已无旧包残留
+- **API 适配**：`InvalidResponseCodeException` 采用 Media3 新构造签名（响应消息/异常/响应体参数）；`DefaultBandwidthMeter` 改为带 Context 的 Builder 惰性创建；`DefaultDataSourceFactory` 改为 `DefaultDataSource.Factory`；AGP 8 默认 nonTransitiveRClass 下 `colorError` 属性改从 `androidx.appcompat.R` 引用
+- **音频卸载 API 适配**：Media3 1.9+ 移除了 `DefaultRenderersFactory.setEnableAudioOffload`，改由 `TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED` 控制，实验性「音频卸载」开关（默认关闭）行为不变
+- **最低系统要求变更**：Media3 1.9+ 要求 **Android 6.0（API 23）**，应用 minSdk 由 16 调整为 23，**Android 5.x 及以下设备不再支持**（README 已同步说明）；「Android 5.x 实验性均衡器」兼容开关失去作用对象，留待后续版本清理
+- **构建工具链升级**：AGP 7.4.2 → 8.9.1、Gradle 8.5 → 8.11.1（wrapper 改用腾讯镜像下载）、Kotlin 插件 1.8.21 → 1.9.24、compileSdk 33 → 36（Media3 1.11.1 要求）；移除 AGP 8 已废弃的 release 块 `lintOptions` 配置；OkHttp 3.12.13 维持不升级（IcyDataSource 深度依赖其行为）
+- **验证**：free/play 双渠道编译通过，`assembleFreeDebug` 打包通过，单元测试（含 IcyDataSourceTest）全部通过；播放回归重点在真机确认：ICY 歌名显示、录音、HLS、闹钟、均衡器
+- **说明**：本次迁移无任何界面文案变动，8 种语言资源无需同步；`MediaBrowserServiceCompat`（Android Auto 浏览器服务）暂留 androidx.media，Media3 对其向后兼容，后续单独迁移
 
 **版本发布**
 

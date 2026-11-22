@@ -18,30 +18,31 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.exoplayer2.C;
-import com.google.android.exoplayer2.DefaultRenderersFactory;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.PlaybackException;
-import com.google.android.exoplayer2.PlaybackParameters;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.analytics.AnalyticsListener;
-import com.google.android.exoplayer2.audio.AudioAttributes;
-import com.google.android.exoplayer2.metadata.Metadata;
-import com.google.android.exoplayer2.metadata.icy.IcyHeaders;
-import com.google.android.exoplayer2.metadata.icy.IcyInfo;
-import com.google.android.exoplayer2.metadata.id3.Id3Frame;
-import com.google.android.exoplayer2.metadata.vorbis.VorbisComment;
+import androidx.media3.common.C;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Metadata;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.analytics.AnalyticsListener;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.extractor.metadata.icy.IcyHeaders;
+import androidx.media3.extractor.metadata.icy.IcyInfo;
+import androidx.media3.extractor.metadata.id3.Id3Frame;
+import androidx.media3.extractor.metadata.vorbis.VorbisComment;
 
 import java.io.ByteArrayOutputStream;
-import com.google.android.exoplayer2.source.MediaSource;
-import com.google.android.exoplayer2.source.ProgressiveMediaSource;
-import com.google.android.exoplayer2.source.hls.HlsMediaSource;
-import com.google.android.exoplayer2.upstream.DataSource;
-import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
-import com.google.android.exoplayer2.upstream.DefaultLoadErrorHandlingPolicy;
-import com.google.android.exoplayer2.upstream.HttpDataSource;
-import com.google.android.exoplayer2.DefaultLoadControl;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
@@ -75,7 +76,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     /** Vorbis 元数据同值去重标记（换台时重置） */
     private String lastVorbisTitle;
 
-    private final DefaultBandwidthMeter bandwidthMeter = new DefaultBandwidthMeter();
+    private DefaultBandwidthMeter bandwidthMeter;
 
     private volatile RecordableListener recordableListener;
 
@@ -225,20 +226,25 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(context)
                 .setLoadControl(loadControl);
-        if (hardwareFirst || audioOffload) {
+        if (hardwareFirst) {
             DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(context);
-            if (hardwareFirst) {
-                renderersFactory.setMediaCodecSelector(new HardwareFirstMediaCodecSelector());
-                renderersFactory.setEnableDecoderFallback(true);
-            }
-            if (audioOffload) {
-                renderersFactory.setEnableAudioOffload(true);
-            }
+            renderersFactory.setMediaCodecSelector(new HardwareFirstMediaCodecSelector());
+            renderersFactory.setEnableDecoderFallback(true);
             playerBuilder.setRenderersFactory(renderersFactory);
-            Log.i(TAG, "Decoder config: hardwareFirst=" + hardwareFirst
-                    + ", audioOffload=" + audioOffload);
         }
         player = playerBuilder.build();
+        if (audioOffload) {
+            // Media3 1.9+ 起 offload 改由 TrackSelectionParameters.AudioOffloadPreferences 控制
+            player.setTrackSelectionParameters(
+                    player.getTrackSelectionParameters().buildUpon()
+                            .setAudioOffloadPreferences(
+                                    new TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                                            .setAudioOffloadMode(
+                                                    TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
+                                            .build())
+                            .build());
+        }
+        Log.i(TAG, "Decoder config: hardwareFirst=" + hardwareFirst + ", audioOffload=" + audioOffload);
         // 启动阶段静音，避免 AudioTrack 初始化爆音；真正音量由 PlayerService 在 Playing 后设置
         player.setVolume(0f);
         // 闹钟与普通播放统一走 USAGE_MEDIA → STREAM_MUSIC，保证扬声器/有线/蓝牙都受系统媒体音量控制
@@ -260,6 +266,11 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         final int retryTimeout = prefs.getInt("settings_retry_timeout", 10);
         final int retryDelay = prefs.getInt("settings_retry_delay", 100);
+
+        if (bandwidthMeter == null) {
+            // Media3 的 DefaultBandwidthMeter.Builder 需要 Context，惰性到首次播放创建
+            bandwidthMeter = new DefaultBandwidthMeter.Builder(context.getApplicationContext()).build();
+        }
 
         DataSource.Factory dataSourceFactory = new RadioDataSourceFactory(httpClient, bandwidthMeter, this, retryTimeout, retryDelay);
         // Produces Extractor instances for parsing the media data.

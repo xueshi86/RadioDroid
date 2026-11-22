@@ -22,12 +22,13 @@ import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.MediaItem;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.extractor.DefaultExtractorsFactory;
-import com.google.android.exoplayer2.source.ProgressiveMediaSource;
-import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.datasource.DefaultDataSource;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
@@ -231,7 +232,7 @@ public class RecordingsAdapter extends RecyclerView.Adapter<RecordingsAdapter.Re
             }
 
             @Override
-            public void onPlayerError(com.google.android.exoplayer2.PlaybackException error) {
+            public void onPlayerError(PlaybackException error) {
                 Log.e(TAG, "ExoPlayer error: " + error.getMessage());
                 Toast.makeText(context, R.string.recording_play_error, Toast.LENGTH_SHORT).show();
                 releasePlayer();
@@ -300,7 +301,8 @@ public class RecordingsAdapter extends RecyclerView.Adapter<RecordingsAdapter.Re
 
         try {
             Uri fileUri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
-            DefaultDataSourceFactory dataSourceFactory = new DefaultDataSourceFactory(context, "RadioDroid");
+            DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(
+                    context, new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("RadioDroid"));
             ProgressiveMediaSource mediaSource = new ProgressiveMediaSource.Factory(
                     dataSourceFactory,
                     new DefaultExtractorsFactory()

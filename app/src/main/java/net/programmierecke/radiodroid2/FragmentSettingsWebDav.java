@@ -811,7 +811,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                     Utils.isCurrentThemeDark(context) ? R.color.colorStatusOkDark : R.color.colorStatusOk);
         }
         if (kind == STATUS_ERROR) {
-            return Utils.getThemeColor(context, R.attr.colorError);
+            // AGP 8 默认 nonTransitiveRClass，库的 attr 需从库自身 R 引用
+            return Utils.getThemeColor(context, androidx.appcompat.R.attr.colorError);
         }
         return Utils.getThemeColor(context, R.attr.colorTextTertiary);
     }
