@@ -67,4 +67,34 @@ class StreamLiveInfoTest {
         assertNotEquals("Anti", info.getArtist());
         assertTrue(info.getTrack().toLowerCase().contains("anti-hero"));
     }
+
+    @Test
+    void allCapsArtist_preservedAsIs() {
+        // 全大写艺术家不再被改写为首字母大写（MGMT 本就是全大写正式名称）
+        StreamLiveInfo info = parse("MGMT - Kids");
+        assertEquals("MGMT", info.getArtist());
+        assertEquals("Kids", info.getTrack());
+    }
+
+    @Test
+    void allCapsTrack_preservedAsIs() {
+        StreamLiveInfo info = parse("DAFT PUNK - HARDER BETTER FASTER STRONGER");
+        assertEquals("DAFT PUNK", info.getArtist());
+        assertEquals("HARDER BETTER FASTER STRONGER", info.getTrack());
+    }
+
+    @Test
+    void featMarker_splitWithSpaceBoundaries() {
+        StreamLiveInfo info = parse("Justin Bieber Feat. Ludacris - All Night");
+        assertEquals("Justin Bieber", info.getArtist());
+        assertEquals("All Night (feat. Ludacris)", info.getTrack());
+    }
+
+    @Test
+    void artistContainingWithSubstring_notSplit() {
+        // "with" 只在两侧有空格的独立单词时分割，含 with 字样的连写名不得拆碎
+        StreamLiveInfo info = parse("Witwith - Song");
+        assertEquals("Witwith", info.getArtist());
+        assertEquals("Song", info.getTrack());
+    }
 }

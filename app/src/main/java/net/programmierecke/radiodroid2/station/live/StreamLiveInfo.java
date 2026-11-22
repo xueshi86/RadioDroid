@@ -18,10 +18,6 @@ public class StreamLiveInfo implements Parcelable {
     public StreamLiveInfo(Map<String, String> rawMetadata) {
         this.rawMetadata = rawMetadata;
 
-        // 总是输出调试信息，以便诊断乱码问题
-        Log.i(TAG, "=== StreamLiveInfo构造函数开始 ===");
-        Log.i(TAG, "StreamLiveInfo构造函数 - 原始元数据: " + rawMetadata);
-
         if (rawMetadata != null && rawMetadata.containsKey("StreamTitle")) {
             title = rawMetadata.get("StreamTitle");
 
@@ -33,48 +29,14 @@ public class StreamLiveInfo implements Parcelable {
                 title = "";
             }
 
-            Log.i(TAG, "StreamLiveInfo构造函数 - StreamTitle: " + title);
-            Log.i(TAG, "StreamLiveInfo构造函数 - StreamTitle长度: " + (title != null ? title.length() : 0));
-            
-            // 尝试检测和修复编码问题
+            // 编码修复（详细过程见 debugLog）
             if (title != null && !title.isEmpty()) {
                 title = fixEncodingIssues(title);
-                Log.i(TAG, "StreamLiveInfo构造函数 - 修复编码后的StreamTitle: " + title);
-            }
-            
-            // 打印标题中每个字符的Unicode值
-            if (title != null && !title.isEmpty()) {
-                StringBuilder charCodes = new StringBuilder();
-                for (int i = 0; i < Math.min(title.length(), 100); i++) {
-                    char c = title.charAt(i);
-                    charCodes.append(String.format("'%c'(%04X) ", c, (int) c));
-                }
-                Log.i(TAG, "StreamLiveInfo构造函数 - StreamTitle的前100个字符的Unicode值: " + charCodes.toString());
-            }
-            
-            // 打印标题的字节表示（用于调试编码问题）
-            if (title != null && !title.isEmpty()) {
-                try {
-                    byte[] bytes = title.getBytes("UTF-8");
-                    StringBuilder byteCodes = new StringBuilder();
-                    for (int i = 0; i < Math.min(bytes.length, 100); i++) {
-                        byteCodes.append(String.format("%02X ", bytes[i] & 0xFF));
-                    }
-                    Log.i(TAG, "StreamLiveInfo构造函数 - StreamTitle的前100个字节的UTF-8编码: " + byteCodes.toString());
-                } catch (Exception e) {
-                    Log.e(TAG, "StreamLiveInfo构造函数 - 获取字节编码时出错: " + e.getMessage());
-                }
             }
 
             if (!TextUtils.isEmpty(title)) {
                 // 尝试智能解析元数据
-                Log.i(TAG, "StreamLiveInfo构造函数 - 开始解析元数据");
                 parseMetadataIntelligently(title);
-
-                Log.i(TAG, "StreamLiveInfo构造函数 - 解析完成");
-                Log.i(TAG, "StreamLiveInfo构造函数 - 最终艺术家: '" + artist + "'");
-                Log.i(TAG, "StreamLiveInfo构造函数 - 最终曲目: '" + track + "'");
-                Log.i(TAG, "=== StreamLiveInfo构造函数结束 ===");
             } else if (title != null && title.isEmpty()) {
                 // 处理空字符串情况（可能是检测到数据损坏）
                 Log.w(TAG, "StreamLiveInfo构造函数 - 检测到空标题，可能是数据损坏");
@@ -92,31 +54,20 @@ public class StreamLiveInfo implements Parcelable {
         if (track.trim().isEmpty()) {
             track = "";
         }
+
+        // 诊断日志统一收敛到 debug 构建：每次元数据更新仅此一行，
+        // 携带原始输入与最终结果，足够定位乱码/误拆问题（release 构建零输出）
+        debugLog("解析完成: 原始元数据=" + rawMetadata + " -> 艺术家='" + artist + "', 曲目='" + track + "'");
     }
 
     /**
-     * 将字节数组转换为十六进制字符串（用于调试）
-     * @param bytes 字节数组
-     * @param maxBytes 最大显示字节数
-     * @return 十六进制字符串
+     * debug 构建专用的诊断日志入口。release 构建直接短路，
+     * 避免逐字符 Unicode dump、字节 dump 等高频诊断日志的开销。
      */
-    private String bytesToHex(byte[] bytes, int maxBytes) {
-        if (bytes == null || bytes.length == 0) {
-            return "[]";
+    private void debugLog(String message) {
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, message);
         }
-        
-        StringBuilder hexString = new StringBuilder();
-        int limit = Math.min(bytes.length, maxBytes);
-        
-        for (int i = 0; i < limit; i++) {
-            hexString.append(String.format("%02X ", bytes[i] & 0xFF));
-        }
-        
-        if (bytes.length > maxBytes) {
-            hexString.append("...");
-        }
-        
-        return hexString.toString();
     }
 
     /**
@@ -155,9 +106,9 @@ public class StreamLiveInfo implements Parcelable {
                     
                     // 检查修复后的字符串是否合理
                     if (isReasonableString(fixedString) && !fixedString.equals(input)) {
-                        Log.i(TAG, "fixEncodingIssues - 成功修复编码问题，使用组合: " + pair[0] + " -> " + pair[1]);
-                        Log.i(TAG, "fixEncodingIssues - 原始字符串: " + input);
-                        Log.i(TAG, "fixEncodingIssues - 修复后字符串: " + fixedString);
+                        debugLog("fixEncodingIssues - 成功修复编码问题，使用组合: " + pair[0] + " -> " + pair[1]);
+                        debugLog("fixEncodingIssues - 原始字符串: " + input);
+                        debugLog("fixEncodingIssues - 修复后字符串: " + fixedString);
                         return fixedString;
                     }
                 } catch (Exception e) {
@@ -172,7 +123,7 @@ public class StreamLiveInfo implements Parcelable {
                     byte[] bytes = input.getBytes("ISO-8859-1");
                     String fixedString = new String(bytes, "UTF-8");
                     if (isReasonableString(fixedString)) {
-                        Log.i(TAG, "fixEncodingIssues - 直接检测到UTF-8编码并修复");
+                        debugLog("fixEncodingIssues - 直接检测到UTF-8编码并修复");
                         return fixedString;
                     }
                 } catch (Exception e) {
@@ -180,7 +131,7 @@ public class StreamLiveInfo implements Parcelable {
                 }
             }
             
-            Log.i(TAG, "fixEncodingIssues - 无法自动修复编码问题，返回原始字符串");
+            debugLog("fixEncodingIssues - 无法自动修复编码问题，返回原始字符串");
             return input;
             
         } catch (Exception e) {
@@ -274,7 +225,7 @@ public class StreamLiveInfo implements Parcelable {
         // 如果中文字符占比超过30%，认为是合理的中文文本
         double chineseRatio = (double) chineseCharCount / totalCharCount;
         if (chineseRatio > 0.3) {
-            Log.i(TAG, "isReasonableString - 中文字符占比: " + chineseRatio + ", 认为是合理的中文文本");
+            debugLog("isReasonableString - 中文字符占比: " + chineseRatio + ", 认为是合理的中文文本");
             return true;
         }
         
@@ -290,11 +241,11 @@ public class StreamLiveInfo implements Parcelable {
         // 如果英文字符占比超过70%，认为是合理的英文文本
         double englishRatio = (double) englishCharCount / totalCharCount;
         if (englishRatio > 0.7) {
-            Log.i(TAG, "isReasonableString - 英文字符占比: " + englishRatio + ", 认为是合理的英文文本");
+            debugLog("isReasonableString - 英文字符占比: " + englishRatio + ", 认为是合理的英文文本");
             return true;
         }
         
-        Log.i(TAG, "isReasonableString - 中文字符占比: " + chineseRatio + ", 英文字符占比: " + englishRatio + ", 认为不是合理的文本");
+        debugLog("isReasonableString - 中文字符占比: " + chineseRatio + ", 英文字符占比: " + englishRatio + ", 认为不是合理的文本");
         return false;
     }
 
@@ -360,8 +311,8 @@ public class StreamLiveInfo implements Parcelable {
      * 使用简化的解析策略，优先处理常见格式，然后处理特殊格式
      */
     private void parseMetadataIntelligently(String title) {
-        Log.i(TAG, "=== parseMetadataIntelligently开始 ===");
-        Log.i(TAG, "parseMetadataIntelligently - 原始标题: " + title);
+        debugLog("=== parseMetadataIntelligently开始 ===");
+        debugLog("parseMetadataIntelligently - 原始标题: " + title);
         
         // 默认值
         artist = "";
@@ -370,7 +321,7 @@ public class StreamLiveInfo implements Parcelable {
         // 预处理标题
         String originalTitle = title;
         title = preprocessTitle(title);
-        Log.i(TAG, "parseMetadataIntelligently - 预处理后标题: " + title);
+        debugLog("parseMetadataIntelligently - 预处理后标题: " + title);
         
         if (title.isEmpty()) {
             Log.w(TAG, "parseMetadataIntelligently - 预处理后标题为空，返回");
@@ -389,7 +340,7 @@ public class StreamLiveInfo implements Parcelable {
         // 「Spot Block - End」「Commercial Break」等标记，虽常带「 - 」分隔符但并非
         // 「艺术家 - 曲目」结构。必须先于常规分割识别，否则被误拆出假艺术家/假曲目。
         if (isNonMusicProgramIdentifier(title)) {
-            Log.i(TAG, "parseMetadataIntelligently - 检测到非音乐节目标识，整体作为节目名: '" + title + "'");
+            debugLog("parseMetadataIntelligently - 检测到非音乐节目标识，整体作为节目名: '" + title + "'");
             artist = "";
             track = title;
             parseSuccess = true;
@@ -425,8 +376,8 @@ public class StreamLiveInfo implements Parcelable {
         // 清理结果
         cleanParsingResults();
         
-        Log.i(TAG, "parseMetadataIntelligently - 最终解析结果 - 艺术家: '" + artist + "', 歌曲: '" + track + "'");
-        Log.i(TAG, "=== parseMetadataIntelligently结束 ===");
+        debugLog("parseMetadataIntelligently - 最终解析结果 - 艺术家: '" + artist + "', 歌曲: '" + track + "'");
+        debugLog("=== parseMetadataIntelligently结束 ===");
     }
     
     /**
@@ -469,38 +420,38 @@ public class StreamLiveInfo implements Parcelable {
      * @return 提取的字段值
      */
     private String extractFieldValue(String input, String fieldName) {
-        Log.i(TAG, "=== extractFieldValue开始 ===");
-        Log.i(TAG, "extractFieldValue - 输入字符串: " + input);
-        Log.i(TAG, "extractFieldValue - 字段名: " + fieldName);
+        debugLog("=== extractFieldValue开始 ===");
+        debugLog("extractFieldValue - 输入字符串: " + input);
+        debugLog("extractFieldValue - 字段名: " + fieldName);
         
         // 构建字段模式，如title="
         String fieldPattern = fieldName + "=\"";
-        Log.i(TAG, "extractFieldValue - 查找模式: " + fieldPattern);
+        debugLog("extractFieldValue - 查找模式: " + fieldPattern);
         
         int fieldIndex = input.indexOf(fieldPattern);
-        Log.i(TAG, "extractFieldValue - 字段位置: " + fieldIndex);
+        debugLog("extractFieldValue - 字段位置: " + fieldIndex);
         
         if (fieldIndex == -1) {
-            Log.i(TAG, "extractFieldValue - 未找到字段，返回空字符串");
+            debugLog("extractFieldValue - 未找到字段，返回空字符串");
             return "";
         }
         
         // 跳过字段名和等号和引号
         int valueStart = fieldIndex + fieldPattern.length();
-        Log.i(TAG, "extractFieldValue - 值开始位置: " + valueStart);
+        debugLog("extractFieldValue - 值开始位置: " + valueStart);
         
         // 找到匹配的结束引号
         int valueEnd = input.indexOf('"', valueStart);
-        Log.i(TAG, "extractFieldValue - 值结束位置: " + valueEnd);
+        debugLog("extractFieldValue - 值结束位置: " + valueEnd);
         
         if (valueEnd != -1) {
             String extractedValue = input.substring(valueStart, valueEnd);
-            Log.i(TAG, "extractFieldValue - 提取的值: '" + extractedValue + "'");
+            debugLog("extractFieldValue - 提取的值: '" + extractedValue + "'");
             return extractedValue;
         }
         
         // 如果没有找到结束引号，返回空字符串
-        Log.i(TAG, "extractFieldValue - 未找到结束引号，返回空字符串");
+        debugLog("extractFieldValue - 未找到结束引号，返回空字符串");
         return "";
     }
     
@@ -657,7 +608,7 @@ public class StreamLiveInfo implements Parcelable {
     private boolean parseStandardFormats(String title) {
         // 如果包含字段格式，不使用标准格式解析
         if (title.contains("text=") || title.contains("title=") || title.contains("artist=")) {
-            Log.i(TAG, "parseStandardFormats - 检测到字段格式，跳过标准格式解析");
+            debugLog("parseStandardFormats - 检测到字段格式，跳过标准格式解析");
             return false;
         }
         
@@ -687,38 +638,30 @@ public class StreamLiveInfo implements Parcelable {
     private boolean parsePlusSeparatedFormat(String title) {
         // 将所有"+"替换为空格
         String normalizedTitle = title.replace("+", " ");
-        
-        // 使用"-"作为艺术家和歌曲名的分隔符
-        if (normalizedTitle.contains(" - ") || normalizedTitle.contains("-")) {
+
+        // 仅接受空格包裹的「 - 」分隔符（裸「-」会把连字词拆出假艺术家）
+        if (normalizedTitle.contains(" - ")) {
             String[] parts = normalizedTitle.split(" - ", 2);
-            if (parts.length == 1) {
-                // 如果用" - "分割失败，尝试用"-"分割
-                parts = normalizedTitle.split("-", 2);
-            }
-            
+
             if (parts.length >= 2) {
                 artist = parts[0].trim();
                 track = parts[1].trim();
-                
+
                 // 检查并移除重复的艺术家名称
                 if (track.startsWith(artist)) {
                     track = track.substring(artist.length()).trim();
                 }
-                
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "parsePlusSeparatedFormat - 使用+替换为空格，-作为分隔符解析");
-                }
+
+                debugLog("parsePlusSeparatedFormat - 使用+替换为空格，-作为分隔符解析");
                 return true;
             }
         }
-        
-        // 如果没有"-"分隔符，整个字符串作为歌曲名
+
+        // 如果没有「 - 」分隔符，整个字符串作为歌曲名
         artist = "";
         track = normalizedTitle;
-        
-        if (BuildConfig.DEBUG) {
-            Log.d(TAG, "parsePlusSeparatedFormat - 使用+替换为空格，但没有-分隔符");
-        }
+
+        debugLog("parsePlusSeparatedFormat - 使用+替换为空格，但没有-分隔符");
         return true;
     }
     
@@ -790,39 +733,39 @@ public class StreamLiveInfo implements Parcelable {
      * 解析字段格式（如text=, title=等）
      */
     private boolean parseFieldFormats(String title) {
-        Log.i(TAG, "=== parseFieldFormats开始 ===");
-        Log.i(TAG, "parseFieldFormats - 输入标题: " + title);
-        Log.i(TAG, "parseFieldFormats - 标题长度: " + title.length());
+        debugLog("=== parseFieldFormats开始 ===");
+        debugLog("parseFieldFormats - 输入标题: " + title);
+        debugLog("parseFieldFormats - 标题长度: " + title.length());
         
         try {
             // 包含text字段的格式
             if (title.contains("text=")) {
-                Log.i(TAG, "parseFieldFormats - 检测到text字段，调用parseTextFieldFormat");
+                debugLog("parseFieldFormats - 检测到text字段，调用parseTextFieldFormat");
                 return parseTextFieldFormat(title);
             }
             
             // 包含title和artist字段的格式
             if (title.contains("title=") && title.contains("artist=")) {
-                Log.i(TAG, "parseFieldFormats - 检测到title和artist字段");
+                debugLog("parseFieldFormats - 检测到title和artist字段");
                 
                 String extractedArtist = extractFieldValue(title, "artist");
                 String extractedTrack = extractFieldValue(title, "title");
                 
-                Log.i(TAG, "parseFieldFormats - 提取的artist原始值: '" + extractedArtist + "'");
-                Log.i(TAG, "parseFieldFormats - 提取的track原始值: '" + extractedTrack + "'");
+                debugLog("parseFieldFormats - 提取的artist原始值: '" + extractedArtist + "'");
+                debugLog("parseFieldFormats - 提取的track原始值: '" + extractedTrack + "'");
                 
                 artist = extractedArtist;
                 track = extractedTrack;
                 
-                Log.i(TAG, "parseFieldFormats - 最终artist: '" + artist + "'");
-                Log.i(TAG, "parseFieldFormats - 最终track: '" + track + "'");
+                debugLog("parseFieldFormats - 最终artist: '" + artist + "'");
+                debugLog("parseFieldFormats - 最终track: '" + track + "'");
                 
                 return true;
             }
             
             // 只包含title字段的格式
             if (title.contains("title=") && !title.contains("artist=")) {
-                Log.i(TAG, "parseFieldFormats - 检测到只有title字段");
+                debugLog("parseFieldFormats - 检测到只有title字段");
                 track = extractFieldValue(title, "title");
                 artist = "Unknown Artist";
                 return true;
@@ -830,7 +773,7 @@ public class StreamLiveInfo implements Parcelable {
             
             // 只包含artist字段的格式
             if (title.contains("artist=") && !title.contains("title=")) {
-                Log.i(TAG, "parseFieldFormats - 检测到只有artist字段");
+                debugLog("parseFieldFormats - 检测到只有artist字段");
                 artist = extractFieldValue(title, "artist");
                 track = "Unknown Track";
                 return true;
@@ -838,11 +781,11 @@ public class StreamLiveInfo implements Parcelable {
             
             // 支持以冒号分隔的字段格式（如title:value）
             if (title.matches(".*\\w+:[^=].*")) {
-                Log.i(TAG, "parseFieldFormats - 检测到冒号分隔的字段格式");
+                debugLog("parseFieldFormats - 检测到冒号分隔的字段格式");
                 return parseColonSeparatedFields(title);
             }
             
-            Log.i(TAG, "parseFieldFormats - 未检测到已知的字段格式");
+            debugLog("parseFieldFormats - 未检测到已知的字段格式");
             return false;
         } catch (Exception e) {
             Log.e(TAG, "parseFieldFormats - 解析字段格式时出错: " + e.getMessage(), e);
@@ -913,18 +856,18 @@ public class StreamLiveInfo implements Parcelable {
      * 解析包含text字段的格式
      */
     private boolean parseTextFieldFormat(String title) {
-        Log.i(TAG, "=== parseTextFieldFormat开始 ===");
-        Log.i(TAG, "parseTextFieldFormat - 输入标题: " + title);
+        debugLog("=== parseTextFieldFormat开始 ===");
+        debugLog("parseTextFieldFormat - 输入标题: " + title);
         
         try {
             // 尝试从text字段前提取艺术家
             int textIndex = title.indexOf("text=");
-            Log.i(TAG, "parseTextFieldFormat - text=位置: " + textIndex);
+            debugLog("parseTextFieldFormat - text=位置: " + textIndex);
             
             if (textIndex > 0) {
                 // 查找text字段前的艺术家名称
                 String beforeText = title.substring(0, textIndex).trim();
-                Log.i(TAG, "parseTextFieldFormat - text字段前内容: '" + beforeText + "'");
+                debugLog("parseTextFieldFormat - text字段前内容: '" + beforeText + "'");
                 
                 // 处理多种分隔符情况
                 String[] separators = {" - ", "-", " | ", "|", ": ", ":"};
@@ -934,7 +877,7 @@ public class StreamLiveInfo implements Parcelable {
                     if (beforeText.contains(separator)) {
                         int separatorIndex = beforeText.lastIndexOf(separator);
                         artist = beforeText.substring(0, separatorIndex).trim();
-                        Log.i(TAG, "parseTextFieldFormat - 使用分隔符 '" + separator + "' 提取艺术家: '" + artist + "'");
+                        debugLog("parseTextFieldFormat - 使用分隔符 '" + separator + "' 提取艺术家: '" + artist + "'");
                         foundSeparator = true;
                         break;
                     }
@@ -943,21 +886,21 @@ public class StreamLiveInfo implements Parcelable {
                 if (!foundSeparator) {
                     // 如果没有找到分隔符，直接使用整个前缀作为艺术家
                     artist = beforeText;
-                    Log.i(TAG, "parseTextFieldFormat - 直接使用text前内容作为艺术家: '" + artist + "'");
+                    debugLog("parseTextFieldFormat - 直接使用text前内容作为艺术家: '" + artist + "'");
                 }
             } else {
-                Log.i(TAG, "parseTextFieldFormat - text字段位于开头，无法从前缀提取艺术家");
+                debugLog("parseTextFieldFormat - text字段位于开头，无法从前缀提取艺术家");
                 artist = "";
             }
             
             // 提取text字段值
             String textValue = extractTextValueImproved(title);
-            Log.i(TAG, "parseTextFieldFormat - 提取的text值: '" + textValue + "'");
+            debugLog("parseTextFieldFormat - 提取的text值: '" + textValue + "'");
             
             if (textValue.isEmpty()) {
                 // 如果提取失败，尝试使用原始方法
                 textValue = extractTextValue(title);
-                Log.i(TAG, "parseTextFieldFormat - 原始方法提取的text值: '" + textValue + "'");
+                debugLog("parseTextFieldFormat - 原始方法提取的text值: '" + textValue + "'");
             }
             
             track = textValue;
@@ -973,7 +916,7 @@ public class StreamLiveInfo implements Parcelable {
                     track.matches(".*\\bSTATION\\b.*") || // 匹配电台标识
                     track.matches(".*\\bBUMPER\\b.*")) { // 匹配过渡片段
                     // 如果是特殊标识模式，不进行分割
-                    Log.i(TAG, "parseTextFieldFormat - 检测到特殊标识模式，不进行分割");
+                    debugLog("parseTextFieldFormat - 检测到特殊标识模式，不进行分割");
                     artist = "Unknown Artist";
                 } 
                 // 检查track是否包含多个单词
@@ -983,21 +926,21 @@ public class StreamLiveInfo implements Parcelable {
                     if (words.length >= 3) {
                         artist = words[0] + " " + words[1];
                         track = words[2];
-                        Log.i(TAG, "parseTextFieldFormat - 检测到多词track，分割为艺术家: '" + artist + "', 曲目: '" + track + "'");
+                        debugLog("parseTextFieldFormat - 检测到多词track，分割为艺术家: '" + artist + "', 曲目: '" + track + "'");
                     } else if (words.length == 2) {
                         artist = words[0];
                         track = words[1];
-                        Log.i(TAG, "parseTextFieldFormat - 检测到两词track，分割为艺术家: '" + artist + "', 曲目: '" + track + "'");
+                        debugLog("parseTextFieldFormat - 检测到两词track，分割为艺术家: '" + artist + "', 曲目: '" + track + "'");
                     }
                 } else {
                     // 设置默认艺术家
-                    Log.i(TAG, "parseTextFieldFormat - 艺术家为空但track不为空，设置为'Unknown Artist'");
+                    debugLog("parseTextFieldFormat - 艺术家为空但track不为空，设置为'Unknown Artist'");
                     artist = "Unknown Artist";
                 }
             }
             
-            Log.i(TAG, "parseTextFieldFormat - 最终artist: '" + artist + "'");
-            Log.i(TAG, "parseTextFieldFormat - 最终track: '" + track + "'");
+            debugLog("parseTextFieldFormat - 最终artist: '" + artist + "'");
+            debugLog("parseTextFieldFormat - 最终track: '" + track + "'");
             
             return true;
         } catch (Exception e) {
@@ -1010,8 +953,10 @@ public class StreamLiveInfo implements Parcelable {
      * 作为最后手段的智能分割
      */
     private void parseAsLastResort(String title) {
-        // 首先尝试使用各种分隔符进行智能分割
-        String[] separators = {" - ", "-", " | ", "|", " / ", "/", ":"};
+        // 首先尝试使用各种分隔符进行智能分割。
+        // 只接受空格包裹的分隔符（「 - 」「 | 」等）：裸「-」「|」「/」会把
+        // 「Anti-Hero」「AC/DC」这类连字/含符号的词拆出假艺术家，禁止使用。
+        String[] separators = {" - ", " | ", " / ", ": "};
         
         for (String separator : separators) {
             if (title.contains(separator)) {
@@ -1113,13 +1058,10 @@ public class StreamLiveInfo implements Parcelable {
             artist = artist.replaceAll("^(Artist:|artist:|Artist |artist |Performer:|performer:|Performer |performer )", "");
             artist = artist.replaceAll("\\s*[-:–—]\\s*(Live|Remix|Edit|Version|Cover)\\s*$", "");
             artist = artist.replaceAll("[\\s\\r\\n]*[-:–—=+~][\\s\\r\\n]*$", ""); // 移除末尾的分隔符
-            
-            // 处理全大写或全小写的情况
-            if (artist.equals(artist.toUpperCase()) && artist.length() > 3) {
-                // 如果全大写且长度大于3，转换为标题格式
-                artist = toTitleCase(artist);
-            }
-            
+
+            // 注：不再对全大写艺术家做首字母大写改写——MGMT、HAIM 等本就是全大写
+            // 正式名称，且忠实展示电台原始输出优先于格式美化
+
             // 处理feat.格式（多种变体）
             artist = handleFeatInArtist(artist);
         }
@@ -1144,12 +1086,8 @@ public class StreamLiveInfo implements Parcelable {
             track = track.replaceAll("^(Title:|title:|Track:|track:|Song:|song:|Title |title |Track |track |Song |song |Music:|music:|Music |music )", "");
             track = track.replaceAll("\\s*[-:–—]\\s*(Live|Remix|Edit|Version|Cover|Official|Audio)\\s*$", "");
             track = track.replaceAll("[\\s\\r\\n]*[-:–—=+~][\\s\\r\\n]*$", ""); // 移除末尾的分隔符
-            
-            // 处理全大写或全小写的情况
-            if (track.equals(track.toUpperCase()) && track.length() > 3) {
-                // 如果全大写且长度大于3，转换为标题格式
-                track = toTitleCase(track);
-            }
+
+            // 注：不再对全大写曲目做首字母大写改写，忠实展示电台原始输出
         }
         
         // 最终修剪
@@ -1211,56 +1149,33 @@ public class StreamLiveInfo implements Parcelable {
     }
     
     /**
-     * 将字符串转换为标题格式（首字母大写，其余小写）
-     */
-    private String toTitleCase(String input) {
-        if (input == null || input.isEmpty()) return input;
-        
-        StringBuilder result = new StringBuilder();
-        boolean nextTitleCase = true;
-        
-        for (char c : input.toCharArray()) {
-            if (Character.isSpaceChar(c)) {
-                nextTitleCase = true;
-                result.append(c);
-            } else if (nextTitleCase) {
-                result.append(Character.toTitleCase(c));
-                nextTitleCase = false;
-            } else {
-                result.append(Character.toLowerCase(c));
-            }
-        }
-        
-        return result.toString();
-    }
-    
-    /**
      * 处理艺术家名中的feat.格式（多种变体）
      */
     private String handleFeatInArtist(String artist) {
         if (artist == null || artist.isEmpty()) return artist;
-        
-        // 支持多种feat.格式：feat., ft., featuring, with
-        String[] featPatterns = {"feat\\.", "ft\\.", "featuring", "with"};
-        
+
+        // 只在独立单词且两侧有空格时分割（大小写不敏感）：
+        // 裸子串匹配会把 "Witwith" 这类含 "with" 字样的艺术家名拆碎
+        String[] featPatterns = {
+            "\\s+feat\\.\\s+", "\\s+ft\\.\\s+", "\\s+featuring\\s+", "\\s+with\\s+"
+        };
+
         for (String pattern : featPatterns) {
-            if (artist.contains(pattern)) {
-                String[] parts = artist.split(pattern, 2);
+            String[] parts = artist.split("(?i)" + pattern, 2);
+            if (parts.length > 1) {
                 String mainArtist = parts[0].trim();
-                
-                if (parts.length > 1) {
-                    String featArtists = parts[1].trim();
-                    // 将feat.信息添加到歌曲名中
-                    if (track != null && !track.isEmpty()) {
-                        track += " (feat. " + featArtists + ")";
-                    }
+                String featArtists = parts[1].trim();
+
+                // 将feat.信息添加到歌曲名中（feat 尾部为空时不追加）
+                if (!featArtists.isEmpty() && track != null && !track.isEmpty()) {
+                    track += " (feat. " + featArtists + ")";
                 }
-                
-                Log.d(TAG, "cleanParsingResults - 处理艺术家名包含'" + pattern + "'的情况");
+
+                debugLog("cleanParsingResults - 处理艺术家名包含feat类标记的情况");
                 return mainArtist;
             }
         }
-        
+
         return artist;
     }
     

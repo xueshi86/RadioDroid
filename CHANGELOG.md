@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **修复**：广播自动化电台（如 102.7 KIIS FM 所在的 iHeart 系统）在广告块/节目段发送的 ICY 标记（「Spot Block - End」）被按「艺术家 - 曲目」惯例误拆为艺术家「Spot Block」、曲目「End」——根因是原有防误拆保护仅覆盖 `text=` 字段格式路径，覆盖不到主流的「 - 」分割路径。现解析链最前端新增非音乐节目标识检测：锚定整串匹配 Spot Block、Commercial Break、Legal/Station ID、PSA、Promo、新闻/天气/交通/体育播报、Top of the Hour 等自动化常用标记，命中后整体作为节目名展示、不再分割；模式不做子串匹配，含相同单词的真实歌曲（如 Queen「News of the World」）不受影响
 - **新增**：`StreamLiveInfo` 解析回归测试 6 例（Spot Block 带/不带连字符、Commercial Break、正常歌曲、含标识词歌曲、无连字符标题），全部单元测试 115 例通过
+- **优化**：元信息解析器整体收敛——①诊断日志统一收敛到 debug 构建（release 构建零诊断输出，删除每次元数据更新的逐字符 Unicode dump 与 UTF-8 字节 dump 及无调用者的 `bytesToHex`）；②「最后手段」智能分割只接受空格包裹的分隔符（「 - 」「 | 」「 / 」「: 」），裸「-」「|」「/」「:」不再分割，杜绝 Anti-Hero、AC/DC 类连字/含符号词被拆出假艺术家（含 `parsePlusSeparatedFormat` 同类收紧）；③不再对全大写艺术家/曲目做首字母大写改写（MGMT、HAIM 等全大写正式名称忠实保留，电台原始输出优先于格式美化）；④feat. 处理改为两侧空格的独立单词匹配且大小写不敏感——原实现 `contains("feat\\.")` 匹配的是含反斜杠的字面量，feat./ft. 分割实际从未生效，现已真正可用；「with」裸子串不再误拆含 with 字样的艺术家名
+- **新增**：回归测试 4 例（全大写艺术家/曲目保留、feat 分割、with 连写名不拆），单元测试共 119 例全部通过
 
 **清理 Android 5.x 及以下兼容死代码**
 
