@@ -384,31 +384,42 @@ public class StreamLiveInfo implements Parcelable {
         }
         
         boolean parseSuccess = false;
-        
+
+        // 非音乐节目标识检测：广播自动化系统（如 iHeart 电台）在广告块/节目段发送
+        // 「Spot Block - End」「Commercial Break」等标记，虽常带「 - 」分隔符但并非
+        // 「艺术家 - 曲目」结构。必须先于常规分割识别，否则被误拆出假艺术家/假曲目。
+        if (isNonMusicProgramIdentifier(title)) {
+            Log.i(TAG, "parseMetadataIntelligently - 检测到非音乐节目标识，整体作为节目名: '" + title + "'");
+            artist = "";
+            track = title;
+            parseSuccess = true;
+        }
         // 简化的解析流程：一次遍历尝试所有格式
-        try {
-            // 1. 首先尝试字段格式解析（如title=, artist=, text=等）
-            if (title.contains("=") && (title.contains("text=") || title.contains("title=") || title.contains("artist="))) {
-                parseSuccess = parseFieldFormats(title);
-            } 
-            // 2. 如果不是字段格式，尝试标准格式解析
-            if (!parseSuccess) {
-                parseSuccess = parseStandardFormats(title);
+        if (!parseSuccess) {
+            try {
+                // 1. 首先尝试字段格式解析（如title=, artist=, text=等）
+                if (title.contains("=") && (title.contains("text=") || title.contains("title=") || title.contains("artist="))) {
+                    parseSuccess = parseFieldFormats(title);
+                }
+                // 2. 如果不是字段格式，尝试标准格式解析
+                if (!parseSuccess) {
+                    parseSuccess = parseStandardFormats(title);
+                }
+                // 3. 如果标准格式解析失败，尝试特殊格式解析
+                if (!parseSuccess) {
+                    parseSuccess = parseSpecialFormats(title);
+                }
+                // 4. 作为最后手段，尝试智能分割
+                if (!parseSuccess) {
+                    parseAsLastResort(title);
+                    parseSuccess = true; // 最后手段总是会产生结果
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "parseMetadataIntelligently - 解析过程中出错: " + e.getMessage(), e);
+                // 出错时使用安全的默认值
+                artist = "Unknown Artist";
+                track = "Unknown Track";
             }
-            // 3. 如果标准格式解析失败，尝试特殊格式解析
-            if (!parseSuccess) {
-                parseSuccess = parseSpecialFormats(title);
-            }
-            // 4. 作为最后手段，尝试智能分割
-            if (!parseSuccess) {
-                parseAsLastResort(title);
-                parseSuccess = true; // 最后手段总是会产生结果
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "parseMetadataIntelligently - 解析过程中出错: " + e.getMessage(), e);
-            // 出错时使用安全的默认值
-            artist = "Unknown Artist";
-            track = "Unknown Track";
         }
         
         // 清理结果
@@ -580,6 +591,37 @@ public class StreamLiveInfo implements Parcelable {
         }
         
         return isCorrupted;
+    }
+
+    /**
+     * 检测标题是否为广播自动化系统的非音乐节目标识（广告块、报时、新闻播报等）。
+     * 这类标记常带「 - 」分隔符（如 iHeart 电台的「Spot Block - End」），但并非
+     * 「艺术家 - 曲目」结构，绝不能按常规分割，否则产生假艺术家/假曲目。
+     * 模式全部锚定整串、大小写不敏感、收敛于广播自动化常用词汇，
+     * 不做子串匹配，避免误伤包含相同单词的真实歌曲（如「News of the World」）。
+     */
+    private boolean isNonMusicProgramIdentifier(String title) {
+        if (title == null || title.isEmpty()) return false;
+
+        String t = title.toLowerCase(java.util.Locale.ROOT).trim();
+        // 归一空白与「-」两侧空格，便于锚定匹配
+        t = t.replaceAll("\\s*-\\s*", " - ").replaceAll("\\s+", " ");
+
+        String[] patterns = {
+            "^spot\\s*-?\\s*block.*",                                        // Spot Block / Spot Block - End / Spot Block Start
+            "^(commercial|advertisements?|ads?)(\\s+(block|break|set|cluster|break))?((\\s+-\\s+|\\s+)(end|start|end\\s+of\\s+break))?$",
+            "^(legal|station)\\s+(id|identification).*$",                    // Legal ID / Station Identification
+            "^id(\\s+identification)?$",                                     // ID
+            "^break(\\s+(block|set|feeder))?((\\s+-\\s+|\\s+)(end|start))?$",
+            "^(psa|public\\s+service\\s+announcement).*$",
+            "^promo(tion)?(\\s+(block|set))?((\\s+-\\s+|\\s+)(end|start))?$",
+            "^(news|weather|traffic|sports)(\\s+(block|break|report|update|watch|center|roundup))?((\\s+-\\s+|\\s+)(end|start|top))?$",
+            "^(top\\s+of\\s+(the\\s+)?hour|time\\s+check|station\\s+voice)$"
+        };
+        for (String p : patterns) {
+            if (t.matches(p)) return true;
+        }
+        return false;
     }
     
     /**

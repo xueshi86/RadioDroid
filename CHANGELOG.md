@@ -19,6 +19,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **验证**：free/play 双渠道编译通过，`assembleFreeDebug`/`assembleFreeRelease` 打包通过，单元测试（含 IcyDataSourceTest）全部通过；真机（Android 16）完整回归通过：直播流播放（AAC 硬解 + ICY 歌名）、切台、HLS（正常流播放与失效流 404 错误路径）、录音与录音回放、闹钟触发（精确闹钟 + 音量渐增 + 音量恢复）、均衡器（启用/调增益后播放不中断不静音）、硬件优先解码开关（`hardwareFirst=true` 时硬解选中），全程零崩溃
 - **说明**：本次迁移无任何界面文案变动，8 种语言资源无需同步；`MediaBrowserServiceCompat`（Android Auto 浏览器服务）暂留 androidx.media，Media3 对其向后兼容，后续单独迁移
 
+**修复电台非音乐节目标识被误拆为艺术家/曲目**
+
+- **修复**：广播自动化电台（如 102.7 KIIS FM 所在的 iHeart 系统）在广告块/节目段发送的 ICY 标记（「Spot Block - End」）被按「艺术家 - 曲目」惯例误拆为艺术家「Spot Block」、曲目「End」——根因是原有防误拆保护仅覆盖 `text=` 字段格式路径，覆盖不到主流的「 - 」分割路径。现解析链最前端新增非音乐节目标识检测：锚定整串匹配 Spot Block、Commercial Break、Legal/Station ID、PSA、Promo、新闻/天气/交通/体育播报、Top of the Hour 等自动化常用标记，命中后整体作为节目名展示、不再分割；模式不做子串匹配，含相同单词的真实歌曲（如 Queen「News of the World」）不受影响
+- **新增**：`StreamLiveInfo` 解析回归测试 6 例（Spot Block 带/不带连字符、Commercial Break、正常歌曲、含标识词歌曲、无连字符标题），全部单元测试 115 例通过
+
 **清理 Android 5.x 及以下兼容死代码**
 
 - **清理**：minSdk 23 后 `SDK_INT < 23` 分支恒假、`>= 19` 判断恒真，移除全部死分支——均衡器四处（设置页入口的 5.x 禁用分支、均衡器页实时 attach 的版本判断与禁用降级、播放服务 `applyEqualizerSettings` 的版本短路、电台列表逐台均衡器入口的隐藏分支）、播放器两处（低内存机型缓冲压缩的 KITKAT 版本守卫、5.x 启动缓冲延迟缩短分支）；删除失去引用的字符串 `equalizer_unsupported_android5`（默认 + zh/en/ru/es/de/fr/it/el 共 9 处资源）及 `EqualizerActivity` 无用的 `Build` import
