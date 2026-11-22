@@ -14,6 +14,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 
 /**
  * 电台图标双层缓存：永久缓存 + 半永久缓存。
@@ -258,12 +259,13 @@ public class StationIconCache {
     /**
      * 检测位图是否为「下载截断」导致的半截黑图。
      *
-     * 扫描底部 1/4 区域，统计**不透明近黑**像素（alpha 完全不透明且 R/G/B 均不超过 {@link #NEAR_BLACK_LEVEL}）；
-     * 若该区域超过 90% 为不透明近黑，则判定为截断损坏。
+     * 截断解码的典型特征是：上半部分有正常图像内容，下半部分（底部 1/4）被填充为一片
+     * 不透明近黑。因此判定条件必须同时满足：
+     * 1) 底部 1/4 区域超过 95% 为不透明近黑；
+     * 2) 紧邻其上的中间区域近黑比例明显更低（&lt; 50%），即存在「上亮下黑」的突变。
      *
-     * 只统计「不透明」近黑：透明背景的合法 Logo（底部大片透明）不会被误判；而截断解码时填充的
-     * 黑色区域是不透明的。此前仅匹配 {@code 0xFF000000} 这一精确值，对解码填充出的近黑色
-     * （如 0xFF0A0A0A、深灰）无法识别，导致半截黑图被当作正常图标显示。
+     * 只满足第 1 条会把「黑色底 + 白色图案」的合法电台 Logo（底部大片纯黑）误判为损坏，
+     * 进而拒绝写入缓存、甚至删除合法缓存，导致通知栏等位置只能显示占位图。
      */
     public static boolean isTruncated(Bitmap bitmap) {
         if (bitmap == null || bitmap.isRecycled()) {
@@ -275,15 +277,32 @@ public class StationIconCache {
             return true;
         }
 
-        int startY = height * 3 / 4;
-        int totalPixels = width * (height - startY);
-        if (totalPixels <= 0) {
-            return false;
-        }
+        int bottomStartY = height * 3 / 4;
+        int middleStartY = height / 4;
+        float bottomDarkRatio = nearBlackRatio(bitmap, bottomStartY, height);
+        float aboveDarkRatio = nearBlackRatio(bitmap, middleStartY, bottomStartY);
 
+        if (bottomDarkRatio > 0.95f && aboveDarkRatio < 0.5f) {
+            Log.w(TAG, "Detected truncated bitmap: " + width + "x" + height
+                    + " bottomQuarterDarkRatio=" + String.format(Locale.US, "%.2f", bottomDarkRatio)
+                    + " aboveDarkRatio=" + String.format(Locale.US, "%.2f", aboveDarkRatio));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 统计 [startY, endY) 区域内不透明近黑像素占比。
+     */
+    private static float nearBlackRatio(Bitmap bitmap, int startY, int endY) {
+        int width = bitmap.getWidth();
+        int totalPixels = width * (endY - startY);
+        if (totalPixels <= 0) {
+            return 0f;
+        }
         int darkPixels = 0;
         int[] pixels = new int[width];
-        for (int y = startY; y < height; y++) {
+        for (int y = startY; y < endY; y++) {
             bitmap.getPixels(pixels, 0, width, 0, y, width, 1);
             for (int px : pixels) {
                 int alpha = (px >>> 24) & 0xFF;
@@ -297,13 +316,7 @@ public class StationIconCache {
                 }
             }
         }
-        float darkRatio = (float) darkPixels / totalPixels;
-        if (darkRatio > 0.9f) {
-            Log.w(TAG, "Detected truncated bitmap: " + width + "x" + height
-                    + " bottomQuarterDarkRatio=" + String.format("%.2f", darkRatio));
-            return true;
-        }
-        return false;
+        return (float) darkPixels / totalPixels;
     }
 
     /**

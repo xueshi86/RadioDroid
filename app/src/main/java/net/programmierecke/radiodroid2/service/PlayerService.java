@@ -181,6 +181,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
     private BitmapDrawable radioIcon;
     /** 当前 radioIcon 对应的电台 UUID，用于切台时判断是否需要先替换为占位图。 */
     private String radioIconStationUuid;
+    /** 已安排过图标补试的电台 UUID：每个电台只补试一次，避免无图标电台反复重试。 */
+    private String iconRetryUuid;
 
     private RadioPlayer radioPlayer;
 
@@ -2015,22 +2017,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                 }
 
                 if (mediaSession != null) {
-                    final MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder();
-                    builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, -1);
-                    builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, currentStation.Name);
-                    builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, liveInfo.getArtist());
-                    builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.getTrack());
-                    builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, currentStation.Name);
-                    if (liveInfo.hasArtistAndTrack()) {
-                        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, liveInfo.getArtist());
-                        builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.getTrack());
-                    } else {
-                        builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.getTitle());
-                        builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentStation.Name); // needed for android-media-controller to show an icon
-                    }
-                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, radioIcon.getBitmap());
-                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, radioIcon.getBitmap());
-                    mediaSession.setMetadata(builder.build());
+                    updateMediaSessionMetadata();
                 }
 
                 setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING);
@@ -2047,6 +2034,42 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
 
                 break;
         }
+    }
+
+    /**
+     * 刷新 MediaSession 的 metadata（曲目信息与封面）。
+     * <p>
+     * Android 13+ 的媒体卡片封面取自这里的 DISPLAY_ICON/ALBUM_ART，而不是通知的
+     * largeIcon。原实现只在进入 Playing 时写入一次 metadata，图标异步加载完成、
+     * 切台或曲目变化后都不刷新，导致媒体卡片（通知栏播放器）长期显示占位图或上一电台信息。
+     * 因此图标加载成功、切台、曲目变化时都需要调用本方法。
+     */
+    private void updateMediaSessionMetadata() {
+        if (mediaSession == null || currentStation == null) {
+            return;
+        }
+
+        final MediaMetadataCompat.Builder builder = new MediaMetadataCompat.Builder();
+        builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, -1);
+        builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, currentStation.Name);
+
+        if (liveInfo != null && liveInfo.hasArtistAndTrack()) {
+            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, liveInfo.getArtist());
+            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.getTrack());
+        } else {
+            final String liveTitle = liveInfo == null ? null : liveInfo.getTitle();
+            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE,
+                    TextUtils.isEmpty(liveTitle) ? currentStation.Name : liveTitle);
+            // 部分媒体控制端需要 ARTIST 非空才显示图标
+            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentStation.Name);
+        }
+
+        if (radioIcon != null && radioIcon.getBitmap() != null) {
+            builder.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, radioIcon.getBitmap());
+            builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, radioIcon.getBitmap());
+        }
+
+        mediaSession.setMetadata(builder.build());
     }
 
     /**
@@ -2080,15 +2103,11 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             radioIconStationUuid = requestedUuid;
             radioIcon = createPlaceholderRadioIcon();
             updateNotification();
+            // 切台后立即刷新媒体卡片，避免卡片仍显示上一电台的名称/封面
+            updateMediaSessionMetadata();
         }
 
-        if (!currentStation.hasIcon() && TextUtils.isEmpty(currentStation.HomePageUrl)) {
-            radioIcon = createPlaceholderRadioIcon();
-            updateNotification();
-            return;
-        }
-
-        // 优先从缓存加载
+        // 先查缓存：即使电台对象缺少图标/官网字段（如搜索结果未带全），只要之前缓存过图标也应复用
         StationIconCache iconCache = StationIconCache.getInstance(itsContext);
         String cachedPath = requestedUuid == null ? null : iconCache.getIconPath(requestedUuid);
         if (cachedPath != null) {
@@ -2110,6 +2129,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                                 radioIcon = new BitmapDrawable(getResources(), rb.getBitmap());
                             }
                             updateNotification();
+                            updateMediaSessionMetadata();
                         }
 
                         @Override
@@ -2117,8 +2137,9 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                             if (!isCurrentStation(requestedUuid)) {
                                 return;
                             }
-                            radioIcon = createPlaceholderRadioIcon();
-                            updateNotification();
+                            // 缓存文件损坏或不可读：移除后走列表缓存探测 + 网络回退，避免以后一直读坏文件
+                            StationIconCache.getInstance(itsContext).removeIcon(requestedUuid);
+                            tryLoadIconFromListCache(buildNotificationIconUrls(), 0, px, requestedUuid);
                         }
 
                         @Override
@@ -2128,8 +2149,82 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             return;
         }
 
-        // 缓存未命中，使用多渠道回退策略
+        // 文件缓存没有：先按列表侧的请求参数做纯离线探测（列表此时可能已把图标放进 Picasso 缓存），
+        // 全部未命中才联网
+        tryLoadIconFromListCache(buildNotificationIconUrls(), 0, px, requestedUuid);
+    }
+
+    /**
+     * 复用列表侧（{@link PlayerServiceUtil#getStationIcon}）的 Picasso 缓存图标。
+     * <p>
+     * 列表请求为 resize(列表解码上限, 0) + onlyScaleDown()，而通知请求为 resize(px, 0)，
+     * Picasso 缓存键包含 resize 参数，两者不同 —— 因此列表已显示的图标，通知侧直接请求
+     * 同 URL 也会 miss，导致通知栏只能显示占位图。这里用列表的参数做一次纯离线探测，
+     * 命中后缩放到通知尺寸复用。
+     */
+    private void tryLoadIconFromListCache(final List<String> urls, final int index, final float px,
+                                          final String requestedUuid) {
+        if (index >= urls.size()) {
+            // 本地缓存都没有，才发起网络请求
+            tryLoadIconForNotification(buildNotificationIconUrls(), 0, px, requestedUuid);
+            return;
+        }
+
+        final int listPx = Math.min((int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 70,
+                getResources().getDisplayMetrics()) * 3, 512);
+
+        Picasso.get()
+                .load(urls.get(index))
+                .resize(listPx, 0)
+                .onlyScaleDown()
+                .networkPolicy(NetworkPolicy.OFFLINE)
+                .into(new Target() {
+                    @Override
+                    public void onBitmapLoaded(Bitmap bitmap, Picasso.LoadedFrom from) {
+                        if (bitmap == null || StationIconCache.isTruncated(bitmap)) {
+                            tryLoadIconFromListCache(urls, index + 1, px, requestedUuid);
+                            return;
+                        }
+                        if (!isCurrentStation(requestedUuid)) {
+                            return;
+                        }
+                        Bitmap iconBitmap = bitmap;
+                        if (bitmap.getWidth() > px) {
+                            int scaledHeight = Math.max(1, (int) (bitmap.getHeight() * px / bitmap.getWidth()));
+                            iconBitmap = Bitmap.createScaledBitmap(bitmap, (int) px, scaledHeight, true);
+                        }
+                        final boolean useCircularIcons = Utils.useCircularIcons(itsContext);
+                        if (!useCircularIcons)
+                            radioIcon = new BitmapDrawable(getResources(), iconBitmap);
+                        else {
+                            RoundedBitmapDrawable rb = RoundedBitmapDrawableFactory.create(getResources(), iconBitmap);
+                            rb.setCircular(true);
+                            radioIcon = new BitmapDrawable(getResources(), rb.getBitmap());
+                        }
+                        // 顺手写入文件缓存，后续通知/列表加载不再依赖 Picasso 缓存键
+                        StationIconCache.getInstance(itsContext).saveIcon(requestedUuid, bitmap,
+                                isStationFavorited(requestedUuid));
+                        updateNotification();
+                        updateMediaSessionMetadata();
+                    }
+
+                    @Override
+                    public void onBitmapFailed(Exception e, Drawable errorDrawable) {
+                        tryLoadIconFromListCache(urls, index + 1, px, requestedUuid);
+                    }
+
+                    @Override
+                    public void onPrepareLoad(Drawable placeHolderDrawable) {
+                    }
+                });
+    }
+
+    /** 通知大图标的多渠道回退地址：电台图标 → 官网常见图标路径 → Google favicon 服务。 */
+    private List<String> buildNotificationIconUrls() {
         List<String> urlsToTry = new ArrayList<>();
+        if (currentStation == null) {
+            return urlsToTry;
+        }
         if (currentStation.hasIcon()) {
             urlsToTry.add(currentStation.IconUrl);
         }
@@ -2147,8 +2242,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                 }
             } catch (Exception ignored) {}
         }
-
-        tryLoadIconForNotification(urlsToTry, 0, px, requestedUuid);
+        return urlsToTry;
     }
 
     private void tryLoadIconForNotification(final List<String> urls, final int index, final float px,
@@ -2159,13 +2253,15 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             }
             radioIcon = createPlaceholderRadioIcon();
             updateNotification();
+            // 所有渠道都失败：稍后补试一次。列表/历史随后可能已把图标写入缓存
+            scheduleIconRetry(requestedUuid);
             return;
         }
 
         Picasso.get()
                 .load(urls.get(index))
                 .resize((int) px, 0)
-                .networkPolicy(index == 0 ? NetworkPolicy.OFFLINE : NetworkPolicy.NO_CACHE)
+                .networkPolicy(NetworkPolicy.NO_CACHE)
                 .into(new Target() {
                     @Override
                     public void onBitmapLoaded(Bitmap bitmap, Picasso.LoadedFrom from) {
@@ -2191,6 +2287,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                         boolean isFavorite = isStationFavorited(requestedUuid);
                         StationIconCache.getInstance(itsContext).saveIcon(requestedUuid, bitmap, isFavorite);
                         updateNotification();
+                        updateMediaSessionMetadata();
                     }
 
                     @Override
@@ -2205,6 +2302,25 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                     public void onPrepareLoad(Drawable placeHolderDrawable) {
                     }
                 });
+    }
+
+    /**
+     * 所有图标渠道都失败时，6 秒后补试一次（每个电台只补一次）。
+     * 这段时间内列表/历史/播放页可能已把该电台图标写入磁盘缓存，补试通常能命中。
+     */
+    private void scheduleIconRetry(final String requestedUuid) {
+        if (requestedUuid == null || requestedUuid.equals(iconRetryUuid)) {
+            return;
+        }
+        iconRetryUuid = requestedUuid;
+        if (handler == null) {
+            return;
+        }
+        handler.postDelayed(() -> {
+            if (isCurrentStation(requestedUuid)) {
+                downloadRadioIcon();
+            }
+        }, 6000);
     }
 
     /**
@@ -2481,6 +2597,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
             if (titleChanged) {
                 sendBroadCast(PLAYER_SERVICE_META_UPDATE);
                 updateNotification();
+                // 曲目变化时同步刷新媒体卡片信息（否则媒体卡片仍显示上一曲或电台名）
+                updateMediaSessionMetadata();
 
                 // currentStation 可能在切台过程中被置 null，必须防御
                 if (currentStation == null) {

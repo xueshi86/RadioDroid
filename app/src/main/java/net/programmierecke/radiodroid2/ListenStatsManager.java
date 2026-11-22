@@ -51,6 +51,13 @@ public class ListenStatsManager {
 
     private static final String PREF_KEY = "station_listen_stats";
 
+    /**
+     * 记录条数上限。统计数据自安装起累计且没有天然上限，UUID 变化或失效电台会让条目
+     * 只增不减，进而放大每分钟全量序列化写盘、内存占用与设置备份体积。
+     * 超过上限时淘汰累计收听最少的条目（正在播放的电台始终保留）。
+     */
+    private static final int MAX_ENTRIES = 500;
+
     private final SharedPreferences prefs;
     private final Gson gson = new Gson();
     private final Type jsonType = new TypeToken<HashMap<String, EntryData>>() { }.getType();
@@ -105,7 +112,34 @@ public class ListenStatsManager {
         pendingMillis.put(stationUuid, pending % 1000);
         if (seconds > 0) {
             entry.seconds += seconds;
+            trimToLimit(stationUuid);
             persist();
+        }
+    }
+
+    /**
+     * 条目数超过上限时淘汰累计收听最少的条目，直到回到上限以内。
+     *
+     * @param keepUuid 需要始终保留的电台（正在播放的电台），可为 null
+     */
+    private void trimToLimit(String keepUuid) {
+        while (entries.size() > MAX_ENTRIES) {
+            String victimUuid = null;
+            long victimSeconds = Long.MAX_VALUE;
+            for (Entry entry : entries.values()) {
+                if (entry.stationUuid.equals(keepUuid)) {
+                    continue;
+                }
+                if (entry.seconds < victimSeconds) {
+                    victimSeconds = entry.seconds;
+                    victimUuid = entry.stationUuid;
+                }
+            }
+            if (victimUuid == null) {
+                return;
+            }
+            entries.remove(victimUuid);
+            pendingMillis.remove(victimUuid);
         }
     }
 
@@ -205,6 +239,13 @@ public class ListenStatsManager {
         } catch (Exception ex) {
             // 数据损坏时清空重来，避免反复解析失败
             prefs.edit().remove(PREF_KEY).apply();
+        }
+
+        // 旧版本数据可能已超过上限：载入后立即裁剪并回写，避免继续膨胀
+        int sizeBeforeTrim = entries.size();
+        trimToLimit(null);
+        if (entries.size() != sizeBeforeTrim) {
+            persist();
         }
     }
 }
