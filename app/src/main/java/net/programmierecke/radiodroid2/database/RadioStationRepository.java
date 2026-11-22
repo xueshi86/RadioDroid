@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
+import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Environment;
 import android.os.StatFs;
@@ -22,6 +22,7 @@ import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioBrowserServerManager;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateWorker;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
@@ -436,7 +437,7 @@ public class RadioStationRepository {
     // 内部同步方法，支持恢复模式
     public void syncAllStationsFromNetworkInternal(Context context, SyncCallback callback, boolean resumeMode) {
         // 添加线程信息日志
-        Log.d(TAG, "Starting syncAllStationsFromNetworkInternal on thread: " + Thread.currentThread().getId() + ", name: " + Thread.currentThread().getName());
+        Log.d(TAG, "Starting syncAllStationsFromNetworkInternal on thread: " + CompatUtils.threadId(Thread.currentThread()) + ", name: " + Thread.currentThread().getName());
         
         // 使用同步块确保只有一个同步操作在运行
         synchronized (sSyncLock) {
@@ -734,7 +735,7 @@ public class RadioStationRepository {
                             long maxDelay = 5000; // 最大5秒
                             dynamicDelay = Math.min(dynamicDelay, maxDelay);
                             
-                            Log.d(TAG, "线程 " + Thread.currentThread().getId() + " 重试间隔: " + dynamicDelay + "ms (基于服务器响应时间: " + serverResponseTime + "ms)");
+                            Log.d(TAG, "线程 " + CompatUtils.threadId(Thread.currentThread()) + " 重试间隔: " + dynamicDelay + "ms (基于服务器响应时间: " + serverResponseTime + "ms)");
                             Thread.sleep(dynamicDelay);
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();
@@ -753,7 +754,7 @@ public class RadioStationRepository {
                                 threadCurrentServer = nextServer[0];
                                 threadCurrentUseHttps = "https".equals(nextServer[1]);
                                 threadServerIndex = (threadServerIndex + 1) % serverProtocolList.size();
-                                Log.w(TAG, "线程 " + Thread.currentThread().getId() + " 切换到备用服务器: " + (threadCurrentUseHttps ? "HTTPS" : "HTTP") + "://" + threadCurrentServer);
+                                Log.w(TAG, "线程 " + CompatUtils.threadId(Thread.currentThread()) + " 切换到备用服务器: " + (threadCurrentUseHttps ? "HTTPS" : "HTTP") + "://" + threadCurrentServer);
                             }
                         }
                         
@@ -768,17 +769,17 @@ public class RadioStationRepository {
                             int pageDownloadedCount = dataStations.size();
                             int currentTotal = totalDownloadedAtomic.addAndGet(pageDownloadedCount);
                             
-                            Log.d(TAG, "线程 " + Thread.currentThread().getId() + " 已下载国家 " + countryCode + "，共 " + pageDownloadedCount + " 个电台，累计下载 " + currentTotal + "/" + totalStations + " 个电台");
+                            Log.d(TAG, "线程 " + CompatUtils.threadId(Thread.currentThread()) + " 已下载国家 " + countryCode + "，共 " + pageDownloadedCount + " 个电台，累计下载 " + currentTotal + "/" + totalStations + " 个电台");
                             
                             // 更新进度
                             int processed = processedCountries.incrementAndGet();
                             callback.onProgress(context.getString(R.string.progress_downloading_stations), currentTotal, totalStations);
                         } else {
-                            Log.w(TAG, "线程 " + Thread.currentThread().getId() + " 国家 " + countryCode + " 数据为空");
+                            Log.w(TAG, "线程 " + CompatUtils.threadId(Thread.currentThread()) + " 国家 " + countryCode + " 数据为空");
                             processedCountries.incrementAndGet();
                         }
                     } else {
-                        Log.e(TAG, "线程 " + Thread.currentThread().getId() + " 国家 " + countryCode + " 下载失败，已重试 " + maxRetries + " 次，加入补充重试队列");
+                        Log.e(TAG, "线程 " + CompatUtils.threadId(Thread.currentThread()) + " 国家 " + countryCode + " 下载失败，已重试 " + maxRetries + " 次，加入补充重试队列");
                         failedCountries.add(countryCode);
                         processedCountries.incrementAndGet();
                     }
@@ -1759,8 +1760,9 @@ public class RadioStationRepository {
                 return false;
             }
             
-            NetworkInfo activeNetworkInfo = connectivityManager.getActiveNetworkInfo();
-            boolean isConnected = activeNetworkInfo != null && activeNetworkInfo.isConnected();
+            // getActiveNetworkInfo/isConnected 已过时；活动网络存在即视为已连接（对等语义）
+            NetworkCapabilities caps = connectivityManager.getNetworkCapabilities(connectivityManager.getActiveNetwork());
+            boolean isConnected = caps != null;
             
             Log.d(TAG, "网络连接状态: " + (isConnected ? "已连接" : "未连接"));
             return isConnected;

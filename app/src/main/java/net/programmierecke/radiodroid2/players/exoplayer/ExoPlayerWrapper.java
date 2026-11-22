@@ -813,17 +813,23 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             this.sessionId = sessionId;
         }
 
+        // Media3 将 onPlayerStateChanged 拆分为 onPlaybackStateChanged 与 onPlayWhenReadyChanged，
+        // 用成员变量桥接两路回调，保持原“state 就绪且 playWhenReady 才通知 Playing”的语义
+        private volatile int lastPlaybackState = Player.STATE_IDLE;
+        private volatile boolean lastPlayWhenReady = false;
+
         @Override
-        public void onPlayerStateChanged(EventTime eventTime, boolean playWhenReady, int playbackState) {
+        public void onPlaybackStateChanged(@NonNull EventTime eventTime, int playbackState) {
             /* -- don't inline the whole intent right here, we just need to guard -- */
             if (playSessionId != sessionId) return;
+            lastPlaybackState = playbackState;
             isPlayingFlag = playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING;
 
             switch (playbackState) {
                 case Player.STATE_READY:
                     cancelStopTask();
                     // 仅在真正开始出声（playWhenReady）时通知 Playing，避免过早触发闹钟音量交接后被后续逻辑覆盖
-                    if (playWhenReady && stateListener != null) {
+                    if (lastPlayWhenReady && stateListener != null) {
                         stateListener.onStateChanged(PlayState.Playing);
                     }
                     break;
@@ -832,6 +838,16 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
                     break;
             }
 
+        }
+
+        @Override
+        public void onPlayWhenReadyChanged(@NonNull EventTime eventTime, boolean playWhenReady, int reason) {
+            if (playSessionId != sessionId) return;
+            lastPlayWhenReady = playWhenReady;
+            // 播放状态已就绪而 playWhenReady 由 false 翻转为 true 时，补发 Playing 通知
+            if (playWhenReady && lastPlaybackState == Player.STATE_READY && stateListener != null) {
+                stateListener.onStateChanged(PlayState.Playing);
+            }
         }
 
         @Override
@@ -881,11 +897,6 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         @Override
         public void onDroppedVideoFrames(@NonNull EventTime eventTime, int droppedFrames, long elapsedMs) {
-
-        }
-
-        @Override
-        public void onDrmKeysLoaded(@NonNull EventTime eventTime) {
 
         }
 

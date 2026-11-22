@@ -26,6 +26,7 @@ import java.io.IOException;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 import net.programmierecke.radiodroid2.ActivityMain;
 
 public class DatabaseUpdateWorker extends Worker implements RadioStationRepository.SyncCallback {
@@ -131,7 +132,7 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
     @Override
     public Result doWork() {
         // 添加线程信息日志
-        Log.d(TAG, "Starting database update work on thread: " + Thread.currentThread().getId() + ", name: " + Thread.currentThread().getName());
+        Log.d(TAG, "Starting database update work on thread: " + CompatUtils.threadId(Thread.currentThread()) + ", name: " + Thread.currentThread().getName());
         
         // 使用锁确保只有一个DatabaseUpdateWorker实例在运行。
         // 采用有界等待：若旧实例异常长期未释放锁，快速失败并给出明确提示，

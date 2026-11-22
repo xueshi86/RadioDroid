@@ -31,6 +31,7 @@ import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.utils.BackgroundTask;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.alarm.DataRadioStationAlarm;
 
@@ -101,11 +102,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         WifiManager wm = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
         if (wm != null) {
             if (wifiLock == null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB_MR1) {
-                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "AlarmReceiver");
-                } else {
-                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL, "AlarmReceiver");
-                }
+                wifiLock = CompatUtils.createWifiLock(wm, "AlarmReceiver");
             }
             if (!wifiLock.isHeld()) {
                 if(BuildConfig.DEBUG) { Log.d(TAG,"acquire wifilock"); }

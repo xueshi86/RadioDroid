@@ -191,11 +191,11 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             });
         }
         
-        // Adapter将在onActivityCreated中初始化，确保Activity可用
+        // Adapter将在onViewCreated中初始化，确保Activity可用
         rvStations.setAdapter(null);
 
-        // 初始化Repository - 延迟到onActivityCreated以确保Context可用
-        // repository = RadioStationRepository.getInstance(getContext()); // 移到onActivityCreated中初始化
+        // 初始化Repository - 延迟到onViewCreated以确保Context可用
+        // repository = RadioStationRepository.getInstance(getContext()); // 移到onViewCreated中初始化
 
         // 设置下拉刷新
         swipeRefreshLayout.setEnabled(true);
@@ -221,14 +221,14 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         
         // 在这里初始化Repository和Adapter，确保Context可用
         if (getContext() != null) {
             repository = RadioStationRepository.getInstance(getContext());
         } else {
-            Log.e(TAG, "Context is null in onActivityCreated");
+            Log.e(TAG, "Context is null in onViewCreated");
             showError("应用上下文不可用，请重启应用");
             return;
         }
@@ -260,7 +260,7 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
             });
             rvStations.setAdapter(stationListAdapter);
         } else {
-            Log.e(TAG, "Activity is null in onActivityCreated, cannot initialize adapter");
+            Log.e(TAG, "Activity is null in onViewCreated, cannot initialize adapter");
             showError("Activity不可用，请重启应用");
             return;
         }

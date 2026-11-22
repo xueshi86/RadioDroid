@@ -93,7 +93,7 @@ public class FragmentHistory extends Fragment implements IAdapterRefreshable {
         rvStations = (RecyclerView) view.findViewById(R.id.recyclerViewStations);
         fabScrollToTop = view.findViewById(R.id.fabScrollToTop);
         
-        // Adapter将在onActivityCreated中初始化，确保Activity可用
+        // Adapter将在onViewCreated中初始化，确保Activity可用
         rvStations.setAdapter(null);
         rvStations.setLayoutManager(llm);
 
@@ -112,15 +112,15 @@ public class FragmentHistory extends Fragment implements IAdapterRefreshable {
             );
         }
 
-        // RefreshListGui将在onActivityCreated中调用
+        // RefreshListGui将在onViewCreated中调用
         // RefreshListGui();
 
         return view;
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         
         // 在这里初始化Adapter，确保Activity可用
         if (getActivity() != null) {
@@ -184,7 +184,7 @@ public class FragmentHistory extends Fragment implements IAdapterRefreshable {
             // 刷新列表
             RefreshListGui();
         } else {
-            Log.e(TAG, "Activity is null in onActivityCreated, cannot initialize adapter");
+            Log.e(TAG, "Activity is null in onViewCreated, cannot initialize adapter");
         }
     }
 

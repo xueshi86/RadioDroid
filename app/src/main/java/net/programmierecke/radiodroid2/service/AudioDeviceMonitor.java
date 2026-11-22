@@ -42,6 +42,8 @@ public class AudioDeviceMonitor {
     private Object audioDeviceCallback;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    // androidx MediaRouter 的 legacy Callback；迁移到 ControllerCallback（API 30+）属结构性改动，暂保留
+    @SuppressWarnings("deprecation")
     private final MediaRouter.Callback mediaRouterCallback = new MediaRouter.Callback() {
         @Override
         public void onRouteSelected(MediaRouter router, MediaRouter.RouteInfo route) {
@@ -192,10 +194,11 @@ public class AudioDeviceMonitor {
                 Log.d(TAG, "isBluetoothAudioConnected: no BT permission, MediaRouter fallback=" + mediaRouterBt);
                 return mediaRouterBt;
             } else {
-                boolean a2dp = audioManager.isBluetoothA2dpOn();
-                boolean sco = audioManager.isBluetoothScoOn();
-                Log.d(TAG, "isBluetoothAudioConnected (legacy): a2dp=" + a2dp + " sco=" + sco);
-                return a2dp || sco;
+                // isBluetoothA2dpOn/isBluetoothScoOn 已过时，改用 getDevices 输出设备枚举（API 23+）
+                boolean bt = hasOutputDeviceType(audioManager,
+                        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+                Log.d(TAG, "isBluetoothAudioConnected (legacy): btOutput=" + bt);
+                return bt;
             }
         } catch (Exception e) {
             Log.e(TAG, "Error checking bluetooth audio", e);
@@ -277,12 +280,28 @@ public class AudioDeviceMonitor {
                 }
                 return false;
             } else {
-                return audioManager.isWiredHeadsetOn();
+                // isWiredHeadsetOn 已过时，改用 getDevices 输出设备枚举（API 23+）
+                return hasOutputDeviceType(audioManager,
+                        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                        AudioDeviceInfo.TYPE_USB_HEADSET);
             }
         } catch (Exception e) {
             Log.e(TAG, "Error checking wired headset", e);
             return false;
         }
+    }
+
+    private static boolean hasOutputDeviceType(AudioManager audioManager, int... types) {
+        android.util.SparseIntArray matched = new android.util.SparseIntArray();
+        for (int t : types) {
+            matched.put(t, 1);
+        }
+        for (AudioDeviceInfo info : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            if (matched.get(info.getType(), 0) == 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean wasBluetoothDisconnectHandled(Context context) {

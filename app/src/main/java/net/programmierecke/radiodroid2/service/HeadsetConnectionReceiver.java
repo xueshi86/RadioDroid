@@ -14,6 +14,7 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 import net.programmierecke.radiodroid2.ActivityMain;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
@@ -59,7 +60,7 @@ public class HeadsetConnectionReceiver extends BroadcastReceiver {
         }
 
         if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) {
-            BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            BluetoothDevice device = CompatUtils.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
             if (device != null && isAudioBluetoothDevice(device)) {
                 Log.d(TAG, "Bluetooth ACL disconnected: " + device.getName());
                 handleBluetoothDisconnect(context);
@@ -68,7 +69,7 @@ public class HeadsetConnectionReceiver extends BroadcastReceiver {
         }
 
         if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)) {
-            BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            BluetoothDevice device = CompatUtils.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
             if (device != null && isAudioBluetoothDevice(device)) {
                 Log.d(TAG, "Bluetooth ACL connected: " + device.getName());
                 handleHeadsetConnect(context, true);

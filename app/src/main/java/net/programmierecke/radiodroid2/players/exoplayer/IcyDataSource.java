@@ -7,7 +7,9 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import androidx.media3.common.PlaybackException;
 import androidx.media3.datasource.DataSpec;
+import androidx.media3.datasource.DataSourceException;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.TransferListener;
@@ -142,7 +144,7 @@ public class IcyDataSource implements HttpDataSource {
             response = httpClient.newCall(request).execute();
         } catch (IOException e) {
             throw new HttpDataSourceException("Unable to connect to " + dataSpec.uri.toString(), e,
-                    dataSpec, HttpDataSourceException.TYPE_OPEN);
+                    dataSpec, HttpDataSourceException.TYPE_OPEN, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED);
         }
 
         final int responseCode = response.code();
@@ -380,7 +382,7 @@ public class IcyDataSource implements HttpDataSource {
 
     private int readInternal(byte[] buffer, int offset, int readLength) throws HttpDataSourceException {
         if (responseBody == null) {
-            throw new HttpDataSourceException(dataSpec, HttpDataSourceException.TYPE_READ);
+            throw new HttpDataSourceException(dataSpec, HttpDataSourceException.TYPE_READ, PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
         }
 
         InputStream stream = responseBody.byteStream();
@@ -389,7 +391,7 @@ public class IcyDataSource implements HttpDataSource {
         try {
             bytesRead = stream.read(buffer, offset, readLength);
         } catch (IOException e) {
-            throw new HttpDataSourceException(e, dataSpec, HttpDataSourceException.TYPE_READ);
+            throw new HttpDataSourceException(e, dataSpec, HttpDataSourceException.TYPE_READ, PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
         }
 
         // HLS 播放列表为文本，转发给录音监听器会污染录音文件，故直接跳过

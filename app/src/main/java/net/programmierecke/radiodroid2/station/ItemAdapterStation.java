@@ -175,7 +175,7 @@ public class ItemAdapterStation
         @Override
         public void onClick(View view) {
             if (stationActionsListener != null) {
-                int pos = getAdapterPosition();
+                int pos = getBindingAdapterPosition();
                 // 记录点播来源列表（当前显示顺序）：收藏/历史/本地/排行/搜索等页面
                 // 共用此适配器，播放服务据此决定「上一台/下一台」的遍历顺序。
                 PlayerServiceUtil.setPlaybackQueue(getDisplayedStations());
@@ -313,6 +313,8 @@ public class ItemAdapterStation
         }
 
         @Override
+        // 无 UUID 旧电台按 StationId 回退比较，与 DataRadioStation 的回退查询路径一致
+        @SuppressWarnings("deprecation")
         public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
             DataRadioStation oldItem = oldList.get(oldItemPosition);
             DataRadioStation newItem = newList.get(newItemPosition);
@@ -450,7 +452,7 @@ public class ItemAdapterStation
                             StationActions.markAsFavourite(getContext(), station);
                         }
 
-                        int position = holder.getAdapterPosition();
+                        int position = holder.getBindingAdapterPosition();
                         notifyItemChanged(position);
                     }
                 });
@@ -470,7 +472,7 @@ public class ItemAdapterStation
                     notifyItemChanged(expandedPosition);
                 }
 
-                int position = holder.getAdapterPosition();
+                int position = holder.getBindingAdapterPosition();
                 expandedPosition = isExpanded ? -1 : position;
 
                 // Notify current item changed
@@ -605,7 +607,7 @@ public class ItemAdapterStation
                 holder.wrapperBookmark.setVisibility(View.VISIBLE);
                 holder.buttonBookmark.setOnClickListener(view -> {
                     StationActions.markAsFavourite(getContext(), station);
-                    int position1 = holder.getAdapterPosition();
+                    int position1 = holder.getBindingAdapterPosition();
                     notifyItemChanged(position1);
                 });
             }
@@ -694,7 +696,7 @@ public class ItemAdapterStation
 
     @Override
     public void onSwiped(StationViewHolder viewHolder, int direction) {
-        stationActionsListener.onStationSwiped(filteredStationsList.get(viewHolder.getAdapterPosition()));
+        stationActionsListener.onStationSwiped(filteredStationsList.get(viewHolder.getBindingAdapterPosition()));
     }
 
     @Override

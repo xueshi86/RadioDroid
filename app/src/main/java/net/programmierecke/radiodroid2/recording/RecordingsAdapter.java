@@ -123,7 +123,7 @@ public class RecordingsAdapter extends RecyclerView.Adapter<RecordingsAdapter.Re
         holder.viewRoot.setOnClickListener(view -> playRecordingInApp(recording));
 
         holder.viewRoot.setOnLongClickListener(view -> {
-            showContextMenu(recording, holder.getAdapterPosition());
+            showContextMenu(recording, holder.getBindingAdapterPosition());
             return true;
         });
     }

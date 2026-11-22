@@ -61,6 +61,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；**AsyncTask 与 Observable/Observer 警告清零**
 - **新暴露**（此前被 100 条截断隐藏，约 99 条，待后续逐批处理）：`onActivityCreated` ×10、`getAdapterPosition` ×9、`Thread.getId` ×7、`NetworkInfo`/`CONNECTIVITY_ACTION` ×14、`FragmentPagerAdapter` ×5（→ FragmentStateAdapter）、`JobIntentService` ×4（→ WorkManager）、`setRetainInstance` ×4（→ ViewModel）、`KeyPairGeneratorSpec` ×9（→ KeyGenParameterSpec）、`requestAudioFocus` 等音频焦点 ×5、`WifiManager` 常量 ×4、`stopForeground`/`getParcelableExtra`/`getFragmentManager`/`getSerializable`/`Resources.getDrawable` 等一行级项约 20 条
 
+**过时 API 清理（低风险批次，99 → 28 条）**
+
+- **机械替换**：`Fragment.onActivityCreated` → `onViewCreated` ×5 类（历史/收藏/本地电台/多搜索/列表基类，注释与日志文案同步更新）；`ViewHolder.getAdapterPosition` → `getBindingAdapterPosition` ×9（4 个 Adapter/手势工具类）；`Fragment.getFragmentManager` → `getParentFragmentManager` ×3（FragmentSettings）
+- **新增版本分档工具 `utils/CompatUtils`**（deprecation 抑制集中一处）：`threadId()`（API 34+ `Thread.threadId`，替代 `Thread.getId` ×7）、`getParcelableExtra()`/`getSerializable()`（API 33+ 类型化重载，替代 Intent/Bundle 旧方法 ×4）、`createWifiLock()`（API 29+ `WIFI_MODE_FULL_LOW_LATENCY`，替代 `WIFI_MODE_FULL_HIGH_PERF`/`WIFI_MODE_FULL` ×5，其中 AlarmReceiver 与 PlayerService 原 `HONEYCOMB_MR1` 死分支一并删除）
+- **PlayerService**：删除 `MediaSessionCompat` 两个 HANDLES 标志设置（API 21+ 系统默认启用）；`stopForeground(boolean)` ×3 分档为 API 29+ int 模式常量（`STOP_FOREGROUND_REMOVE`/`STOP_FOREGROUND_DETACH`）；音频焦点 `requestAudioFocus`/`abandonAudioFocus` 旧分支为 API 26 以下回退路径，方法级显式抑制
+- **回调拆分迁移**：ExoPlayer `AnalyticsListener.onPlayerStateChanged`（Media3 已拆分）改为 `onPlaybackStateChanged` + `onPlayWhenReadyChanged` 双回调，成员变量桥接保持「state 就绪且 playWhenReady 才通知 Playing」原语义；删除空 override `onDrmKeysLoaded`（父接口已有默认实现）
+- **一行级项**：`Resources.getColor`/`getDrawable` → `ContextCompat` ×2；`NetworkInfo` 简单查询（活动网络存在即视为已连接，对等语义）→ `NetworkCapabilities` ×3 处（ConnectivityChecker/FragmentSettings/RadioStationRepository）；`Configuration.locale` → `getLocales().get(0)`；`new Locale("", code)` → `Locale.Builder`；`HttpDataSourceException` 三个旧构造器升级为带错误码的新构造器（连接失败→`ERROR_CODE_IO_NETWORK_CONNECTION_FAILED`，读阶段→`ERROR_CODE_IO_UNSPECIFIED`）；`DataRadioStation.StationId` 回退比较路径与 MediaRouter legacy 回调（ControllerCallback 迁移属结构性改动）显式抑制
+- **顺带修复**：`StreamLiveInfo` Parcel 反序列化时 `rawMetadata` 未初始化（原直接把 null 传给 `readMap`），现先创建 `HashMap` 再读入，并按 API 34+ 分档使用带类型参数的 `readMap`
+- **验证**：free/play 双渠道全量重编译通过（注：增量编译只回报改动文件的警告，统计需 `--rerun-tasks`）；剩余 28 条均为结构性迁移项——`KeyPairGeneratorSpec` ×9（→ KeyGenParameterSpec）、`JobIntentService` ×4（→ WorkManager）、`FragmentPagerAdapter` ×5（→ FragmentStateAdapter）、`setRetainInstance` ×4（→ ViewModel）、`CONNECTIVITY_ACTION` 广播 ×5（→ NetworkCallback，仅 API 23 回退路径），另行安排
+
 **版本发布**
 
 - **变更**：应用版本号升级至 1.15（versionCode 124）

@@ -85,17 +85,17 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         if (getContext() == null) {
-            Log.e(TAG, "Context is null in onActivityCreated");
+            Log.e(TAG, "Context is null in onViewCreated");
             return;
         }
         repository = RadioStationRepository.getInstance(getContext());
 
         if (getActivity() == null) {
-            Log.e(TAG, "Activity is null in onActivityCreated, cannot initialize adapter");
+            Log.e(TAG, "Activity is null in onViewCreated, cannot initialize adapter");
             return;
         }
 

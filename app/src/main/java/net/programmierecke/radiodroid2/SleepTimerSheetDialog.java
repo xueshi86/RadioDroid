@@ -387,6 +387,8 @@ public class SleepTimerSheetDialog extends BottomSheetDialogFragment {
         }
 
         @Override
+        // minSdk 23 下 Drawable.getOpacity 仍是抽象方法，必须实现；API 29 起该方法过时
+        @SuppressWarnings("deprecation")
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }

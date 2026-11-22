@@ -85,8 +85,8 @@ public class CountryCodeDictionary {
             return null;
         }
         try {
-            // new Locale("", code) 全 API 级别可用（Locale.Builder 需 API 21，项目 minSdk 16）
-            String display = new Locale("", code).getDisplayCountry(Locale.getDefault());
+            // Locale.Builder 需 API 21，项目 minSdk 23 可直接使用；非法区域码抛 IllformedLocaleException 由下方 catch 兜底
+            String display = new Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.getDefault());
             if (display != null && !display.isEmpty() && !display.equalsIgnoreCase(code)) {
                 return display;
             }

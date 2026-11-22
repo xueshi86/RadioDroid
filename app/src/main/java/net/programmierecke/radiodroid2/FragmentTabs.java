@@ -153,7 +153,7 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
             if (countryCode != null && countryCode.length() == 2) {
                 return countryCode;
             }
-            countryCode = ctx.getResources().getConfiguration().locale.getCountry();
+            countryCode = ctx.getResources().getConfiguration().getLocales().get(0).getCountry();
             Log.d("MAIN", "Locale: '" + countryCode + "'");
             if (countryCode != null && countryCode.length() == 2) {
                 return countryCode;

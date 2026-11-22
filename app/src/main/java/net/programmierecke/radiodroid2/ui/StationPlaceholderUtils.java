@@ -88,7 +88,7 @@ public class StationPlaceholderUtils {
             // floorMod 防止 hashCode()==Integer.MIN_VALUE 时 abs 溢出为负导致数组越界
             index = Math.floorMod(uuid.hashCode(), COLOR_RES_IDS.length);
         }
-        return context.getResources().getColor(COLOR_RES_IDS[index]);
+        return androidx.core.content.ContextCompat.getColor(context, COLOR_RES_IDS[index]);
     }
 
     /**

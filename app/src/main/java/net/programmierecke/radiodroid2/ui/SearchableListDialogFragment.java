@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 
 /**
  * 可搜索列表对话框：标题 + 输入即过滤（500ms 防抖）+ 前缀优先排序 + 选中项高亮。
@@ -108,7 +109,7 @@ public class SearchableListDialogFragment extends DialogFragment {
         if (args != null) {
             textViewTitle.setText(args.getString(ARG_TITLE, ""));
             selectedName = args.getString(ARG_SELECTED, "");
-            List<FilterOption> opts = (List<FilterOption>) args.getSerializable(ARG_OPTIONS);
+            List<FilterOption> opts = CompatUtils.getSerializable(args, ARG_OPTIONS, ArrayList.class);
             if (opts != null) {
                 allOptions.clear();
                 allOptions.addAll(opts);

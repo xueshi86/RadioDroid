@@ -490,7 +490,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 public boolean onPreferenceClick(Preference preference) {
                     ProxySettingsDialog proxySettingsDialog = new ProxySettingsDialog();
                     proxySettingsDialog.setCancelable(true);
-                    proxySettingsDialog.show(getFragmentManager(), "");
+                    proxySettingsDialog.show(getParentFragmentManager(), "");
                     return false;
                 }
             });
@@ -637,7 +637,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 public boolean onPreferenceClick(Preference preference) {
                     ((ActivityMain) getActivity()).getToolbar().setTitle(R.string.settings_statistics);
                     FragmentServerInfo f = new FragmentServerInfo();
-                    FragmentTransaction fragmentTransaction = getFragmentManager().beginTransaction();
+                    FragmentTransaction fragmentTransaction = getParentFragmentManager().beginTransaction();
                     fragmentTransaction.replace(R.id.containerView, f).addToBackStack(String.valueOf(FRAGMENT_FROM_BACKSTACK)).commit();
                     return false;
                 }
@@ -657,7 +657,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 public boolean onPreferenceClick(Preference preference) {
                     ((ActivityMain) getActivity()).getToolbar().setTitle(R.string.settings_about);
                     FragmentAbout f = new FragmentAbout();
-                    FragmentTransaction fragmentTransaction = getFragmentManager().beginTransaction();
+                    FragmentTransaction fragmentTransaction = getParentFragmentManager().beginTransaction();
                     fragmentTransaction.replace(R.id.containerView, f).addToBackStack(String.valueOf(FRAGMENT_FROM_BACKSTACK)).commit();
                     return false;
                 }
@@ -1022,8 +1022,9 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             if (cm == null) {
                 return false;
             }
-            android.net.NetworkInfo info = cm.getActiveNetworkInfo();
-            return info != null && info.isConnected();
+            // getActiveNetworkInfo/isConnected 已过时；活动网络存在即视为已连接（对等语义）
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return caps != null;
         } catch (Exception e) {
             android.util.Log.w("FragmentSettings", "isNetworkAvailableForUpdate failed: " + e.getMessage());
             // 检查失败时不阻断更新，交由 WorkManager 约束与 Worker 内部网络检查兜底

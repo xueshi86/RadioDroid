@@ -42,8 +42,8 @@ public class RecyclerItemMoveAndSwipeHelper<ViewHolderType extends SwipeableView
 
     @Override
     public boolean onMove(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder, RecyclerView.ViewHolder target) {
-        int fromPos = viewHolder.getAdapterPosition();
-        int toPos = target.getAdapterPosition();
+        int fromPos = viewHolder.getBindingAdapterPosition();
+        int toPos = target.getBindingAdapterPosition();
 
         if (fromPos < 0 || toPos < 0 || fromPos == toPos) {
             return false;

@@ -63,7 +63,7 @@ public class ItemAdapterIconOnlyStation extends ItemAdapaterContextMenuStation i
             // 拖拽排序进行中不弹上下文菜单（长按同时触发拖拽与菜单，菜单会打断拖拽）
             if (suppressContextMenu || contextMenu != null)
                 return;
-            int pos = getAdapterPosition();
+            int pos = getBindingAdapterPosition();
             DataRadioStation station = filteredStationsList.get(pos);
             contextMenu = StationPopupMenu.INSTANCE.open(v, getContext(), activity, station);
         }

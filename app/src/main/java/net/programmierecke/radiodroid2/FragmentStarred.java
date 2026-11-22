@@ -191,8 +191,8 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, St
     }
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         if (getActivity() != null) {
             ItemAdapterStation adapter;
@@ -272,7 +272,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, St
             }
             RefreshListGui();
         } else {
-            Log.e(TAG, "Activity is null in onActivityCreated, cannot initialize adapter");
+            Log.e(TAG, "Activity is null in onViewCreated, cannot initialize adapter");
         }
     }
 

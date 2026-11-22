@@ -10,6 +10,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -81,6 +82,7 @@ import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 import net.programmierecke.radiodroid2.utils.BackgroundTask;
+import net.programmierecke.radiodroid2.utils.CompatUtils;
 import net.programmierecke.radiodroid2.ui.StationPlaceholderUtils;
 import net.programmierecke.radiodroid2.players.RadioPlayer;
 import net.programmierecke.radiodroid2.recording.RecordingsManager;
@@ -678,9 +680,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
 
         mediaSession = new MediaSessionCompat(getBaseContext(), getBaseContext().getPackageName());
         mediaSession.setCallback(mediaSessionCallback);
-        // 对外控制打通：声明处理媒体键与传输控制，确保外部控制器/车机蓝牙/助手可路由到此会话
-        mediaSession.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS
-                | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        // 媒体键与传输控制在 API 21+ 由系统默认启用（FLAG_HANDLES_MEDIA_BUTTONS /
+        // FLAG_HANDLES_TRANSPORT_CONTROLS 已过时），外部控制器/车机蓝牙/助手可直接路由到此会话
 
         Intent startActivityIntent = new Intent(itsContext.getApplicationContext(), ActivityMain.class);
         mediaSession.setSessionActivity(PendingIntent.getActivity(itsContext.getApplicationContext(), 0, startActivityIntent, PendingIntent.FLAG_UPDATE_CURRENT | pendingIntentFlag));
@@ -813,7 +814,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                         resume();
                         break;
                     case ACTION_MEDIA_BUTTON:
-                        KeyEvent key = (KeyEvent) intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                        KeyEvent key = CompatUtils.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent.class);
                         if (key != null && key.getAction() == KeyEvent.ACTION_UP) {
                             int keycode = key.getKeyCode();
                             switch (keycode) {
@@ -857,7 +858,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
                             .setContentTitle("")
                             .setContentText("").build();
                     startForeground(NOTIFY_ID, notification);
-                    stopForeground(true);
+                    stopForegroundCompat(true);
                 } else {
                     stopSelf();
                     return START_NOT_STICKY;
@@ -1137,7 +1138,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         totalPlayTimeAccumulatedMillis = 0;
         currentPlayingSessionStart = 0;
 
-        stopForeground(true);
+        stopForegroundCompat(true);
 
         stopConnectionTypeListener();
 
@@ -1224,6 +1225,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         }
     }
 
+    // API 26 以下回退到旧版 requestAudioFocus(String,int,int)，deprecation 抑制收敛于此
+    @SuppressWarnings("deprecation")
     private int acquireAudioFocus() {
         int result;
         // 闹钟与普通播放统一使用 USAGE_MEDIA + STREAM_MUSIC，
@@ -1262,12 +1265,27 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         return result;
     }
 
+    // API 26 以下回退到旧版 abandonAudioFocus，deprecation 抑制收敛于此
+    @SuppressWarnings("deprecation")
     private void releaseAudioFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
             audioManager.abandonAudioFocusRequest(audioFocusRequest);
             audioFocusRequest = null;
         } else {
             audioManager.abandonAudioFocus(afChangeListener);
+        }
+    }
+
+    /**
+     * 前台服务退出分档：API 29+ 用 int 模式常量，旧版本回落到 boolean 重载。
+     * deprecation 抑制收敛于此。
+     */
+    @SuppressWarnings("deprecation")
+    private void stopForegroundCompat(boolean removeNotification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            stopForeground(removeNotification ? Service.STOP_FOREGROUND_REMOVE : Service.STOP_FOREGROUND_DETACH);
+        } else {
+            stopForeground(removeNotification);
         }
     }
 
@@ -1284,11 +1302,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         WifiManager wm = (WifiManager) itsContext.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wm != null) {
             if (wifiLock == null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB_MR1) {
-                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "PlayerService");
-                } else {
-                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL, "PlayerService");
-                }
+                wifiLock = CompatUtils.createWifiLock(wm, "PlayerService");
             }
             if (!wifiLock.isHeld()) {
                 wifiLock.acquire();
@@ -1396,7 +1410,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         notificationIsActive = true;
 
         if (currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) {
-            stopForeground(false); // necessary to make notification dismissible
+            stopForegroundCompat(false); // necessary to make notification dismissible
         }
     }
 

@@ -39,8 +39,10 @@ public class ConnectivityChecker {
         if (connectivityManager == null) {
             return ConnectionType.NONE;
         }
-        android.net.NetworkInfo activeNetwork = connectivityManager.getActiveNetworkInfo();
-        if (activeNetwork == null || !activeNetwork.isConnected()) {
+        // getActiveNetworkInfo/isConnected 已过时；活动网络存在即视为已连接（对等语义）
+        android.net.NetworkCapabilities caps =
+                connectivityManager.getNetworkCapabilities(connectivityManager.getActiveNetwork());
+        if (caps == null) {
             return ConnectionType.NONE;
         }
         return ConnectivityManagerCompat.isActiveNetworkMetered(connectivityManager) ? ConnectionType.METERED : ConnectionType.NOT_METERED;

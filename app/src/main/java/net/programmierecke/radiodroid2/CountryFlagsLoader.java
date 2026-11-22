@@ -35,7 +35,7 @@ public class CountryFlagsLoader {
                 flagResourceIds.put(key, resourceId);
             }
             if (resourceId != 0) {
-                return resources.getDrawable(resourceId);
+                return androidx.core.content.ContextCompat.getDrawable(context, resourceId);
             }
         }
         return null;

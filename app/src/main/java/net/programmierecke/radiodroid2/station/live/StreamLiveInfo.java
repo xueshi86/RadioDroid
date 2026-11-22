@@ -1,5 +1,6 @@
 package net.programmierecke.radiodroid2.station.live;
 
+import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -9,6 +10,7 @@ import androidx.annotation.NonNull;
 
 import net.programmierecke.radiodroid2.BuildConfig;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class StreamLiveInfo implements Parcelable {
@@ -282,7 +284,18 @@ public class StreamLiveInfo implements Parcelable {
         title = in.readString();
         artist = in.readString();
         track = in.readString();
-        in.readMap(rawMetadata, String.class.getClassLoader());
+        // readMap 要求非 null 目标 Map；旧版两参重载已过时，API 34+ 走带类型参数的版本
+        rawMetadata = new HashMap<>();
+        readMapCompat(in);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void readMapCompat(Parcel in) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            in.readMap(rawMetadata, String.class.getClassLoader(), String.class, String.class);
+        } else {
+            in.readMap(rawMetadata, String.class.getClassLoader());
+        }
     }
 
     public static final Creator<StreamLiveInfo> CREATOR = new Creator<StreamLiveInfo>() {
