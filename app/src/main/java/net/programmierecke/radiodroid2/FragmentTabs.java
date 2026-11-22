@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.telephony.TelephonyManager;
+import android.os.Build;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -147,13 +148,23 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
             if (countryCode != null && countryCode.length() == 2) {
                 return countryCode;
             }
-            countryCode = ctx.getResources().getConfiguration().getLocales().get(0).getCountry();
+            // getLocales() 为 API 24+；Android 6.0 回落到旧 locale 字段（已过时但仍是唯一选择）
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                countryCode = ctx.getResources().getConfiguration().getLocales().get(0).getCountry();
+            } else {
+                countryCode = legacyLocaleCountry(ctx);
+            }
             Log.d("MAIN", "Locale: '" + countryCode + "'");
             if (countryCode != null && countryCode.length() == 2) {
                 return countryCode;
             }
         }
         return null;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String legacyLocaleCountry(Context ctx) {
+        return ctx.getResources().getConfiguration().locale.getCountry();
     }
 
     private void setupViewPager(ViewPager2 viewPager) {

@@ -146,11 +146,12 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
                 }
             }
         };
+        // 两参版本 API 21+ 即可用（三参 Handler 重载为 API 26+），回调默认经主线程 Handler 派发
         cm.registerNetworkCallback(
                 new NetworkRequest.Builder()
                         .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                         .build(),
-                networkMonitorCallback, new Handler(Looper.getMainLooper()));
+                networkMonitorCallback);
     }
 
     private void unregisterNetworkMonitor(Context context) {

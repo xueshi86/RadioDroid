@@ -19,11 +19,12 @@ public final class CompatUtils {
     }
 
     /**
-     * Thread.getId() 自 API 34 起由 threadId() 取代。
+     * Thread.getId() 已过时；threadId() 按 lint API 数据库需 API 36 才可用
+     * （并非自 Java 19 引入即随 API 34 暴露），Android 14/15 仍走 getId()。
      */
     @SuppressWarnings("deprecation")
     public static long threadId(Thread thread) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             return thread.threadId();
         }
         return thread.getId();
