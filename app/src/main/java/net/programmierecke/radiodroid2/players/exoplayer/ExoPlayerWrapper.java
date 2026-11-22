@@ -193,16 +193,15 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         // 低内存机型（老/入门设备）适配：仅压缩缓冲上限以降低内存占用与 OOM 风险，
         // 且不低于该策略自身的最小缓冲（如 EXTREME 的 min 为 30 秒），保证参数合法、
         // 不削弱策略本身的抗抖动能力。普通设备保持原有基准不变。
+        // （isLowRamDevice 需 API 19+，minSdk 23 起无需再判版本）
         int effectiveMaxBufferMs = maxBufferMs;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            ActivityManager activityManager =
-                    (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-            if (activityManager != null && activityManager.isLowRamDevice()
-                    && maxBufferMs > LOW_RAM_MAX_BUFFER_MS) {
-                effectiveMaxBufferMs = Math.max(minBufferMs, LOW_RAM_MAX_BUFFER_MS);
-                Log.i(TAG, "Low RAM device: max buffer reduced from " + maxBufferMs
-                        + "ms to " + effectiveMaxBufferMs + "ms");
-            }
+        ActivityManager activityManager =
+                (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (activityManager != null && activityManager.isLowRamDevice()
+                && maxBufferMs > LOW_RAM_MAX_BUFFER_MS) {
+            effectiveMaxBufferMs = Math.max(minBufferMs, LOW_RAM_MAX_BUFFER_MS);
+            Log.i(TAG, "Low RAM device: max buffer reduced from " + maxBufferMs
+                    + "ms to " + effectiveMaxBufferMs + "ms");
         }
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
@@ -297,11 +296,6 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         // is only ~40KB and can be downloaded in under 1 second. So we add a real-time
         // delay to ensure the player buffers for the intended duration before playing.
         int playbackDelayMs = bufferForPlaybackMs;
-        // 低版本 Android（5.x）设备网络栈/CPU 弱，缩短启动缓冲延迟，更快进入播放流程，
-        // 减少"点播后长时间静音"的等待。ExoPlayer 仍会在缓冲足够后才真正 READY 出声。
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            playbackDelayMs = Math.min(playbackDelayMs, 1000);
-        }
         cancelPlaybackDelay();
 
         player.setPlayWhenReady(false); // Don't play yet, just buffer

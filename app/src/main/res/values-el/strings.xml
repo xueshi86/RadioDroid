@@ -214,7 +214,6 @@
     <string name="error_grant_audiofocus">Το αίτημα εστίασης στον ήχο δεν παραχωρήθηκε από το σύστημα.</string>
 
     <string name="error_no_equalizer_found">Δεν βρέθηκε εφαρμογή ισοστάθμισης.</string>
-    <string name="equalizer_unsupported_android5">Ο ενσωματωμένος ισοσταθμιστής είναι απενεργοποιημένος από προεπιλογή σε Android 5.x (για αποφυγή «κρότων»).</string>
     
     
     

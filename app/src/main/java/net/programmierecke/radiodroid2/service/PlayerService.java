@@ -1704,12 +1704,8 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
     private void applyEqualizerSettings(int audioSessionId) {
         if (eqActivityOpen) return;
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            return;
-        }
-
         // 均衡器已 attach 到同一 audio session 时直接复用，避免反复
-        // new Equalizer + setEnabled(true) 触发 Android 5.x 效果链瞬态爆音
+        // new Equalizer + setEnabled(true) 触发效果链重配置瞬态爆音
         // （缓冲恢复、重复 Playing 通知等场景下尤其重要）
         if (serviceEqualizer != null && serviceEqualizerSessionId == audioSessionId) {
             return;

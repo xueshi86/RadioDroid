@@ -406,21 +406,16 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             Preference equalizerPref = findPreference("equalizer");
             if (equalizerPref == null) return;
 
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                equalizerPref.setEnabled(false);
-                equalizerPref.setSummary(R.string.equalizer_unsupported_android5);
-            } else {
-                equalizerPref.setEnabled(true);
-                equalizerPref.setSummary(R.string.equalizer_use_builtin);
-                equalizerPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-                    @Override
-                    public boolean onPreferenceClick(Preference preference) {
-                        Intent intent = new Intent(getContext(), net.programmierecke.radiodroid2.ui.EqualizerActivity.class);
-                        startActivity(intent);
-                        return true;
-                    }
-                });
-            }
+            equalizerPref.setEnabled(true);
+            equalizerPref.setSummary(R.string.equalizer_use_builtin);
+            equalizerPref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    Intent intent = new Intent(getContext(), net.programmierecke.radiodroid2.ui.EqualizerActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+            });
 
 
             setupBluetoothPermissionPreference();

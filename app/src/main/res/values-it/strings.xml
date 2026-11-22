@@ -275,7 +275,6 @@
     <string name="error_grant_audiofocus">La richiesta dell\'audio non è stata accettata dal sistema</string>
 
     <string name="error_no_equalizer_found">Nessuna applicazione di equalizzazione</string>
-    <string name="equalizer_unsupported_android5">L\'equalizzatore integrato è disabilitato per impostazione predefinita su Android 5.x (per evitare scoppiettii).</string>
     
     
     

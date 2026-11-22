@@ -631,10 +631,6 @@ public class ItemAdapterStation
                     }
                 }
             });
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                // 同一设备 SDK 恒定，仅 GONE 不会引发复用错乱；隐藏容器连同标签一起收起
-                holder.wrapperEqualizer.setVisibility(View.GONE);
-            }
 
             holder.buttonAddAlarm.setOnClickListener(new View.OnClickListener() {
                 @Override

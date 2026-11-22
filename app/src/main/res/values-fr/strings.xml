@@ -276,7 +276,6 @@
     <string name="error_grant_audiofocus">La demande de focus audio n\'a pas été accordée par le système.</string>
 
     <string name="error_no_equalizer_found">Aucun égaliseur trouvé !</string>
-    <string name="equalizer_unsupported_android5">L\'égaliseur intégré est désactivé par défaut sur Android 5.x (pour éviter les craquements).</string>
     
     
     

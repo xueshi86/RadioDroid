@@ -221,7 +221,6 @@
     <string name="error_grant_audiofocus">Das System gab den Audiokanal nicht frei.</string>
 
     <string name="error_no_equalizer_found">Keine Equalizer-App gefunden!</string>
-    <string name="equalizer_unsupported_android5">Der integrierte Equalizer ist auf Android 5.x standardmäßig deaktiviert (um Knackgeräusche zu vermeiden).</string>
     
     
     
