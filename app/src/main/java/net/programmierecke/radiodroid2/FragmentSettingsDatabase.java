@@ -16,7 +16,6 @@ import android.graphics.Typeface;
 import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -78,6 +77,7 @@ import net.programmierecke.radiodroid2.backup.SettingsBackupHelper;
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected;
 import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 import net.programmierecke.radiodroid2.lyrics.LyricsRepository;
 import net.programmierecke.radiodroid2.players.exoplayer.OffloadSupportDetector;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateManager;
@@ -117,59 +117,25 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 RadioStationRepository repository = RadioStationRepository.getInstance(getContext());
                 
                 // 在后台线程获取数据库状态信息
-                new AsyncTask<Void, Void, DatabaseStatusInfo>() {
-                    @Override
-                    protected DatabaseStatusInfo doInBackground(Void... voids) {
-                        // 确保update_timestamp表存在
-                        repository.ensureUpdateTimestampTable();
-                        
-                        // 从数据库获取更新时间戳
-                        long timestamp;
-                        if (useDatabaseTimestamp) {
-                            timestamp = repository.getDatabaseUpdateTime();
-                        } else {
-                            // 使用当前时间更新数据库时间戳
-                            timestamp = System.currentTimeMillis();
-                            repository.updateDatabaseTimestamp(timestamp);
-                        }
-                        
-                        // 从数据库获取电台数量（统一未损坏口径，与远程数量直接可比）
-                        int stationCount = repository.getWorkingStationCountSync();
-                        
-                        return new DatabaseStatusInfo(timestamp, stationCount);
+                BackgroundTask.run(() -> {
+                    // 确保update_timestamp表存在
+                    repository.ensureUpdateTimestampTable();
+
+                    // 从数据库获取更新时间戳
+                    long timestamp;
+                    if (useDatabaseTimestamp) {
+                        timestamp = repository.getDatabaseUpdateTime();
+                    } else {
+                        // 使用当前时间更新数据库时间戳
+                        timestamp = System.currentTimeMillis();
+                        repository.updateDatabaseTimestamp(timestamp);
                     }
-                    
-                    @Override
-                    protected void onPostExecute(DatabaseStatusInfo statusInfo) {
-                        // 在UI线程更新状态显示
-                        if (getActivity() != null && isAdded()) {
-                            getActivity().runOnUiThread(() -> {
-                                // 再次检查Fragment状态，防止在UI操作中Fragment已分离
-                                if (isAdded() && getContext() != null) {
-                                    String updateTime;
-                                    if (statusInfo.timestamp > 0) {
-                                        java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault());
-                                        updateTime = dateFormat.format(new java.util.Date(statusInfo.timestamp));
-                                    } else {
-                                        // 如果数据库中没有时间戳，显示"数据库尚未更新"
-                                        updateTime = getString(R.string.database_not_updated);
-                                    }
-                                    
-                                    // 更新状态显示
-                                    statusPref.setSummary(formatDatabaseStatusSummary(getContext(), updateTime, statusInfo.stationCount));
-                                    
-                                    // 更新数据库状态摘要信息
-                                    String statusSummary = getString(R.string.db_status_summary, updateTime, statusInfo.stationCount);
-                                    SharedPreferences.Editor editor = getPreferenceManager().getSharedPreferences().edit();
-                                    editor.putString("database_status_summary", statusSummary);
-                                    editor.apply();
-                                    
-                                    Log.d("FragmentSettings", "Database status updated from database fields: " + statusSummary);
-                                }
-                            });
-                        }
-                    }
-                }.execute();
+
+                    // 从数据库获取电台数量（统一未损坏口径，与远程数量直接可比）
+                    int stationCount = repository.getWorkingStationCountSync();
+
+                    return new DatabaseStatusInfo(timestamp, stationCount);
+                }, this::applyDatabaseStatusSummary);
                 
                 // Save status to SharedPreferences
                 editor.putString("local_database_last_status", "success");
@@ -190,54 +156,51 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
             // 每次打开本地数据库更新目录时，都重新从数据库获取最新的状态信息
             RadioStationRepository repository = RadioStationRepository.getInstance(getContext());
             
-            // 使用AsyncTask在后台线程获取数据库更新时间和电台数量
-            new AsyncTask<Void, Void, DatabaseStatusInfo>() {
-                @Override
-                protected DatabaseStatusInfo doInBackground(Void... voids) {
-                    // 确保update_timestamp表存在
-                    repository.ensureUpdateTimestampTable();
-                    
-                    // 从数据库获取更新时间戳
-                    long timestamp = repository.getDatabaseUpdateTime();
-                    
-                    // 从数据库获取电台数量（统一未损坏口径，与远程数量直接可比）
-                    int stationCount = repository.getWorkingStationCountSync();
-                    
-                    return new DatabaseStatusInfo(timestamp, stationCount);
-                }
-                
-                @Override
-                protected void onPostExecute(DatabaseStatusInfo statusInfo) {
-                    // 在UI线程更新状态显示
-                    if (getActivity() != null && isAdded()) {
-                        getActivity().runOnUiThread(() -> {
-                            // 再次检查Fragment状态，防止在UI操作中Fragment已分离
-                            if (isAdded() && getContext() != null) {
-                                String updateTime;
-                                if (statusInfo.timestamp > 0) {
-                                    java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault());
-                                    updateTime = dateFormat.format(new java.util.Date(statusInfo.timestamp));
-                                } else {
-                                    // 如果数据库中没有时间戳，显示"数据库尚未更新"
-                                    updateTime = getString(R.string.database_not_updated);
-                                }
-                                
-                                // 更新状态显示
-                                statusPref.setSummary(formatDatabaseStatusSummary(getContext(), updateTime, statusInfo.stationCount));
-                                
-                                // 更新数据库状态摘要信息
-                                String statusSummary = getString(R.string.db_status_summary, updateTime, statusInfo.stationCount);
-                                SharedPreferences.Editor editor = getPreferenceManager().getSharedPreferences().edit();
-                                editor.putString("database_status_summary", statusSummary);
-                                editor.apply();
-                                
-                                Log.d("FragmentSettings", "Database status updated from database fields: " + statusSummary);
-                            }
-                        });
-                    }
-                }
-            }.execute();
+            // 在后台线程获取数据库更新时间和电台数量
+            BackgroundTask.run(() -> {
+                // 确保update_timestamp表存在
+                repository.ensureUpdateTimestampTable();
+
+                // 从数据库获取更新时间戳
+                long timestamp = repository.getDatabaseUpdateTime();
+
+                // 从数据库获取电台数量（统一未损坏口径，与远程数量直接可比）
+                int stationCount = repository.getWorkingStationCountSync();
+
+                return new DatabaseStatusInfo(timestamp, stationCount);
+            }, this::applyDatabaseStatusSummary);
         }
+    }
+
+    /** 后台获取到数据库状态后在 UI 线程更新状态显示（替代原两处 AsyncTask onPostExecute 的重复块） */
+    private void applyDatabaseStatusSummary(DatabaseStatusInfo statusInfo) {
+        // 再次检查Fragment状态，防止在UI操作中Fragment已分离
+        if (!isAdded() || getContext() == null) {
+            return;
+        }
+
+        String updateTime;
+        if (statusInfo.timestamp > 0) {
+            java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault());
+            updateTime = dateFormat.format(new java.util.Date(statusInfo.timestamp));
+        } else {
+            // 如果数据库中没有时间戳，显示"数据库尚未更新"
+            updateTime = getString(R.string.database_not_updated);
+        }
+
+        Preference statusPref = findPreference("local_database_status");
+        if (statusPref != null) {
+            // 更新状态显示
+            statusPref.setSummary(formatDatabaseStatusSummary(getContext(), updateTime, statusInfo.stationCount));
+        }
+
+        // 更新数据库状态摘要信息
+        String statusSummary = getString(R.string.db_status_summary, updateTime, statusInfo.stationCount);
+        SharedPreferences.Editor editor = getPreferenceManager().getSharedPreferences().edit();
+        editor.putString("database_status_summary", statusSummary);
+        editor.apply();
+
+        Log.d("FragmentSettings", "Database status updated from database fields: " + statusSummary);
     }
     
     // 用于存储数据库状态信息的内部类
@@ -368,9 +331,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                             exportFileLauncher.launch(intent);
                         } else {
                             // API 16-18 使用自定义文件对话框，需先申请存储权限
-                            if (Utils.verifyStoragePermissions(FragmentSettingsDatabase.this, PERM_REQ_STORAGE_DB_EXPORT)) {
-                                showDatabaseSaveFileDialog();
-                            }
+                            withStoragePermission(FragmentSettingsDatabase.this::showDatabaseSaveFileDialog);
                         }
                     } catch (Exception e) {
                         Log.e("FragmentSettings", "Error launching export dialog", e);
@@ -507,55 +468,6 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
             importDatabase(Uri.fromFile(file));
         } else if (dialog instanceof SaveFileDialog) {
             exportDatabaseToUri(Uri.fromFile(file));
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (!isAdded() || getContext() == null) {
-            return;
-        }
-        if (requestCode == PERM_REQ_STORAGE_DB_IMPORT || requestCode == PERM_REQ_STORAGE_DB_EXPORT) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (requestCode == PERM_REQ_STORAGE_DB_IMPORT) {
-                    showDatabaseOpenFileDialog();
-                } else {
-                    showDatabaseSaveFileDialog();
-                }
-            } else {
-                Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();
-            }
-        } else if (requestCode == PERM_REQ_STORAGE_SETTINGS_IMPORT || requestCode == PERM_REQ_STORAGE_SETTINGS_EXPORT) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (requestCode == PERM_REQ_STORAGE_SETTINGS_IMPORT) {
-                    showSettingsOpenFileDialog();
-                } else {
-                    showSettingsSaveFileDialog();
-                }
-            } else {
-                Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();
-            }
-        } else if (requestCode == PERM_REQ_STORAGE_NOTES_IMPORT || requestCode == PERM_REQ_STORAGE_NOTES_EXPORT) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (requestCode == PERM_REQ_STORAGE_NOTES_IMPORT) {
-                    showNotesOpenFileDialog();
-                } else {
-                    showNotesSaveFileDialog();
-                }
-            } else {
-                Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();
-            }
-        } else if (requestCode == PERM_REQ_STORAGE_FAVOURITES_IMPORT || requestCode == PERM_REQ_STORAGE_FAVOURITES_EXPORT) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (requestCode == PERM_REQ_STORAGE_FAVOURITES_IMPORT) {
-                    showFavouritesOpenFileDialog();
-                } else {
-                    showFavouritesSaveFileDialog();
-                }
-            } else {
-                Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_LONG).show();
-            }
         }
     }
 

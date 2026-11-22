@@ -27,9 +27,9 @@ import android.media.audiofx.AudioEffect;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
-import android.os.AsyncTask;
 import android.os.CountDownTimer;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.Parcelable;
 import android.os.PowerManager;
@@ -80,6 +80,7 @@ import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 import net.programmierecke.radiodroid2.ui.StationPlaceholderUtils;
 import net.programmierecke.radiodroid2.players.RadioPlayer;
 import net.programmierecke.radiodroid2.recording.RecordingsManager;
@@ -975,7 +976,7 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
 
             final DataRadioStation stationToPlay = currentStation;
             if (stationToPlay.StreamUrl != null && PlaylistParser.isPlaylistUrl(stationToPlay.StreamUrl)) {
-                new PlaylistResolveTask(stationToPlay, isAlarm).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                resolvePlaylistAndPlay(stationToPlay, isAlarm);
             } else {
                 radioPlayer.play(currentStation, isAlarm);
             }
@@ -1143,30 +1144,19 @@ public class PlayerService extends JobIntentService implements RadioPlayer.Playe
         //sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
     }
 
-    private class PlaylistResolveTask extends AsyncTask<Void, Void, String> {
-        private final DataRadioStation station;
-        private final boolean isAlarm;
-
-        PlaylistResolveTask(DataRadioStation station, boolean isAlarm) {
-            this.station = station;
-            this.isAlarm = isAlarm;
-        }
-
-        @Override
-        protected String doInBackground(Void... params) {
+    private void resolvePlaylistAndPlay(final DataRadioStation station, final boolean isAlarm) {
+        BackgroundTask.pool().execute(() -> {
             RadioDroidApp app = (RadioDroidApp) getApplication();
-            return PlaylistParser.resolvePlaylistUrl(app.getHttpClient(), station.StreamUrl);
-        }
-
-        @Override
-        protected void onPostExecute(String resolvedUrl) {
-            if (resolvedUrl != null) {
-                station.playableUrl = resolvedUrl;
-                radioPlayer.play(station, isAlarm);
-            } else {
-                Toast.makeText(itsContext, R.string.error_station_load, Toast.LENGTH_SHORT).show();
-            }
-        }
+            final String resolvedUrl = PlaylistParser.resolvePlaylistUrl(app.getHttpClient(), station.StreamUrl);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (resolvedUrl != null) {
+                    station.playableUrl = resolvedUrl;
+                    radioPlayer.play(station, isAlarm);
+                } else {
+                    Toast.makeText(itsContext, R.string.error_station_load, Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void setMediaPlaybackState(int state) {

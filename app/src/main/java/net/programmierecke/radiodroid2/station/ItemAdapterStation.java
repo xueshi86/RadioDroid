@@ -649,7 +649,7 @@ public class ItemAdapterStation
                 Context context = getContext();
                 holder.buttonPlayInternalOrExternal.setContentDescription(getContext().getString(R.string.detail_play_in_external_player));
                 holder.buttonPlayInternalOrExternal.setImageDrawable(new IconicsDrawable(getContext(), CommunityMaterial.Icon2.cmd_play_box_outline).size(IconicsSize.dp(24)));
-                holder.buttonPlayInternalOrExternal.setOnClickListener(v -> PlayStationTask.playExternal(station, context).execute());
+                holder.buttonPlayInternalOrExternal.setOnClickListener(v -> PlayStationTask.playExternal(station, context).run());
             }
 
             holder.buttonRefreshIcon.setOnClickListener(v -> {

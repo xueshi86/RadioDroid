@@ -2,7 +2,6 @@ package net.programmierecke.radiodroid2.players;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.AsyncTask;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -133,12 +132,12 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
                     }
                 });
 
-        playStationTask.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+        playStationTask.run();
     }
 
     private void cancelStationLinkRetrieval() {
         if (playStationTask != null) {
-            playStationTask.cancel(true);
+            playStationTask.cancel();
             playStationTask = null;
         }
     }

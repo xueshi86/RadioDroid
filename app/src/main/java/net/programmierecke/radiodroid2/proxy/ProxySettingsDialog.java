@@ -3,8 +3,9 @@ package net.programmierecke.radiodroid2.proxy;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
-import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -21,6 +22,7 @@ import androidx.preference.PreferenceManager;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -47,7 +49,7 @@ public class ProxySettingsDialog extends DialogFragment {
 
     private ArrayAdapter<Proxy.Type> proxyTypeAdapter;
 
-    private AsyncTask<Void, Void, Void> proxyTestTask;
+    private ConnectionTesterTask proxyTestTask;
 
     @NonNull
     @Override
@@ -128,7 +130,7 @@ public class ProxySettingsDialog extends DialogFragment {
         super.onDismiss(dialog);
 
         if (proxyTestTask != null) {
-            proxyTestTask.cancel(true);
+            proxyTestTask.cancel();
         }
     }
 
@@ -144,18 +146,19 @@ public class ProxySettingsDialog extends DialogFragment {
         return settings;
     }
 
-    private static class ConnectionTesterTask extends AsyncTask<Void, Void, Void> {
+    /** 连接测试任务（原 AsyncTask 迁移为共享池 + 主线程回调，经 Call.cancel() 可取消） */
+    private static class ConnectionTesterTask implements Runnable {
         private WeakReference<TextView> textProxyTestResult;
 
         private OkHttpClient okHttpClient;
-        private Call call;
+        private volatile Call call;
 
         private String connectionSuccessStr;
         private String connectionFailedStr;
         private String connectionInvalidInputStr;
 
-        private boolean requestSucceeded = false;
-        private String errorStr;
+        private volatile boolean requestSucceeded = false;
+        private volatile String errorStr;
 
         private ConnectionTesterTask(@NonNull RadioDroidApp radioDroidApp, @NonNull TextView textProxyTestResult,
                                      @NonNull ProxySettings proxySettings) {
@@ -179,21 +182,29 @@ public class ProxySettingsDialog extends DialogFragment {
             }
         }
 
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
+        /** 取消测试：直接取消进行中的 OkHttp 请求（替代原 AsyncTask.cancel(true) 的线程中断） */
+        void cancel() {
+            Call c = call;
+            if (c != null) {
+                c.cancel();
+            }
+        }
 
-            if (okHttpClient == null)
+        /** 主线程启动：与原 execute() 等价 */
+        void start() {
+            if (okHttpClient == null) {
+                applyResult();
                 return;
+            }
 
             Request.Builder builder = new Request.Builder().url(TEST_ADDRESS);
             call = okHttpClient.newCall(builder.build());
+
+            BackgroundTask.pool().execute(this);
         }
 
         @Override
-        protected Void doInBackground(Void... voids) {
-            if (okHttpClient == null)
-                return null;
+        public void run() {
             try {
                 Response response = call.execute();
                 requestSucceeded = response.isSuccessful();
@@ -205,13 +216,10 @@ public class ProxySettingsDialog extends DialogFragment {
                 errorStr = e.getMessage();
             }
 
-            return null;
+            new Handler(Looper.getMainLooper()).post(this::applyResult);
         }
 
-        @Override
-        protected void onPostExecute(Void v) {
-            super.onPostExecute(v);
-
+        private void applyResult() {
             TextView textResult = textProxyTestResult.get();
             if (textResult == null) {
                 return;
@@ -231,11 +239,11 @@ public class ProxySettingsDialog extends DialogFragment {
 
     private void testProxy(@NonNull ProxySettings proxySettings) {
         if (proxyTestTask != null) {
-            proxyTestTask.cancel(true);
+            proxyTestTask.cancel();
         }
 
         RadioDroidApp radioDroidApp = (RadioDroidApp) getActivity().getApplication();
         proxyTestTask = new ConnectionTesterTask(radioDroidApp, textProxyTestResult, proxySettings);
-        proxyTestTask.execute();
+        proxyTestTask.start();
     }
 }

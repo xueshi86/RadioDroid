@@ -26,14 +26,13 @@ import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.util.Locale;
-import java.util.Observer;
 
 public class FragmentAlarm extends Fragment implements TimePickerDialog.OnTimeSetListener {
     private RadioAlarmManager ram;
     private ItemAdapterRadioAlarm adapterRadioAlarm;
     private ListView lvAlarms;
     private View emptyAlarms;
-    private Observer alarmsObserver;
+    private RadioAlarmManager.AlarmsChangedListener alarmsChangedListener;
 
     public FragmentAlarm() {
     }
@@ -59,7 +58,7 @@ public class FragmentAlarm extends Fragment implements TimePickerDialog.OnTimeSe
             }
         });
 
-        alarmsObserver = (o, arg) -> RefreshListAndView();
+        alarmsChangedListener = this::RefreshListAndView;
 
         return view;
     }
@@ -70,14 +69,14 @@ public class FragmentAlarm extends Fragment implements TimePickerDialog.OnTimeSe
 
         RefreshListAndView();
 
-        ram.getSavedAlarmsObservable().addObserver(alarmsObserver);
+        ram.addAlarmsChangedListener(alarmsChangedListener);
     }
 
     @Override
     public void onPause() {
         super.onPause();
 
-        ram.getSavedAlarmsObservable().deleteObserver(alarmsObserver);
+        ram.removeAlarmsChangedListener(alarmsChangedListener);
     }
 
     private void RefreshListAndView() {

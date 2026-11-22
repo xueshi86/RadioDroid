@@ -31,8 +31,8 @@ object StationPopupMenu {
                     true
                 }
                 R.id.menu_play_in_external_player -> {
-                    // execute() 自身会在后台执行并在主线程回调，无需额外包裹协程
-                    PlayStationTask.playExternal(station, context).execute()
+                    // run() 的前置动作在主线程立即执行，后台解析完成后主线程回调
+                    PlayStationTask.playExternal(station, context).run()
                     true
                 }
                 R.id.menu_visit_homepage -> {

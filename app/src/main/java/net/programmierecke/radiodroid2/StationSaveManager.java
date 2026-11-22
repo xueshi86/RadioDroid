@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
@@ -46,15 +45,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Observable;
 import java.util.Set;
 import java.util.Vector;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import info.debatty.java.stringsimilarity.Cosine;
 import okhttp3.OkHttpClient;
 
-public class StationSaveManager extends Observable {
+public class StationSaveManager {
+    // 替代 AsyncTask 默认串行池：导入/导出/信息补全等任务排队执行，避免并发读写列表
+    private final ExecutorService taskExecutor = Executors.newSingleThreadExecutor();
+
     protected interface StationStatusListener {
         void onStationStatusChanged(DataRadioStation station, boolean favourite);
     }
@@ -386,16 +389,9 @@ public class StationSaveManager extends Observable {
         }
     }
 
-    @Override
-    public boolean hasChanged() {
-        return true;
-    }
-
     /**
-     * 通知所有观察者和监听器。
-     * Java Observable 只有在 setChanged() 之后调用 notifyObservers() 才会真正通知，
-     * 此前从未调用 setChanged()，导致收藏/历史数据变化后 UI 观察者收不到刷新通知。
-     * 同时保证在后台线程（如 WebDAV 恢复 Worker）触发时，观察者回调统一切回主线程执行，
+     * 通知所有监听器（自 java.util.Observable 迁移到 StationUpdateListener 列表）。
+     * 同时保证在后台线程（如 WebDAV 恢复 Worker）触发时，回调统一切回主线程执行，
      * 避免在非 UI 线程操作 RecyclerView。
      */
     public void notifyAllListeners() {
@@ -407,8 +403,6 @@ public class StationSaveManager extends Observable {
     }
 
     private void dispatchNotifyAllListeners() {
-        setChanged();
-        notifyObservers();
         for (StationUpdateListener listener : updateListeners) {
             listener.onStationListUpdated();
         }
@@ -462,93 +456,81 @@ public class StationSaveManager extends Observable {
      * 无需重新导入文件。
      */
     private void fillMissingStationInfoAsync() {
-        new AsyncTask<Void, Void, Boolean>() {
-            private List<DataRadioStation> stationsToFix;
-
-            @Override
-            protected void onPreExecute() {
-                stationsToFix = new ArrayList<>(listStations);
+        final List<DataRadioStation> stationsToFix = new ArrayList<>(listStations);
+        taskExecutor.execute(() -> {
+            RadioStationRepository repository = RadioStationRepository.getInstance(context);
+            // 本地数据库尚未同步时直接跳过，避免无意义的逐条查询
+            if (repository.getStationCountSync() == 0) {
+                return;
             }
 
-            @Override
-            protected Boolean doInBackground(Void... params) {
-                RadioStationRepository repository = RadioStationRepository.getInstance(context);
-                // 本地数据库尚未同步时直接跳过，避免无意义的逐条查询
-                if (repository.getStationCountSync() == 0) {
-                    return false;
+            boolean changed = false;
+            for (DataRadioStation station : stationsToFix) {
+                if (!station.hasValidUuid()) {
+                    continue;
                 }
-
-                boolean changed = false;
-                for (DataRadioStation station : stationsToFix) {
-                    if (!station.hasValidUuid()) {
-                        continue;
-                    }
-                    DataRadioStation details = StationIdentityResolver.resolve(context, repository, station);
-                    if (details == null) {
-                        continue;
-                    }
-                    if (hasText(details.StationUuid) && !details.StationUuid.equals(station.StationUuid)) {
-                        // 电台在数据库中被重建后 UUID 已变化：把旧 UUID 下的本地数据（备注、收听统计、
-                        // 曲目历史、逐台音效、闹钟）迁移到当前 UUID，并把条目改用当前 UUID，
-                        // 否则快捷方式、统计、备注等按 UUID 查找的功能会继续失效
-                        StationDataMigrator.migrateUuid(context, station.StationUuid, details.StationUuid);
-                        station.StationUuid = details.StationUuid;
-                        changed = true;
-                    }
-                    if (!station.hasIcon() && details.hasIcon()) {
-                        station.IconUrl = details.IconUrl;
-                        changed = true;
-                    }
-                    if (!hasText(station.HomePageUrl) && hasText(details.HomePageUrl)) {
-                        station.HomePageUrl = details.HomePageUrl;
-                        changed = true;
-                    }
-                    // 国家/国家代码影响列表卡片详情行前的国旗图标，与本地电台等列表保持一致
-                    if (!hasText(station.Country) && hasText(details.Country)) {
-                        station.Country = details.Country;
-                        changed = true;
-                    }
-                    if (!hasText(station.CountryCode) && hasText(details.CountryCode)) {
-                        station.CountryCode = details.CountryCode;
-                        changed = true;
-                    }
-                    if (!hasText(station.TagsAll) && hasText(details.TagsAll)) {
-                        station.TagsAll = details.TagsAll;
-                        changed = true;
-                    }
-                    if (!hasText(station.Language) && hasText(details.Language)) {
-                        station.Language = details.Language;
-                        changed = true;
-                    }
-                    if (!hasText(station.State) && hasText(details.State)) {
-                        station.State = details.State;
-                        changed = true;
-                    }
-                    if (!hasText(station.Codec) && hasText(details.Codec)) {
-                        station.Codec = details.Codec;
-                        changed = true;
-                    }
-                    if (station.Bitrate <= 0 && details.Bitrate > 0) {
-                        station.Bitrate = details.Bitrate;
-                        changed = true;
-                    }
+                DataRadioStation details = StationIdentityResolver.resolve(context, repository, station);
+                if (details == null) {
+                    continue;
                 }
-                if (changed) {
-                    // UUID 迁移后可能与已有的同类目重合，去重后只保留靠前的一条
-                    dedupeStationsByUuid();
+                if (hasText(details.StationUuid) && !details.StationUuid.equals(station.StationUuid)) {
+                    // 电台在数据库中被重建后 UUID 已变化：把旧 UUID 下的本地数据（备注、收听统计、
+                    // 曲目历史、逐台音效、闹钟）迁移到当前 UUID，并把条目改用当前 UUID，
+                    // 否则快捷方式、统计、备注等按 UUID 查找的功能会继续失效
+                    StationDataMigrator.migrateUuid(context, station.StationUuid, details.StationUuid);
+                    station.StationUuid = details.StationUuid;
+                    changed = true;
                 }
-                return changed;
+                if (!station.hasIcon() && details.hasIcon()) {
+                    station.IconUrl = details.IconUrl;
+                    changed = true;
+                }
+                if (!hasText(station.HomePageUrl) && hasText(details.HomePageUrl)) {
+                    station.HomePageUrl = details.HomePageUrl;
+                    changed = true;
+                }
+                // 国家/国家代码影响列表卡片详情行前的国旗图标，与本地电台等列表保持一致
+                if (!hasText(station.Country) && hasText(details.Country)) {
+                    station.Country = details.Country;
+                    changed = true;
+                }
+                if (!hasText(station.CountryCode) && hasText(details.CountryCode)) {
+                    station.CountryCode = details.CountryCode;
+                    changed = true;
+                }
+                if (!hasText(station.TagsAll) && hasText(details.TagsAll)) {
+                    station.TagsAll = details.TagsAll;
+                    changed = true;
+                }
+                if (!hasText(station.Language) && hasText(details.Language)) {
+                    station.Language = details.Language;
+                    changed = true;
+                }
+                if (!hasText(station.State) && hasText(details.State)) {
+                    station.State = details.State;
+                    changed = true;
+                }
+                if (!hasText(station.Codec) && hasText(details.Codec)) {
+                    station.Codec = details.Codec;
+                    changed = true;
+                }
+                if (station.Bitrate <= 0 && details.Bitrate > 0) {
+                    station.Bitrate = details.Bitrate;
+                    changed = true;
+                }
             }
-
-            @Override
-            protected void onPostExecute(Boolean changed) {
-                if (Boolean.TRUE.equals(changed)) {
+            if (changed) {
+                // UUID 迁移后可能与已有的同类目重合，去重后只保留靠前的一条
+                dedupeStationsByUuid();
+            }
+            final boolean changedFinal = changed;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (changedFinal) {
                     Save();
                     notifyAllListeners();
                 }
-                super.onPostExecute(changed);
-            }
-        }.execute();
+            });
+        });
     }
 
     private static boolean hasText(String value) {
@@ -580,28 +562,16 @@ public class StationSaveManager extends Observable {
         final OkHttpClient httpClient = radioDroidApp.getHttpClient();
         LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(ActivityMain.ACTION_SHOW_LOADING));
 
-        new AsyncTask<Void, Void, ArrayList<DataRadioStation>>() {
-            private ArrayList<DataRadioStation> savedStations;
-
-            @Override
-            protected void onPreExecute() {
-                savedStations = new ArrayList<>(listStations);
-            }
-
-            @Override
-            protected ArrayList<DataRadioStation> doInBackground(Void... params) {
-                ArrayList<DataRadioStation> stationsToRemove = new ArrayList<>();
-                for (DataRadioStation station : savedStations) {
-                    if (!station.refresh(httpClient, context) && !station.hasValidUuid() && station.RefreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES) {
-                        stationsToRemove.add(station);
-                    }
+        final ArrayList<DataRadioStation> savedStations = new ArrayList<>(listStations);
+        taskExecutor.execute(() -> {
+            ArrayList<DataRadioStation> stationsToRemove = new ArrayList<>();
+            for (DataRadioStation station : savedStations) {
+                if (!station.refresh(httpClient, context) && !station.hasValidUuid() && station.RefreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES) {
+                    stationsToRemove.add(station);
                 }
-
-                return stationsToRemove;
             }
 
-            @Override
-            protected void onPostExecute(ArrayList<DataRadioStation> stationsToRemove) {
+            new Handler(Looper.getMainLooper()).post(() -> {
                 listStations.removeAll(stationsToRemove);
 
                 Save();
@@ -609,9 +579,8 @@ public class StationSaveManager extends Observable {
                 notifyAllListeners();
 
                 LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(ActivityMain.ACTION_HIDE_LOADING));
-                super.onPostExecute(stationsToRemove);
-            }
-        }.execute();
+            });
+        });
     }
 
     void Load() {
@@ -706,26 +675,18 @@ public class StationSaveManager extends Observable {
         Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_now, filePath, finalFileName), Toast.LENGTH_LONG);
         toast.show();
 
-        new AsyncTask<Void, Void, Boolean>() {
-            @Override
-            protected Boolean doInBackground(Void... params) {
-                return SaveM3UInternal(filePath, finalFileName);
-            }
-
-            @Override
-            protected void onPostExecute(Boolean result) {
-                if (result.booleanValue()) {
+        taskExecutor.execute(() -> {
+            final boolean ok = SaveM3UInternal(filePath, finalFileName);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (ok) {
                     Log.i("SAVE", "OK");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_ok, filePath, finalFileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_ok, filePath, finalFileName), Toast.LENGTH_LONG).show();
                 } else {
                     Log.i("SAVE", "NOK");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_nok, filePath, finalFileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_nok, filePath, finalFileName), Toast.LENGTH_LONG).show();
                 }
-                super.onPostExecute(result);
-            }
-        }.execute();
+            });
+        });
     }
 
     public void SaveM3USimple(final String filePath, final String fileName) {
@@ -736,62 +697,47 @@ public class StationSaveManager extends Observable {
         } else {
             finalFileName = fileName;
         }
-        
+
         Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_now, filePath, finalFileName), Toast.LENGTH_LONG);
         toast.show();
 
-        new AsyncTask<Void, Void, Boolean>() {
-            @Override
-            protected Boolean doInBackground(Void... params) {
-                return SaveM3UInternal(filePath, finalFileName);
-            }
-
-            @Override
-            protected void onPostExecute(Boolean result) {
-                if (result.booleanValue()) {
+        taskExecutor.execute(() -> {
+            final boolean ok = SaveM3UInternal(filePath, finalFileName);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (ok) {
                     Log.i("SAVE", "OK");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_ok, filePath, finalFileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_ok, filePath, finalFileName), Toast.LENGTH_LONG).show();
                 } else {
                     Log.i("SAVE", "NOK");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_nok, filePath, finalFileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_save_playlist_nok, filePath, finalFileName), Toast.LENGTH_LONG).show();
                 }
-                super.onPostExecute(result);
-            }
-        }.execute();
+            });
+        });
     }
 
     public void LoadM3U(final String filePath, final String fileName) {
         Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_now, filePath, fileName), Toast.LENGTH_LONG);
         toast.show();
 
-        new AsyncTask<Void, Void, List<DataRadioStation>>() {
-            @Override
-            protected List<DataRadioStation> doInBackground(Void... params) {
-                try {
-                    return LoadM3UInternal(filePath, fileName);
-                } catch (RuntimeException e) {
-                    Log.e("LOAD", "Import failed", e);
-                    return null;
-                }
+        taskExecutor.execute(() -> {
+            List<DataRadioStation> result;
+            try {
+                result = LoadM3UInternal(filePath, fileName);
+            } catch (RuntimeException e) {
+                Log.e("LOAD", "Import failed", e);
+                result = null;
             }
-
-            @Override
-            protected void onPostExecute(List<DataRadioStation> result) {
-                if (result != null && !result.isEmpty() && addMultiple(result)) {
-                    Log.i("LOAD", "Loaded " + result.size() + " stations");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_ok, result.size(), filePath, fileName), Toast.LENGTH_LONG);
-                    toast.show();
+            final List<DataRadioStation> finalResult = result;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (finalResult != null && !finalResult.isEmpty() && addMultiple(finalResult)) {
+                    Log.i("LOAD", "Loaded " + finalResult.size() + " stations");
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_ok, finalResult.size(), filePath, fileName), Toast.LENGTH_LONG).show();
                 } else {
                     Log.e("LOAD", "Load failed");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_nok, filePath, fileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_nok, filePath, fileName), Toast.LENGTH_LONG).show();
                 }
-
-                super.onPostExecute(result);
-            }
-        }.execute();
+            });
+        });
     }
 
     public void LoadM3USimple(final Reader reader) {
@@ -802,26 +748,17 @@ public class StationSaveManager extends Observable {
         Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_now, filePath, fileName), Toast.LENGTH_LONG);
         toast.show();
 
-        new AsyncTask<Void, Void, List<DataRadioStation>>() {
-            @Override
-            protected List<DataRadioStation> doInBackground(Void... params) {
-                return LoadM3UReader(reader);
-            }
-
-            @Override
-            protected void onPostExecute(List<DataRadioStation> result) {
+        taskExecutor.execute(() -> {
+            final List<DataRadioStation> result = LoadM3UReader(reader);
+            new Handler(Looper.getMainLooper()).post(() -> {
                 if (result != null && !result.isEmpty() && addMultiple(result)) {
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_ok, result.size(), filePath, fileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_ok, result.size(), filePath, fileName), Toast.LENGTH_LONG).show();
                 } else {
                     Log.e("LOAD", "Load failed");
-                    Toast toast = Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_nok, filePath, fileName), Toast.LENGTH_LONG);
-                    toast.show();
+                    Toast.makeText(context, context.getResources().getString(R.string.notify_load_playlist_nok, filePath, fileName), Toast.LENGTH_LONG).show();
                 }
-
-                super.onPostExecute(result);
-            }
-        }.execute();
+            });
+        });
     }
 
     protected final String M3U_PREFIX = "#RADIOBROWSERUUID:";

@@ -50,6 +50,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **显式抑制**（无等价替代，保持行为）：系统栏着色 `setStatusBarColor`/`setNavigationBarColor` 按 API 35 分档——35+ 强制 edge-to-edge 后着色已失效，直接跳过（真替代属界面行为变更，另行评估）；`Utils.verifyStoragePermissions(Fragment…)` 的 `Fragment.requestPermissions` 保留旧行为（`registerForActivityResult` 需生命周期前置注册，静态工具方法无法实现，且涉及 4 个设置 Fragment 共 10+ 处 request-code 回调链重构，另行安排）
 - **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；剩余过时 API 仅 AsyncTask（约 60 条）与 `Observable`/`Observer`（约 16 条）两个大件，按计划单独迁移
 
+**过时 API 大件迁移（AsyncTask / Observable）与权限链重构**
+
+- **死代码清理**：删除 `RadioStationDao` 5 个无任何消费方的 `DataSource.Factory` 分页查询方法及 `RadioStationRepository` 对应包装（`getAllStationsPaged`/`getStationsByClickCountPaged`/`getStationsByVotesPaged`/`getStationsByLastChangeTimePaged`/`searchStationsPaged`）；删除 `FragmentSettings` 中整块注释掉的历史 `updateDnsList` AsyncTask 代码
+- **AsyncTask 全量迁移**（约 20 处，10 个文件）：新增共享工具 `utils/BackgroundTask`（共享并行池 + 主线程回调，对应 `THREAD_POOL_EXECUTOR` 语义）；需要串行的场景（StationSaveManager 导入/导出/信息补全）改独立单线程执行器排队——`ActivityMain` 4 处（快捷方式按 UUID 查台、SAF 收藏导出/导入、旧文件对话框导入）、`AlarmReceiver` 闹钟启动重试链、`FragmentSettingsDatabase` 2 处（数据库状态刷新，重复 UI 更新块顺势收敛为单一方法）、`ProxySettingsDialog` 连接测试（取消语义改 `Call.cancel()`，比线程中断更可靠）、`StationActions` 复制/分享流地址 2 处、`PlayerService` 播放列表解析（内部类转方法）、`RadioDroidBrowser` Android Auto 图标加载、`StationPopupMenu.kt`；核心类 `PlayStationTask` 与 `GetRealLinkAndPlayTask` 改为显式 `run()`（PlayStationTask 补 `cancel()` 挥发标志位，对齐原 `cancel(true)` 语义）
+- **Observable/Observer 全量迁移**：`StationSaveManager` 去 `extends Observable`（其自带的 `StationUpdateListener` 机制本就存在，`FragmentStarred` 切换为该接口）；`RadioAlarmManager`/`RecordingsManager` 内部 Observable 子类删除，改 `AlarmsChangedListener`/`RecordingsChangedListener` 监听接口（`CopyOnWriteArrayList`）；`FragmentAlarm`/`FragmentPlayerFull`/`FragmentStarred` 全部切换，`FavouritesObserver` 内部类删除
+- **Fragment 存储权限链重构**：`FragmentSettingsBase` 新增统一入口 `withStoragePermission(Runnable)`（ActivityResultLauncher 单 launcher + 挂起动作，授权续跑/拒绝统一 Toast），替换 3 个设置 Fragment 共 7 处旧 request-code 链；`FragmentSettingsDatabase.onRequestPermissionsResult`（约 45 行）与 `PERM_REQ_STORAGE_*` 常量 ×8、`Utils.verifyStoragePermissions(Fragment…)`（含过时 `Fragment.requestPermissions`）全部删除；Activity 版入口（非过时）保持不变
+- **系统栏着色维持现状**（用户确认）：`setStatusBarColor`/`setNavigationBarColor` 在 Android 7~14 上无任何非过时替代 API，保持 35 分档 + `@SuppressWarnings`；真正的替代（Edge-to-Edge 全面改版）单独立项
+- **构建**：`-Xmaxwarns 10000` 放宽 javac 默认 100 条警告截断上限——发现此前所有统计都被截断，实际还隐藏约 99 条其他类别的过时 API 警告（见下）
+- **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；**AsyncTask 与 Observable/Observer 警告清零**
+- **新暴露**（此前被 100 条截断隐藏，约 99 条，待后续逐批处理）：`onActivityCreated` ×10、`getAdapterPosition` ×9、`Thread.getId` ×7、`NetworkInfo`/`CONNECTIVITY_ACTION` ×14、`FragmentPagerAdapter` ×5（→ FragmentStateAdapter）、`JobIntentService` ×4（→ WorkManager）、`setRetainInstance` ×4（→ ViewModel）、`KeyPairGeneratorSpec` ×9（→ KeyGenParameterSpec）、`requestAudioFocus` 等音频焦点 ×5、`WifiManager` 常量 ×4、`stopForeground`/`getParcelableExtra`/`getFragmentManager`/`getSerializable`/`Resources.getDrawable` 等一行级项约 20 条
+
 **版本发布**
 
 - **变更**：应用版本号升级至 1.15（versionCode 124）

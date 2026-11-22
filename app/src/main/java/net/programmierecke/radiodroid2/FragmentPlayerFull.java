@@ -104,7 +104,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Observable;
 
 public class FragmentPlayerFull extends Fragment {
     private final String TAG = "FragmentPlayerFull";
@@ -133,10 +132,9 @@ public class FragmentPlayerFull extends Fragment {
     private StreamLiveInfo lastLiveInfoForTrackMetadata = null;
 
     private RecordingsManager recordingsManager;
-    private java.util.Observer recordingsObserver;
+    private RecordingsManager.RecordingsChangedListener recordingsChangedListener;
 
     private FavouriteManager favouriteManager;
-    private FavouritesObserver favouritesObserver = new FavouritesObserver();
 
     private TrackHistoryRepository trackHistoryRepository;
     private TrackHistoryAdapter trackHistoryAdapter;
@@ -330,7 +328,7 @@ public class FragmentPlayerFull extends Fragment {
         RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
 
         recordingsManager = radioDroidApp.getRecordingsManager();
-        recordingsObserver = (observable, o) -> updateRecordings();
+        recordingsChangedListener = this::updateRecordings;
 
         favouriteManager = radioDroidApp.getFavouriteManager();
 
@@ -916,9 +914,9 @@ public class FragmentPlayerFull extends Fragment {
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter);
         
 
-        recordingsManager.getSavedRecordingsObservable().addObserver(recordingsObserver);
+        recordingsManager.addRecordingsChangedListener(recordingsChangedListener);
 
-        favouriteManager.addObserver(favouritesObserver);
+        favouriteManager.addStationUpdateListener(this::updateFavouriteButton);
     }
 
     private void stopUpdating() {
@@ -937,9 +935,8 @@ public class FragmentPlayerFull extends Fragment {
 
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver);
 
-        recordingsManager.getSavedRecordingsObservable().deleteObserver(recordingsObserver);
+        recordingsManager.removeRecordingsChangedListener(recordingsChangedListener);
 
-        favouriteManager.deleteObserver(favouritesObserver);
     }
 
     public void resetScroll() {
@@ -2028,14 +2025,6 @@ public class FragmentPlayerFull extends Fragment {
         } else {
             btnFavourite.setImageResource(R.drawable.ic_star_border_24dp);
             btnFavourite.setContentDescription(requireContext().getApplicationContext().getString(R.string.detail_star));
-        }
-    }
-
-    private class FavouritesObserver implements java.util.Observer {
-
-        @Override
-        public void update(Observable o, Object arg) {
-            updateFavouriteButton();
         }
     }
 

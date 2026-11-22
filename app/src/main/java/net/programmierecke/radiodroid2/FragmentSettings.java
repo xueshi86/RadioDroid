@@ -16,7 +16,6 @@ import android.graphics.Typeface;
 import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -395,6 +394,20 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 }
         );
 
+        // 旧版存储权限（API 26~32）：数据库/设置/备注/收藏的文件导入导出统一走这里续跑
+        storagePermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    Runnable pending = pendingStorageAction;
+                    pendingStorageAction = null;
+                    if (granted && pending != null) {
+                        pending.run();
+                    } else if (!granted) {
+                        Toast.makeText(requireContext(), R.string.error_permission_denied, Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+
 
         refreshToolbar();
         if (s == null) {
@@ -589,9 +602,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                             filePickerLauncher.launch(new String[]{"*/*"});
                         } else {
                             // API 16-18 使用自定义文件对话框，需先申请存储权限
-                            if (Utils.verifyStoragePermissions(FragmentSettings.this, PERM_REQ_STORAGE_DB_IMPORT)) {
-                                showDatabaseOpenFileDialog();
-                            }
+                            withStoragePermission(FragmentSettings.this::showDatabaseOpenFileDialog);
                         }
                     });
                     
@@ -1111,31 +1122,6 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         
         return new NetworkCheckResults(results, timestamp);
     }
-
-    /*
-    private void setServersData(String[] list, ListPreference servers) {
-        servers.setEntries(list);
-        if (list.length > 0){
-            servers.setDefaultValue(list[0]);
-        }
-        servers.setEntryValues(list);
-    }
-
-    void updateDnsList(final ListPreference lp){
-        final AsyncTask<Void, Void, String[]> xxx = new AsyncTask<Void, Void, String[]>() {
-            @Override
-            protected String[] doInBackground(Void... params) {
-                return RadioBrowserServerManager.getServerList(false);
-            }
-
-            @Override
-            protected void onPostExecute(String[] result) {
-                setServersData(result, lp);
-                super.onPostExecute(result);
-            }
-        }.execute();
-    }
-    */
 
     @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {

@@ -16,7 +16,6 @@ import android.graphics.Typeface;
 import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -211,8 +210,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 Log.e(TAG, "Error launching settings export dialog", e);
                 Toast.makeText(requireContext(), getString(R.string.settings_export_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
             }
-        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_SETTINGS_EXPORT)) {
-            showSettingsSaveFileDialog();
+        } else {
+            withStoragePermission(this::showSettingsSaveFileDialog);
         }
     }
 
@@ -224,8 +223,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 .setPositiveButton(R.string.import_settings_title, (dialog, which) -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                         importSettingsLauncher.launch(new String[]{"*/*"});
-                    } else if (Utils.verifyStoragePermissions(FragmentSettingsWebDav.this, PERM_REQ_STORAGE_SETTINGS_IMPORT)) {
-                        showSettingsOpenFileDialog();
+                    } else {
+                        withStoragePermission(FragmentSettingsWebDav.this::showSettingsOpenFileDialog);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -394,8 +393,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 Log.e(TAG, "Error launching notes export dialog", e);
                 Toast.makeText(requireContext(), getString(R.string.note_export_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
             }
-        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_NOTES_EXPORT)) {
-            showNotesSaveFileDialog();
+        } else {
+            withStoragePermission(this::showNotesSaveFileDialog);
         }
     }
 
@@ -403,8 +402,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         if (!isActivityUsable()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             importNotesLauncher.launch(new String[]{"*/*"});
-        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_NOTES_IMPORT)) {
-            showNotesOpenFileDialog();
+        } else {
+            withStoragePermission(this::showNotesOpenFileDialog);
         }
     }
 
@@ -540,8 +539,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 Log.e(TAG, "Error launching favourites export dialog", e);
                 Toast.makeText(requireContext(), getString(R.string.error_save_file_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
             }
-        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAVOURITES_EXPORT)) {
-            showFavouritesSaveFileDialog();
+        } else {
+            withStoragePermission(this::showFavouritesSaveFileDialog);
         }
     }
 
@@ -549,8 +548,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         if (!isActivityUsable()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             importFavouritesLauncher.launch(new String[]{"*/*"});
-        } else if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAVOURITES_IMPORT)) {
-            showFavouritesOpenFileDialog();
+        } else {
+            withStoragePermission(this::showFavouritesOpenFileDialog);
         }
     }
 

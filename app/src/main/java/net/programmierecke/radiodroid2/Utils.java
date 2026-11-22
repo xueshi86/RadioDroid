@@ -843,31 +843,6 @@ public class Utils {
     }
 
     /**
-     * Fragment 版存储权限请求。Fragment.requestPermissions 已被标记过时
-     * （替代方案 registerForActivityResult(RequestMultiplePermissions) 需要在
-     * Fragment 生命周期 STARTED 前注册，无法在静态工具方法中实现，且涉及
-     * FragmentSettings/FragmentSettingsWebDav/FragmentSettingsDatabase 共 10+ 处
-     * request-code 回调链的重构），故保留旧行为并抑制警告。
-     * 本方法仅在 API < 33 且权限未授予时可达，届时回调仍走各 Fragment 的
-     * onRequestPermissionsResult。
-     */
-    @SuppressWarnings("deprecation")
-    public static boolean verifyStoragePermissions(Fragment fragment, int request_id) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return true;
-        }
-
-        int permission = ContextCompat.checkSelfPermission(fragment.requireContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE);
-
-        if (permission != PackageManager.PERMISSION_GRANTED) {
-            fragment.requestPermissions(PERMISSIONS_STORAGE, request_id);
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * 生成统一的导出文件默认名：RadioDroid_&lt;类型&gt;_&lt;数量&gt;_&lt;yyyyMMdd_HHmmss&gt;.&lt;扩展名&gt;。
      * 数量一律为该文件承载的主数据条数（收藏电台数、备注条数、设置项数等）。
      * 日期与时间分段，时间精确到秒，避免同一分钟内多次导出得到同名文件。

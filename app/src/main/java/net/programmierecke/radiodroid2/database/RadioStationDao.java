@@ -1,7 +1,6 @@
 package net.programmierecke.radiodroid2.database;
 
 import androidx.lifecycle.LiveData;
-import androidx.paging.DataSource;
 import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
@@ -240,25 +239,9 @@ public interface RadioStationDao {
     @Query("SELECT * FROM radio_stations WHERE tags LIKE '%' || :tag || '%' ORDER BY clickcount DESC LIMIT 500")
     LiveData<List<DataRadioStation>> getStationsByTagExact(String tag);
 
-    // 用于分页查询的方法
-    @Query("SELECT * FROM radio_stations ORDER BY name ASC")
-    DataSource.Factory<Integer, DataRadioStation> getAllStationsPaged();
-    
     // 获取所有电台数据的方法
     @Query("SELECT * FROM radio_stations")
     List<DataRadioStation> getAllStations();
-
-    @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC")
-    DataSource.Factory<Integer, DataRadioStation> getStationsByClickCountPaged();
-
-    @Query("SELECT * FROM radio_stations ORDER BY votes DESC")
-    DataSource.Factory<Integer, DataRadioStation> getStationsByVotesPaged();
-
-    @Query("SELECT * FROM radio_stations ORDER BY lastchangetime DESC")
-    DataSource.Factory<Integer, DataRadioStation> getStationsByLastChangeTimePaged();
-
-    @Query("SELECT * FROM radio_stations WHERE name LIKE '%' || :query || '%' ESCAPE '\\' OR tags LIKE '%' || :query || '%' ESCAPE '\\' OR country LIKE '%' || :query || '%' ESCAPE '\\' OR state LIKE '%' || :query || '%' ESCAPE '\\' OR language LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY CASE WHEN name LIKE :query || '%' ESCAPE '\\' THEN 0 WHEN name LIKE '% ' || :query || '%' ESCAPE '\\' OR name LIKE '%-' || :query || '%' ESCAPE '\\' OR name LIKE '%(' || :query || '%' ESCAPE '\\' OR name LIKE '%.' || :query || '%' ESCAPE '\\' THEN 1 ELSE 2 END, clickcount DESC")
-    DataSource.Factory<Integer, DataRadioStation> searchStationsPaged(String query);
 
     @Query("SELECT * FROM radio_stations WHERE station_uuid = :stationId")
     DataRadioStation getStationById(String stationId);

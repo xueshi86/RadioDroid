@@ -40,9 +40,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Observable;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -93,14 +93,26 @@ public class RecordingsManager {
         this.appContext = context.getApplicationContext();
     }
 
-    private class RecordingsObservable extends Observable {
-        @Override
-        public synchronized boolean hasChanged() {
-            return true;
-        }
+    /** 录音列表变化监听（替代过时的 java.util.Observable/Observer） */
+    public interface RecordingsChangedListener {
+        void onRecordingsChanged();
     }
 
-    private Observable savedRecordingsObservable = new RecordingsObservable();
+    private final List<RecordingsChangedListener> recordingsChangedListeners = new CopyOnWriteArrayList<>();
+
+    public void addRecordingsChangedListener(RecordingsChangedListener listener) {
+        recordingsChangedListeners.add(listener);
+    }
+
+    public void removeRecordingsChangedListener(RecordingsChangedListener listener) {
+        recordingsChangedListeners.remove(listener);
+    }
+
+    private void notifyRecordingsChanged() {
+        for (RecordingsChangedListener listener : recordingsChangedListeners) {
+            listener.onRecordingsChanged();
+        }
+    }
 
     private class RunningRecordableListener implements RecordableListener {
         private RunningRecordingInfo runningRecordingInfo;
@@ -274,10 +286,6 @@ public class RecordingsManager {
         synchronized (savedRecordings) {
             return new ArrayList<>(savedRecordings);
         }
-    }
-
-    public Observable getSavedRecordingsObservable() {
-        return savedRecordingsObservable;
     }
 
     public String getRecordDir() {
@@ -458,7 +466,7 @@ public class RecordingsManager {
             Log.e(TAG, "Could not enumerate files in recordings directory");
         }
 
-        savedRecordingsObservable.notifyObservers();
+        notifyRecordingsChanged();
         scheduleStationInfoResolution();
     }
 
@@ -545,7 +553,7 @@ public class RecordingsManager {
                             }
                         }
                     }
-                    savedRecordingsObservable.notifyObservers();
+                    notifyRecordingsChanged();
                 }
                 // 解析期间列表可能新增了录音，补一次调度保证全部补全；
                 // 查询异常时不再重试，避免数据库不可用时反复起线程

@@ -192,12 +192,12 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         } else if (holder.getItemViewType() == PlayerType.EXTERNAL.getValue()) {
             holder.textViewDescription.setText(R.string.action_play_in_external);
 
-            holder.btnPlay.setOnClickListener(v -> PlayStationTask.playExternal(stationToPlay, context).execute());
+            holder.btnPlay.setOnClickListener(v -> PlayStationTask.playExternal(stationToPlay, context).run());
 
         } else if (holder.getItemViewType() == PlayerType.CAST.getValue()) {
             holder.textViewDescription.setText(R.string.media_route_menu_title);
 
-            holder.btnPlay.setOnClickListener(view -> PlayStationTask.playCAST(stationToPlay, context).execute());
+            holder.btnPlay.setOnClickListener(view -> PlayStationTask.playCAST(stationToPlay, context).run());
         }
     }
 
@@ -272,7 +272,7 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
                         actionListener.removeServer(mpdServerData);
                     }
                 } else if (itemId == R.id.action_play) {
-                    PlayStationTask.playMPD(mpdClient, mpdServerData, stationToPlay, context).execute();
+                    PlayStationTask.playMPD(mpdClient, mpdServerData, stationToPlay, context).run();
                 } else if (itemId == R.id.action_pause) {
                     mpdClient.enqueueTask(mpdServerData, new MPDPauseTask(null));
                 }
@@ -289,7 +289,7 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
                 holder.btnPlay.setImageResource(R.drawable.ic_play_circle);
 
                 if (mpdServerData.status != MPDServerData.Status.Playing) {
-                    holder.btnPlay.setOnClickListener(view -> PlayStationTask.playMPD(mpdClient, mpdServerData, stationToPlay, context).execute());
+                    holder.btnPlay.setOnClickListener(view -> PlayStationTask.playMPD(mpdClient, mpdServerData, stationToPlay, context).run());
                 } else {
                     holder.btnPlay.setOnClickListener(view -> mpdClient.enqueueTask(mpdServerData, new MPDResumeTask(null)));
                 }

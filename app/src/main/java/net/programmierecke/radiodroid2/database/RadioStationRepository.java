@@ -14,7 +14,6 @@ import java.io.File;
 
 import androidx.lifecycle.LiveData;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.paging.DataSource;
 import androidx.room.Room;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
@@ -1480,28 +1479,7 @@ public class RadioStationRepository {
     public LiveData<List<DataRadioStation>> getStationsByTagExact(String tag) {
         return radioStationDao.getStationsByTagExact(tag);
     }
-    
-    // 分页查询方法
-    public DataSource.Factory<Integer, DataRadioStation> getAllStationsPaged() {
-        return radioStationDao.getAllStationsPaged();
-    }
-    
-    public DataSource.Factory<Integer, DataRadioStation> getStationsByClickCountPaged() {
-        return radioStationDao.getStationsByClickCountPaged();
-    }
-    
-    public DataSource.Factory<Integer, DataRadioStation> getStationsByVotesPaged() {
-        return radioStationDao.getStationsByVotesPaged();
-    }
-    
-    public DataSource.Factory<Integer, DataRadioStation> getStationsByLastChangeTimePaged() {
-        return radioStationDao.getStationsByLastChangeTimePaged();
-    }
-    
-    public DataSource.Factory<Integer, DataRadioStation> searchStationsPaged(String query) {
-        return radioStationDao.searchStationsPaged(escapeLike(query));
-    }
-    
+
     // 根据UUID获取电台
     public DataRadioStation getStationByUuid(String uuid) {
         return radioStationDao.getStationById(uuid);

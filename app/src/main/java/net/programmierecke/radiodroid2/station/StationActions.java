@@ -8,7 +8,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -32,6 +31,7 @@ import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.alarm.TimePickerFragment;
 import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.service.StationIconCache;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 import net.programmierecke.radiodroid2.views.ItemListDialog;
 
 import java.lang.ref.WeakReference;
@@ -81,54 +81,46 @@ public class StationActions {
 
         final WeakReference<Context> contextRef = new WeakReference<>(context);
 
-        new AsyncTask<Void, Void, String>() {
-            @Override
-            protected String doInBackground(Void... params) {
-                // 优先使用本地存储的StreamUrl
-                if (station.StreamUrl != null && !station.StreamUrl.isEmpty()) {
-                    return station.StreamUrl;
-                }
-
-                Context ctx = contextRef.get();
-                if (ctx == null) {
-                    return null;
-                }
-
-                final RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
-                final OkHttpClient httpClient = radioDroidApp.getHttpClient();
-
-                return Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid);
+        BackgroundTask.run(() -> {
+            // 优先使用本地存储的StreamUrl
+            if (station.StreamUrl != null && !station.StreamUrl.isEmpty()) {
+                return station.StreamUrl;
             }
 
-            @Override
-            protected void onPostExecute(String result) {
-                Context ctx = contextRef.get();
-                if (ctx == null) {
-                    super.onPostExecute(result);
-                    return;
-                }
+            Context ctx = contextRef.get();
+            if (ctx == null) {
+                return null;
+            }
 
-                LocalBroadcastManager.getInstance(ctx).sendBroadcast(new Intent(ActivityMain.ACTION_HIDE_LOADING));
+            final RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+            final OkHttpClient httpClient = radioDroidApp.getHttpClient();
 
-                if (result != null) {
-                    ClipboardManager clipboard = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (clipboard != null) {
-                        ClipData clip = ClipData.newPlainText("Stream Url", result);
-                        clipboard.setPrimaryClip(clip);
+            return Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid);
+        }, result -> {
+            Context ctx = contextRef.get();
+            if (ctx == null) {
+                return;
+            }
 
-                        CharSequence toastText = ctx.getResources().getText(R.string.notify_stream_url_copied);
-                        Toast.makeText(ctx.getApplicationContext(), toastText, Toast.LENGTH_SHORT).show();
-                    } else {
-                        Log.e(TAG, "Clipboard is NULL!");
-                        // TODO: toast general error
-                    }
-                } else {
-                    CharSequence toastText = ctx.getResources().getText(R.string.error_station_load);
+            LocalBroadcastManager.getInstance(ctx).sendBroadcast(new Intent(ActivityMain.ACTION_HIDE_LOADING));
+
+            if (result != null) {
+                ClipboardManager clipboard = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    ClipData clip = ClipData.newPlainText("Stream Url", result);
+                    clipboard.setPrimaryClip(clip);
+
+                    CharSequence toastText = ctx.getResources().getText(R.string.notify_stream_url_copied);
                     Toast.makeText(ctx.getApplicationContext(), toastText, Toast.LENGTH_SHORT).show();
+                } else {
+                    Log.e(TAG, "Clipboard is NULL!");
+                    // TODO: toast general error
                 }
-                super.onPostExecute(result);
+            } else {
+                CharSequence toastText = ctx.getResources().getText(R.string.error_station_load);
+                Toast.makeText(ctx.getApplicationContext(), toastText, Toast.LENGTH_SHORT).show();
             }
-        }.execute();
+        });
     }
 
     public static void markAsFavourite(final @NonNull Context context, final @NonNull DataRadioStation station) {
@@ -174,50 +166,42 @@ public class StationActions {
 
         final WeakReference<Context> contextRef = new WeakReference<>(context);
 
-        new AsyncTask<Void, Void, String>() {
-            @Override
-            protected String doInBackground(Void... params) {
-                // 优先使用本地存储的StreamUrl
-                if (station.StreamUrl != null && !station.StreamUrl.isEmpty()) {
-                    return station.StreamUrl;
-                }
-
-                Context ctx = contextRef.get();
-                if (ctx == null) {
-                    return null;
-                }
-
-                final RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
-                final OkHttpClient httpClient = radioDroidApp.getHttpClient();
-
-                return Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid);
+        BackgroundTask.run(() -> {
+            // 优先使用本地存储的StreamUrl
+            if (station.StreamUrl != null && !station.StreamUrl.isEmpty()) {
+                return station.StreamUrl;
             }
 
-            @Override
-            protected void onPostExecute(String result) {
-                Context ctx = contextRef.get();
-                if (ctx == null) {
-                    return;
-                }
-
-                LocalBroadcastManager.getInstance(ctx).sendBroadcast(new Intent(ActivityMain.ACTION_HIDE_LOADING));
-
-                if (result != null) {
-                    Intent share = new Intent(Intent.ACTION_SEND);
-                    share.setType("text/plain");
-                    share.putExtra(Intent.EXTRA_SUBJECT, station.Name);
-                    share.putExtra(Intent.EXTRA_TEXT, result);
-                    String title = ctx.getResources().getString(R.string.share_action);
-                    Intent chooser = Intent.createChooser(share, title);
-
-                    ctx.startActivity(chooser);
-                } else {
-                    Toast toast = Toast.makeText(ctx.getApplicationContext(), ctx.getResources().getText(R.string.error_station_load), Toast.LENGTH_SHORT);
-                    toast.show();
-                }
-                super.onPostExecute(result);
+            Context ctx = contextRef.get();
+            if (ctx == null) {
+                return null;
             }
-        }.execute();
+
+            final RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+            final OkHttpClient httpClient = radioDroidApp.getHttpClient();
+
+            return Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid);
+        }, result -> {
+            Context ctx = contextRef.get();
+            if (ctx == null) {
+                return;
+            }
+
+            LocalBroadcastManager.getInstance(ctx).sendBroadcast(new Intent(ActivityMain.ACTION_HIDE_LOADING));
+
+            if (result != null) {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_SUBJECT, station.Name);
+                share.putExtra(Intent.EXTRA_TEXT, result);
+                String title = ctx.getResources().getString(R.string.share_action);
+                Intent chooser = Intent.createChooser(share, title);
+
+                ctx.startActivity(chooser);
+            } else {
+                Toast.makeText(ctx.getApplicationContext(), ctx.getResources().getText(R.string.error_station_load), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     public static void playInRadioDroid(final @NonNull Context context, final @NonNull DataRadioStation station) {

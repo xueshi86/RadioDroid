@@ -5,7 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.AsyncTask;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -25,10 +26,16 @@ import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.players.mpd.MPDServerData;
 import net.programmierecke.radiodroid2.players.mpd.tasks.MPDPlayTask;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 
 import java.lang.ref.WeakReference;
 
-public class PlayStationTask extends AsyncTask<Void, Void, String> {
+/**
+ * 解析电台真实流地址并播放。
+ * 原 AsyncTask 实现已迁移到共享后台池 + 主线程回调（BackgroundTask），
+ * {@link #run()} 必须在主线程调用（原 execute()/executeOnExecutor 的全部调用点均在主线程）。
+ */
+public class PlayStationTask {
     public interface PlayFunc {
         void play(String url);
     }
@@ -46,6 +53,12 @@ public class PlayStationTask extends AsyncTask<Void, Void, String> {
     private PostExecuteTask postExecuteTask;
     private DataRadioStation stationToPlay;
     private WeakReference<Context> contextWeakReference;
+    private volatile boolean canceled;
+
+    /** 取消播放（替代原 AsyncTask.cancel）：后台解析结果到达后直接丢弃，不再回调播放 */
+    public void cancel() {
+        canceled = true;
+    }
 
     public PlayStationTask(@NonNull DataRadioStation stationToPlay, @NonNull Context ctx,
                            @NonNull PlayFunc playFunc, @Nullable PostExecuteTask postExecuteTask) {
@@ -78,10 +91,8 @@ public class PlayStationTask extends AsyncTask<Void, Void, String> {
         return new PlayStationTask(stationToPlay, ctx, url -> castHandler.playRemote(stationToPlay.Name, url, stationToPlay.IconUrl), null);
     }
 
-    @Override
-    protected void onPreExecute() {
-        super.onPreExecute();
-
+    /** 启动解析与播放（主线程调用；前置动作在调用线程立即执行，与原 onPreExecute 语义一致） */
+    public void run() {
         Context ctx = contextWeakReference.get();
         if (ctx == null) {
             return;
@@ -101,56 +112,59 @@ public class PlayStationTask extends AsyncTask<Void, Void, String> {
             FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
             if (!favouriteManager.has(stationToPlay.StationUuid)) {
                 favouriteManager.add(stationToPlay);
-                Toast toast = Toast.makeText(ctx, ctx.getString(R.string.notify_autostarred), Toast.LENGTH_SHORT);
-                toast.show();
+                Toast.makeText(ctx, ctx.getString(R.string.notify_autostarred), Toast.LENGTH_SHORT).show();
             }
         }
+
+        BackgroundTask.pool().execute(() -> {
+            final String result = resolveStreamUrl();
+            new Handler(Looper.getMainLooper()).post(() -> onPlaybackReady(result));
+        });
     }
 
-    @Override
-    protected String doInBackground(Void... params) {
+    @Nullable
+    private String resolveStreamUrl() {
         Context ctx = contextWeakReference.get();
-        if (ctx != null) {
-            String streamUrl = null;
-
-            // 优先使用本地存储的StreamUrl
-            if (stationToPlay.StreamUrl != null && !stationToPlay.StreamUrl.isEmpty()) {
-                streamUrl = stationToPlay.StreamUrl;
-            } else {
-                RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
-
-                if (!stationToPlay.hasValidUuid()) {
-                    if (!stationToPlay.refresh(radioDroidApp.getHttpClient(), ctx)) {
-                        return null;
-                    }
-                }
-
-                if (isCancelled()) {
-                    return null;
-                }
-
-                // 只有当本地StreamUrl不可用时，才访问远程服务器获取真实链接
-                streamUrl = Utils.getRealStationLink(radioDroidApp.getHttpClient(), ctx.getApplicationContext(), stationToPlay.StationUuid);
-            }
-
-            if (streamUrl == null) {
-                return null;
-            }
-
-            // 如果URL是PLS/M3U播放列表，先解析出真实的音频流地址
-            if (PlaylistParser.isPlaylistUrl(streamUrl)) {
-                RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
-                streamUrl = PlaylistParser.resolvePlaylistUrl(radioDroidApp.getHttpClient(), streamUrl);
-            }
-
-            return streamUrl;
-        } else {
+        if (ctx == null) {
             return null;
         }
+
+        String streamUrl = null;
+
+        // 优先使用本地存储的StreamUrl
+        if (stationToPlay.StreamUrl != null && !stationToPlay.StreamUrl.isEmpty()) {
+            streamUrl = stationToPlay.StreamUrl;
+        } else {
+            RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+
+            if (!stationToPlay.hasValidUuid()) {
+                if (!stationToPlay.refresh(radioDroidApp.getHttpClient(), ctx)) {
+                    return null;
+                }
+            }
+
+            // 只有当本地StreamUrl不可用时，才访问远程服务器获取真实链接
+            streamUrl = Utils.getRealStationLink(radioDroidApp.getHttpClient(), ctx.getApplicationContext(), stationToPlay.StationUuid);
+        }
+
+        if (streamUrl == null) {
+            return null;
+        }
+
+        // 如果URL是PLS/M3U播放列表，先解析出真实的音频流地址
+        if (PlaylistParser.isPlaylistUrl(streamUrl)) {
+            RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+            streamUrl = PlaylistParser.resolvePlaylistUrl(radioDroidApp.getHttpClient(), streamUrl);
+        }
+
+        return streamUrl;
     }
 
-    @Override
-    protected void onPostExecute(String result) {
+    private void onPlaybackReady(@Nullable String result) {
+        if (canceled) {
+            return;
+        }
+
         Context ctx = contextWeakReference.get();
         if (ctx == null) {
             return;
@@ -162,16 +176,13 @@ public class PlayStationTask extends AsyncTask<Void, Void, String> {
             stationToPlay.playableUrl = result;
             playFunc.play(result);
         } else {
-            Toast toast = Toast.makeText(ctx.getApplicationContext(),
+            Toast.makeText(ctx.getApplicationContext(),
                     ctx.getResources()
-                            .getText(R.string.error_station_load), Toast.LENGTH_SHORT);
-            toast.show();
+                            .getText(R.string.error_station_load), Toast.LENGTH_SHORT).show();
         }
 
         if (postExecuteTask != null) {
             postExecuteTask.onPostExecute(result != null ? ExecutionResult.SUCCESS : ExecutionResult.FAILURE);
         }
-
-        super.onPostExecute(result);
     }
 }

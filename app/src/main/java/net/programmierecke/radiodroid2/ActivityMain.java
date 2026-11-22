@@ -11,7 +11,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
@@ -81,6 +80,7 @@ import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.StationsFilter;
 import net.programmierecke.radiodroid2.station.StationUuidAliases;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 import net.programmierecke.radiodroid2.utils.StationFirstPlayablePicker;
 
 
@@ -655,30 +655,23 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             intent.removeExtra(EXTRA_STATION_UUID); // mark intent as consumed
             RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
             // 使用本地数据库获取电台信息，不再进行网络查询
-            new AsyncTask<Void, Void, DataRadioStation>() {
-                @Override
-                protected DataRadioStation doInBackground(Void... params) {
-                    // 从本地数据库获取电台信息；快捷方式/媒体会话里的 UUID 可能已过期，先按别名解析
-                    RadioStationRepository repository = RadioStationRepository.getInstance(context);
-                    String resolvedUuid = StationUuidAliases.resolve(context, stationUUID);
-                    DataRadioStation station = repository.getStationByUuid(resolvedUuid);
-                    return station != null ? station : null;
-                }
+            BackgroundTask.run(() -> {
+                // 从本地数据库获取电台信息；快捷方式/媒体会话里的 UUID 可能已过期，先按别名解析
+                RadioStationRepository repository = RadioStationRepository.getInstance(context);
+                String resolvedUuid = StationUuidAliases.resolve(context, stationUUID);
+                return repository.getStationByUuid(resolvedUuid);
+            }, station -> {
+                if (!isFinishing()) {
+                    if (station != null) {
+                        Utils.showPlaySelection(radioDroidApp, station, getSupportFragmentManager());
 
-                @Override
-                protected void onPostExecute(DataRadioStation station) {
-                    if (!isFinishing()) {
-                        if (station != null) {
-                            Utils.showPlaySelection(radioDroidApp, station, getSupportFragmentManager());
-
-                            Fragment currentFragment = mFragmentManager.getFragments().get(mFragmentManager.getFragments().size() - 1);
-                            if (currentFragment instanceof FragmentHistory) {
-                                ((FragmentHistory) currentFragment).RefreshListGui();
-                            }
+                        Fragment currentFragment = mFragmentManager.getFragments().get(mFragmentManager.getFragments().size() - 1);
+                        if (currentFragment instanceof FragmentHistory) {
+                            ((FragmentHistory) currentFragment).RefreshListGui();
                         }
                     }
                 }
-            }.execute();
+            });
         } else {
             final String searchTag = extras.getString(EXTRA_SEARCH_TAG);
             Log.d("MAIN","received search request for tag 1: "+searchTag);
@@ -863,50 +856,43 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             Log.d(TAG, "Choosen save path: " + finalUri);
 
             // 立即返回应用，在后台执行导出操作
-            new AsyncTask<Void, Void, Boolean>() {
-                    private Exception exception;
-                    private String fileName;
-                    
-                    @Override
-                    protected Boolean doInBackground(Void... params) {
-                        try {
-                            // 在后台线程中获取文件名
-                            fileName = getFileNameFromUri(finalUri);
-                            
-                            OutputStream outputStream = getContentResolver().openOutputStream(finalUri);
-                            if (outputStream != null) {
-                                RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
-                                FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
-                                
-                                boolean success;
-                                if (selectedMenuItem == R.id.nav_item_starred) {
-                                    // 直接写入到输出流
-                                    success = favouriteManager.SaveM3UToStream(outputStream);
-                                } else {
-                                    success = false;
-                                }
-                                
-                                outputStream.close();
-                                return success;
-                            }
-                        } catch (Exception e) {
-                            exception = e;
-                            Log.e(TAG, "Unable to write to file " + e);
-                        }
-                        return false;
-                    }
+            final String[] errorHolder = new String[1];
+            final String[] fileNameHolder = new String[1];
+            BackgroundTask.run(() -> {
+                try {
+                    // 在后台线程中获取文件名
+                    fileNameHolder[0] = getFileNameFromUri(finalUri);
 
-                    @Override
-                    protected void onPostExecute(Boolean result) {
-                        if (exception != null) {
-                            Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_save_file_failed, exception.getMessage()), Toast.LENGTH_LONG).show();
-                        } else if (result.booleanValue()) {
-                            Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_ok, getString(R.string.export_type_file), fileName), Toast.LENGTH_LONG).show();
+                    OutputStream outputStream = getContentResolver().openOutputStream(finalUri);
+                    if (outputStream != null) {
+                        RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
+                        FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
+
+                        boolean success;
+                        if (selectedMenuItem == R.id.nav_item_starred) {
+                            // 直接写入到输出流
+                            success = favouriteManager.SaveM3UToStream(outputStream);
                         } else {
-                            Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_nok, getString(R.string.export_type_file), fileName), Toast.LENGTH_LONG).show();
+                            success = false;
                         }
+
+                        outputStream.close();
+                        return success;
                     }
-                }.execute();
+                } catch (Exception e) {
+                    errorHolder[0] = e.getMessage();
+                    Log.e(TAG, "Unable to write to file " + e);
+                }
+                return false;
+            }, result -> {
+                if (errorHolder[0] != null) {
+                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_save_file_failed, errorHolder[0]), Toast.LENGTH_LONG).show();
+                } else if (result) {
+                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_ok, getString(R.string.export_type_file), fileNameHolder[0]), Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_nok, getString(R.string.export_type_file), fileNameHolder[0]), Toast.LENGTH_LONG).show();
+                }
+            });
         }
     }
 
@@ -919,55 +905,49 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         final Uri finalUri = resultData.getData();
         Log.d(TAG, "Choosen load path: " + finalUri);
 
-        new AsyncTask<Void, Void, Void>() {
-                private String fileName;
-                private Exception exception;
-                private List<DataRadioStation> importedStations;
-                
-                @Override
-                protected Void doInBackground(Void... params) {
-                    try {
-                        fileName = getFileNameFromUri(finalUri);
-                        if (fileName == null || fileName.isEmpty()) {
-                            exception = new Exception(getResources().getString(R.string.error_invalid_file_format));
-                            return null;
-                        }
-
-                        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".m3u")) {
-                            exception = new Exception(getResources().getString(R.string.error_invalid_file_format));
-                            return null;
-                        }
-
-                        RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
-                        FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
-                        try (InputStream is = getContentResolver().openInputStream(finalUri)) {
-                            if (is == null) {
-                                throw new IOException("Unable to open selected file");
-                            }
-                            try (InputStreamReader reader = new InputStreamReader(is, Charset.forName("UTF-8"))) {
-                                importedStations = favouriteManager.LoadM3UReader(reader);
-                            }
-                        }
-                        if (importedStations == null || importedStations.isEmpty()) {
-                            exception = new Exception(getResources().getString(R.string.error_import_failed_parse));
-                        }
-                    } catch (Exception e) {
-                        exception = e;
-                        Log.e(TAG, "Unable to load file", e);
-                    }
+        final String[] errorHolder = new String[1];
+        final String[] fileNameHolder = new String[1];
+        BackgroundTask.run(() -> {
+            try {
+                fileNameHolder[0] = getFileNameFromUri(finalUri);
+                if (fileNameHolder[0] == null || fileNameHolder[0].isEmpty()) {
+                    errorHolder[0] = getResources().getString(R.string.error_invalid_file_format);
                     return null;
                 }
 
-                @Override
-                protected void onPostExecute(Void result) {
-                    if (exception != null) {
-                        Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, exception.getMessage()), Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    // 收藏导入必须先让用户选择合并或覆盖
-                    showFavouritesImportModeDialog(importedStations, fileName);
+                if (!fileNameHolder[0].toLowerCase(Locale.ROOT).endsWith(".m3u")) {
+                    errorHolder[0] = getResources().getString(R.string.error_invalid_file_format);
+                    return null;
                 }
-            }.execute();
+
+                RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
+                FavouriteManager favouriteManager = radioDroidApp.getFavouriteManager();
+                List<DataRadioStation> imported;
+                try (InputStream is = getContentResolver().openInputStream(finalUri)) {
+                    if (is == null) {
+                        throw new IOException("Unable to open selected file");
+                    }
+                    try (InputStreamReader reader = new InputStreamReader(is, Charset.forName("UTF-8"))) {
+                        imported = favouriteManager.LoadM3UReader(reader);
+                    }
+                }
+                if (imported == null || imported.isEmpty()) {
+                    errorHolder[0] = getResources().getString(R.string.error_import_failed_parse);
+                }
+                return imported;
+            } catch (Exception e) {
+                errorHolder[0] = e.getMessage();
+                Log.e(TAG, "Unable to load file", e);
+                return null;
+            }
+        }, stations -> {
+            if (errorHolder[0] != null) {
+                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, errorHolder[0]), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // 收藏导入必须先让用户选择合并或覆盖
+            showFavouritesImportModeDialog(stations, fileNameHolder[0]);
+        });
     }
 
     private void showFavouritesImportModeDialog(final List<DataRadioStation> stations, final String fileName) {
@@ -1026,30 +1006,23 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
     /** API 16-18 自定义文件选择器：先解析 M3U，再让用户选择合并或覆盖。 */
     private void importFavouritesFromFile(final File file) {
-        new AsyncTask<Void, Void, List<DataRadioStation>>() {
-            private Exception exception;
-
-            @Override
-            protected List<DataRadioStation> doInBackground(Void... params) {
-                try (InputStreamReader reader = new InputStreamReader(
-                        new java.io.FileInputStream(file), Charset.forName("UTF-8"))) {
-                    return ((RadioDroidApp) getApplication()).getFavouriteManager().LoadM3UReader(reader);
-                } catch (Exception e) {
-                    exception = e;
-                    Log.e(TAG, "Unable to load file", e);
-                    return null;
-                }
+        final String[] errorHolder = new String[1];
+        BackgroundTask.run(() -> {
+            try (InputStreamReader reader = new InputStreamReader(
+                    new java.io.FileInputStream(file), Charset.forName("UTF-8"))) {
+                return ((RadioDroidApp) getApplication()).getFavouriteManager().LoadM3UReader(reader);
+            } catch (Exception e) {
+                errorHolder[0] = e.getMessage();
+                Log.e(TAG, "Unable to load file", e);
+                return null;
             }
-
-            @Override
-            protected void onPostExecute(List<DataRadioStation> stations) {
-                if (exception != null) {
-                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, exception.getMessage()), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                showFavouritesImportModeDialog(stations, file.getName());
+        }, stations -> {
+            if (errorHolder[0] != null) {
+                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, errorHolder[0]), Toast.LENGTH_SHORT).show();
+                return;
             }
-        }.execute();
+            showFavouritesImportModeDialog(stations, file.getName());
+        });
     }
 
     void SaveFavourites() {
@@ -1771,7 +1744,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                                     }
                                     lock.notify();
                                 }
-                            }).execute();
+                            }).run();
                 });
 
                 synchronized (lock) {

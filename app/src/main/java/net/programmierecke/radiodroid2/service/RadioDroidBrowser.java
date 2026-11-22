@@ -13,7 +13,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
-import android.os.AsyncTask;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.support.v4.media.MediaBrowserCompat;
 import android.support.v4.media.MediaDescriptionCompat;
@@ -30,6 +31,7 @@ import com.squareup.picasso.Target;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 import net.programmierecke.radiodroid2.service.StationIconCache;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
@@ -61,28 +63,9 @@ public class RadioDroidBrowser {
 
     private RadioDroidApp radioDroidApp;
 
-    private static class RetrieveStationsIconAndSendResult extends AsyncTask<Void, Void, Void> {
-        private MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>> result;
-        private List<DataRadioStation> stations;
-        private String parentId;
-        private WeakReference<Context> contextRef;
-
-        private Map<String, Bitmap> stationIdToIcon = new HashMap<>();
-        private CountDownLatch countDownLatch;
-        private  Resources resources;
-        // Picasso stores weak references to targets
-        List<Target> imageLoadTargets = new ArrayList<>();
-
-        RetrieveStationsIconAndSendResult(MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>> result, List<DataRadioStation> stations, String parentId, Context context) {
-            this.result = result;
-            this.stations = stations;
-            this.parentId = parentId;
-            this.contextRef = new WeakReference<>(context);
-            resources = context.getApplicationContext().getResources();
-        }
-
-        @Override
-        protected void onPreExecute() {
+    private static class RetrieveStationsIconAndSendResult {
+        /** 主线程调用（等价于原 execute()）：发起图标加载，后台等待后在主线程回传结果 */
+        void run() {
             countDownLatch = new CountDownLatch(stations.size());
 
             for (final DataRadioStation station : stations) {
@@ -132,23 +115,36 @@ public class RadioDroidBrowser {
                         .into(imageLoadTarget);
             }
 
-            super.onPreExecute();
+            BackgroundTask.pool().execute(() -> {
+                try {
+                    countDownLatch.await(IMAGE_LOAD_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                } catch (InterruptedException e) {
+                    Log.e(TAG, "Interrupted while waiting for image load", e);
+                }
+                new Handler(Looper.getMainLooper()).post(this::sendResult);
+            });
         }
 
-        @Override
-        protected Void doInBackground(Void... voids) {
-            try {
-                countDownLatch.await(IMAGE_LOAD_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException e) {
-                Log.e(TAG, "Interrupted while waiting for image load", e);
-            }
+        private MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>> result;
+        private List<DataRadioStation> stations;
+        private String parentId;
+        private WeakReference<Context> contextRef;
 
-            return null;
+        private Map<String, Bitmap> stationIdToIcon = new HashMap<>();
+        private CountDownLatch countDownLatch;
+        private  Resources resources;
+        // Picasso stores weak references to targets
+        List<Target> imageLoadTargets = new ArrayList<>();
+
+        RetrieveStationsIconAndSendResult(MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>> result, List<DataRadioStation> stations, String parentId, Context context) {
+            this.result = result;
+            this.stations = stations;
+            this.parentId = parentId;
+            this.contextRef = new WeakReference<>(context);
+            resources = context.getApplicationContext().getResources();
         }
 
-
-        @Override
-        protected void onPostExecute(Void aVoid) {
+        private void sendResult() {
             Context context = contextRef.get();
             if (context != null) {
                 for (Target target : imageLoadTargets) {
@@ -191,8 +187,6 @@ public class RadioDroidBrowser {
             }
 
             result.sendResult(mediaItems);
-
-            super.onPostExecute(aVoid);
         }
     }
 
@@ -248,7 +242,7 @@ public class RadioDroidBrowser {
 
         if (stations != null && !stations.isEmpty()) {
             result.detach();
-            new RetrieveStationsIconAndSendResult(result, stations, parentId, radioDroidApp).execute();
+            new RetrieveStationsIconAndSendResult(result, stations, parentId, radioDroidApp).run();
         } else {
             result.sendResult(mediaItems);
         }

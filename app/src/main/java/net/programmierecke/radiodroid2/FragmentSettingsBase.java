@@ -16,7 +16,6 @@ import android.graphics.Typeface;
 import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -104,20 +103,12 @@ import android.os.PowerManager;
 public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected static final String TAG = "FragmentSettings";
 
-    protected static final int PERM_REQ_STORAGE_DB_IMPORT = 3;
-    protected static final int PERM_REQ_STORAGE_DB_EXPORT = 4;
-    protected static final int PERM_REQ_STORAGE_SETTINGS_IMPORT = 5;
-    protected static final int PERM_REQ_STORAGE_SETTINGS_EXPORT = 6;
     protected static final String TAG_SETTINGS_EXPORT_DIALOG = "settings_export";
     protected static final String TAG_SETTINGS_IMPORT_DIALOG = "settings_import";
     protected static final String TAG_NOTES_EXPORT_DIALOG = "notes_export";
     protected static final String TAG_NOTES_IMPORT_DIALOG = "notes_import";
-    protected static final int PERM_REQ_STORAGE_NOTES_IMPORT = 7;
-    protected static final int PERM_REQ_STORAGE_NOTES_EXPORT = 8;
     protected static final String TAG_FAVOURITES_EXPORT_DIALOG = "favourites_export";
     protected static final String TAG_FAVOURITES_IMPORT_DIALOG = "favourites_import";
-    protected static final int PERM_REQ_STORAGE_FAVOURITES_IMPORT = 9;
-    protected static final int PERM_REQ_STORAGE_FAVOURITES_EXPORT = 10;
 
     protected DatabaseUpdateProgressDialog updateDialog;
     protected ActivityResultLauncher<String[]> filePickerLauncher;
@@ -132,6 +123,31 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected BroadcastReceiver databaseUpdatedReceiver;
     protected ActivityResultLauncher<String> bluetoothPermissionLauncher;
     protected ActivityResultLauncher<String> notificationPermissionLauncher;
+    protected ActivityResultLauncher<String> storagePermissionLauncher;
+
+    /** 存储权限申请期间的挂起动作：授权成功后执行，拒绝则丢弃（由 launcher 回调统一 Toast） */
+    protected Runnable pendingStorageAction;
+
+    /**
+     * 存储权限统一入口：已授权或 API 33+（WRITE_EXTERNAL_STORAGE 在 33 起不再生效）直接执行，
+     * 否则经 ActivityResult API 申请（替代已过时的 Fragment.requestPermissions），
+     * 授权后自动续跑挂起动作。
+     */
+    protected void withStoragePermission(Runnable action) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            action.run();
+            return;
+        }
+
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED) {
+            action.run();
+            return;
+        }
+
+        pendingStorageAction = action;
+        storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+    }
     protected UpdateInfo pendingUpdateInfo;
     protected boolean dialogOpenedFromCheckbox = false;
 

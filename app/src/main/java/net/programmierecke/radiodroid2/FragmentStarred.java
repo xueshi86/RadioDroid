@@ -28,10 +28,8 @@ import net.programmierecke.radiodroid2.station.StationActions;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Observable;
-import java.util.Observer;
 
-public class FragmentStarred extends Fragment implements IAdapterRefreshable, Observer {
+public class FragmentStarred extends Fragment implements IAdapterRefreshable, StationUpdateListener {
     private static final String TAG = "FragmentStarred";
 
     private static final String PREF_SORT_MODE = "favorites_sort_mode";
@@ -175,7 +173,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
         }
 
         favouriteManager = radioDroidApp.getFavouriteManager();
-        favouriteManager.addObserver(this);
+        favouriteManager.addStationUpdateListener(this);
 
         // 收藏夹为本地数据，使用无 SwipeRefreshLayout 容器的专用布局，
         // 避免下拉刷新容器拦截长按向下拖拽手势
@@ -244,7 +242,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
                     if (getView() != null) {
                         getView().post(() -> {
                             favouriteManager.Save();
-                            favouriteManager.notifyObservers();
+                            favouriteManager.notifyAllListeners();
                         });
                     }
                 }
@@ -305,7 +303,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
         }
         super.onDestroyView();
         if (favouriteManager != null) {
-            favouriteManager.deleteObserver(this);
+            favouriteManager.removeStationUpdateListener(this);
         }
         rvStations = null;
         fabScrollToTop = null;
@@ -313,7 +311,7 @@ public class FragmentStarred extends Fragment implements IAdapterRefreshable, Ob
     }
 
     @Override
-    public void update(Observable o, Object arg) {
+    public void onStationListUpdated() {
         if (getActivity() instanceof ActivityMain) {
             ((ActivityMain) getActivity()).invalidateOptionsMenu();
         }

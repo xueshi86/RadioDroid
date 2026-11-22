@@ -42,12 +42,9 @@ public class RadioDroidBrowserService extends MediaBrowserServiceCompat {
                 DataRadioStation station = radioDroidBrowser.getStationById(mediaId);
 
                 if (station != null) {
-                    if (playTask != null) {
-                        playTask.cancel(false);
-                    }
-
+                    // GetRealLinkAndPlayTask 已简化为同步主线程动作，无需取消旧任务
                     playTask = new GetRealLinkAndPlayTask(context, station, playerService);
-                    playTask.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR);
+                    playTask.run();
                 }
             }
         }

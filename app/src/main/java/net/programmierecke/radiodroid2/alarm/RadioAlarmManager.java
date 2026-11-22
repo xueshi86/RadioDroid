@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
-import java.util.Observable;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -32,14 +32,26 @@ public class RadioAlarmManager {
     final int pendingIntentFlag =  Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0;
 
 
-    private class AlarmsObservable extends Observable {
-        @Override
-        public synchronized boolean hasChanged() {
-            return true;
-        }
+    /** 闹钟列表变化监听（替代过时的 java.util.Observable/Observer） */
+    public interface AlarmsChangedListener {
+        void onAlarmsChanged();
     }
 
-    private Observable savedAlarmsObservable = new AlarmsObservable();
+    private final List<AlarmsChangedListener> alarmsChangedListeners = new CopyOnWriteArrayList<>();
+
+    public void addAlarmsChangedListener(AlarmsChangedListener listener) {
+        alarmsChangedListeners.add(listener);
+    }
+
+    public void removeAlarmsChangedListener(AlarmsChangedListener listener) {
+        alarmsChangedListeners.remove(listener);
+    }
+
+    private void notifyAlarmsChanged() {
+        for (AlarmsChangedListener listener : alarmsChangedListeners) {
+            listener.onAlarmsChanged();
+        }
+    }
 
     public RadioAlarmManager(Context context){
         this.context = context;
@@ -54,10 +66,6 @@ public class RadioAlarmManager {
 //            }
 //        };
 //        sharedPref.registerOnSharedPreferenceChangeListener(listener);
-    }
-
-    public Observable getSavedAlarmsObservable() {
-        return savedAlarmsObservable;
     }
 
     public DataRadioStationAlarm add(DataRadioStation station, int hour, int minute){
@@ -134,7 +142,7 @@ public class RadioAlarmManager {
         editor.putString("alarm.ids",items);
         editor.apply();
 
-        savedAlarmsObservable.notifyObservers();
+        notifyAlarmsChanged();
     }
 
     public void load(){
