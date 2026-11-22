@@ -4,9 +4,11 @@ package net.programmierecke.radiodroid2.players.exoplayer;
 import android.net.Uri;
 import android.util.Log;
 
+import androidx.annotation.OptIn;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DataSourceException;
@@ -42,6 +44,9 @@ import static okhttp3.internal.Util.closeQuietly;
  * After reconnecting time has passed
  * {@link IcyDataSourceListener#onDataSourceConnectionLostIrrecoverably()} will be called.
  **/
+// 本类使用 Media3 标记 @UnstableApi 的底层 API（数据源/编解码器选择/事件线程等），
+// 媒体3 官方对 unstable API 的语义在 patch 版本间相对稳定；以 @OptIn 显式声明依赖
+@OptIn(markerClass = UnstableApi.class)
 public class IcyDataSource implements HttpDataSource {
 
     public static final long DEFAULT_TIME_UNTIL_STOP_RECONNECTING = 2 * 60 * 1000; // 2 minutes
@@ -144,7 +149,7 @@ public class IcyDataSource implements HttpDataSource {
             response = httpClient.newCall(request).execute();
         } catch (IOException e) {
             throw new HttpDataSourceException("Unable to connect to " + dataSpec.uri.toString(), e,
-                    dataSpec, HttpDataSourceException.TYPE_OPEN, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED);
+                    dataSpec, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, HttpDataSourceException.TYPE_OPEN);
         }
 
         final int responseCode = response.code();
@@ -382,7 +387,7 @@ public class IcyDataSource implements HttpDataSource {
 
     private int readInternal(byte[] buffer, int offset, int readLength) throws HttpDataSourceException {
         if (responseBody == null) {
-            throw new HttpDataSourceException(dataSpec, HttpDataSourceException.TYPE_READ, PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
+            throw new HttpDataSourceException(dataSpec, PlaybackException.ERROR_CODE_IO_UNSPECIFIED, HttpDataSourceException.TYPE_READ);
         }
 
         InputStream stream = responseBody.byteStream();
@@ -391,7 +396,7 @@ public class IcyDataSource implements HttpDataSource {
         try {
             bytesRead = stream.read(buffer, offset, readLength);
         } catch (IOException e) {
-            throw new HttpDataSourceException(e, dataSpec, HttpDataSourceException.TYPE_READ, PlaybackException.ERROR_CODE_IO_UNSPECIFIED);
+            throw new HttpDataSourceException(e, dataSpec, PlaybackException.ERROR_CODE_IO_UNSPECIFIED, HttpDataSourceException.TYPE_READ);
         }
 
         // HLS 播放列表为文本，转发给录音监听器会污染录音文件，故直接跳过

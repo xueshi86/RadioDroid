@@ -61,6 +61,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **验证**：free/play 双渠道编译通过，单元测试 119 例全部通过；**AsyncTask 与 Observable/Observer 警告清零**
 - **新暴露**（此前被 100 条截断隐藏，约 99 条，待后续逐批处理）：`onActivityCreated` ×10、`getAdapterPosition` ×9、`Thread.getId` ×7、`NetworkInfo`/`CONNECTIVITY_ACTION` ×14、`FragmentPagerAdapter` ×5（→ FragmentStateAdapter）、`JobIntentService` ×4（→ WorkManager）、`setRetainInstance` ×4（→ ViewModel）、`KeyPairGeneratorSpec` ×9（→ KeyGenParameterSpec）、`requestAudioFocus` 等音频焦点 ×5、`WifiManager` 常量 ×4、`stopForeground`/`getParcelableExtra`/`getFragmentManager`/`getSerializable`/`Resources.getDrawable` 等一行级项约 20 条
 
+**lint 错误级告警清零（171 → 0 项）**
+
+- **背景**：过时 API 治理期间以 lint `NewApi` 做兼容性兜底验证，顺带暴露了其余 171 项错误级告警（164 条 Media3 `@UnstableApi` opt-in、3 条参数常量、2 条权限、2 条视图转换），本轮全部修复
+- **修复 `HttpDataSourceException` 参数顺序（真 bug）**：lint `WrongConstant` 揭示 Media3 1.11.1 新构造器签名是 `(DataSpec, int errorCode, int type)`（错误码在前、连接类型在后），低风险批次升级构造器时两者传反——运行时 ExoPlayer 会把 `TYPE_OPEN`(1)/`TYPE_READ`(2) 当错误码、把 3000 系错误码当连接类型，导致错误分类与断流重连判定异常；3 处调用已按正确顺序修正
+- **蓝牙权限门控**：`HeadsetConnectionReceiver` ACL 连接/断开日志读取 `device.getName()` 在 API 31+ 需要 `BLUETOOTH_CONNECT` 运行时权限，新增门控（未授权时日志输出占位符，不影响后续处理逻辑）
+- **MPD 播放器选择列表视图转换**：`list_item_mpd_server.xml` 两个音量按钮布局 tag 为 `ImageButton` 而代码按 `AppCompatImageButton` 引用（AppCompat 自动转换后的隐式 cast），布局显式声明 `AppCompatImageButton` 消除告警
+- **Media3 `@UnstableApi` 显式 opt-in（×164）**：`ExoPlayerWrapper`/`IcyDataSource`/`RadioDataSourceFactory`/`HardwareFirstMediaCodecSelector`/`RecordingsAdapter`/`ShoutcastInfo` 六个深度依赖 Media3 底层 API（数据源、编解码器选择、事件线程等）的类，统一加类级 `@OptIn(markerClass = UnstableApi.class)` 显式声明依赖——这是 Media3 官方推荐的使用姿势，升级版本时编译期仍能感知不稳定 API 变动
+- **验证**：free/play 双渠道 lint **错误级告警清零（0 项）**（警告级历史遗留项仍在基线中），单元测试全部通过
+
 **过时 API 清理（结构性迁移批次，28 → 0 条，警告清零）**
 
 - **WebDAV 凭据加密**：`KeyPairGeneratorSpec` → `KeyGenParameterSpec`（API 23+，与 minSdk 23 对齐后无版本分支），证书 subject/序列号/有效期 1:1 迁移，并显式声明 PKCS1 padding 与加解密用途位；AndroidKeyStore 中旧密钥持久保存，升级安装后已存的 WebDAV 密码仍可正常解密

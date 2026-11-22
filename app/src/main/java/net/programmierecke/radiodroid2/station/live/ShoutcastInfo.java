@@ -3,6 +3,8 @@ package net.programmierecke.radiodroid2.station.live;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.annotation.OptIn;
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.extractor.metadata.icy.IcyHeaders;
 
 import java.util.LinkedHashMap;
@@ -12,6 +14,9 @@ import okhttp3.Response;
 
 import static net.programmierecke.radiodroid2.Utils.parseIntWithDefault;
 
+// 本类使用 Media3 标记 @UnstableApi 的底层 API（数据源/编解码器选择/事件线程等），
+// 媒体3 官方对 unstable API 的语义在 patch 版本间相对稳定；以 @OptIn 显式声明依赖
+@OptIn(markerClass = UnstableApi.class)
 public class ShoutcastInfo implements Parcelable {
     public int metadataOffset;
     public int bitrate;

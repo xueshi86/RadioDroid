@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.preference.PreferenceManager;
@@ -62,7 +63,7 @@ public class HeadsetConnectionReceiver extends BroadcastReceiver {
         if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) {
             BluetoothDevice device = CompatUtils.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
             if (device != null && isAudioBluetoothDevice(device)) {
-                Log.d(TAG, "Bluetooth ACL disconnected: " + device.getName());
+                Log.d(TAG, "Bluetooth ACL disconnected: " + bluetoothDeviceName(context, device));
                 handleBluetoothDisconnect(context);
                 return;
             }
@@ -71,7 +72,7 @@ public class HeadsetConnectionReceiver extends BroadcastReceiver {
         if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)) {
             BluetoothDevice device = CompatUtils.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
             if (device != null && isAudioBluetoothDevice(device)) {
-                Log.d(TAG, "Bluetooth ACL connected: " + device.getName());
+                Log.d(TAG, "Bluetooth ACL connected: " + bluetoothDeviceName(context, device));
                 handleHeadsetConnect(context, true);
                 return;
             }
@@ -86,6 +87,19 @@ public class HeadsetConnectionReceiver extends BroadcastReceiver {
                 markHeadsetDisconnected(context);
             }
         }
+    }
+
+    /**
+     * API 31+ 读取蓝牙设备名需要 BLUETOOTH_CONNECT 运行时权限，未授权时返回占位符
+     * 避免抛 SecurityException；仅用于调试日志，不影响后续处理逻辑。
+     */
+    private static String bluetoothDeviceName(Context context, BluetoothDevice device) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && androidx.core.content.ContextCompat.checkSelfPermission(context,
+                        android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return "(no permission)";
+        }
+        return device.getName();
     }
 
     private void handleBluetoothDisconnect(Context context) {
