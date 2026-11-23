@@ -302,6 +302,7 @@
     <string name="error_caching_stream">Problema al «cachear» la emisión</string>
     <string name="error_play_stream">No se puede reproducir la emisión</string>
     <string name="error_stream_reconnect_timeout">No se puede volver a conectar a la transmisión: tiempo de espera agotado</string>
+    <string name="error_sync_timeout">Se agotó el tiempo de sincronización, inténtalo de nuevo</string>
     <string name="giving_up_resume">Intento de continuar la retransmisión abandonado</string>
 
     <string name="error_grant_audiofocus">La solicitud de enfoque de audio no fue otorgada por el sistema</string>
@@ -636,8 +637,10 @@ Esto sobrescribirá la base de datos principal actual, asegúrese de haber reali
     <string name="alarm_fade_seconds">%1$d s</string>
     <string name="alarm_fade_info">%1$d%% → %2$d%% / %3$d s</string>
     <string name="alarm_fade_off">desactivado</string>
+    <string name="alarm_volume_zero_warning">El volumen multimedia actual es 0, la alarma podría no oírse. ¿Subir el volumen ahora?</string>
     <string name="alarm_fade_invalid_range">El volumen inicial debe ser menor que el objetivo</string>
     <string name="alarm_save">Guardar</string>
+    <string name="alarm_set_time">Establecer hora</string>
     <string name="alarm_cancel">Cancelar</string>
 
     <string name="settings_auto_off_on_startup">Auto-detención</string>

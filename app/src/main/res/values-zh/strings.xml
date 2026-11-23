@@ -235,6 +235,7 @@
     <string name="alarm_fade_off">关闭</string>
     <string name="alarm_volume_zero_warning">当前媒体音量为 0，闹钟可能无声。是否现在调高音量？</string>
     <string name="alarm_fade_invalid_range">起始音量需低于目标音量</string>
+    <string name="alarm_set_time">设置时间</string>
     <string name="alarm_save">保存</string>
     <string name="alarm_cancel">取消</string>
     <string name="settings_play">播放器</string>
@@ -377,6 +378,7 @@
     <string name="error_caching_stream">流缓存问题</string>
     <string name="error_play_stream">无法播放流</string>
     <string name="error_stream_reconnect_timeout">无法重新连接到流：超时</string>
+    <string name="error_sync_timeout">同步超时，请重试</string>
     <string name="warning_no_network_trying_resume">没有网络连接。尝试在连接恢复时恢复。</string>
     <string name="giving_up_resume">放弃尝试恢复播放</string>
 
@@ -675,6 +677,8 @@
     <string name="language_russian">Русский</string>
     <string name="language_french">法语</string>
     <string name="language_italian">意大利语</string>
+    <string name="language_german">德语</string>
+    <string name="language_greek">希腊语</string>
     <string name="language_brazilian_portuguese">Português (Brasil)</string>
     
     <!-- Database update progress dialog -->
