@@ -342,7 +342,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                             + ", gain=" + loudnessController.getCurrentGainDb() + "dB");
                 }
                 lastLoudnessProfileSaveMs = measurementFinished ? -1L : now;
-                loudnessProfileStore.put(stationUuid, integrated, measuredSeconds);
+                // 带上流地址指纹：同一 uuid 换流后旧值自动失效，不会把上一路流的响度套上去
+                loudnessProfileStore.put(stationUuid, currentStation.StreamUrl, integrated, measuredSeconds);
             }
 
             handler.postDelayed(this, LOUDNESS_TICK_INTERVAL_MS);
@@ -1079,7 +1080,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         final boolean applyForThisStation = loudnessLevelingEnabled && !isAlarm && currentStation != null;
         if (applyForThisStation) {
-            LoudnessProfileStore.Profile profile = loudnessProfileStore.get(currentStation.StationUuid);
+            LoudnessProfileStore.Profile profile = loudnessProfileStore.get(
+                    currentStation.StationUuid, currentStation.StreamUrl);
             if (profile != null) {
                 loudnessController.snapTo((double) profile.getLufs());
                 Log.i("PlayerService", "Loudness profile restored: uuid=" + currentStation.StationUuid
