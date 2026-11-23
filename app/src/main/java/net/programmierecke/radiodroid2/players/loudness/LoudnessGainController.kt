@@ -11,8 +11,9 @@ import kotlin.math.pow
  * - 只衰减、不提升：增益上限锁在 0dB（系数 1.0）。提升相当于放大已经接近满刻度的
  *   MP3/AAC 流，极易削波，且需要限幅器兜底；衰减则天然安全。
  * - 死区 ±[deadZoneLu] LU：测量误差与节目自身起伏都在这个量级，不进出死区反复抖动。
- * - 收敛限速 [maxStepDbPerSecond]：从首听默认值爬到目标不会产生可听突变。
- * - 切台时若已有历史测量，[snapTo]直接到位，不做 30s 渐变。
+ * - 分两档收敛：**首次校准**用 [calibrationStepDbPerSecond] 快速到位（一次开台只经历一次），
+ *   校准完成后降为 [maxStepDbPerSecond] 慢速跟踪，避免台内自然起伏被过度追随。
+ * - 切台时若已有历史测量，[snapTo] 直接到位，不经历任何渐变。
  *
  * 目标响度取 [DEFAULT_TARGET_LUFS]：比多数网络电台的实测值更轻一档，
  * 保证「只衰减」策略下仍有可观的调整余地。
@@ -22,6 +23,7 @@ class LoudnessGainController(
     private val maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
     private val deadZoneLu: Double = DEFAULT_DEAD_ZONE_LU,
     private val maxStepDbPerSecond: Double = DEFAULT_MAX_STEP_DB_PER_SECOND,
+    private val calibrationStepDbPerSecond: Double = DEFAULT_CALIBRATION_STEP_DB_PER_SECOND,
 ) {
 
     companion object {
@@ -34,14 +36,24 @@ class LoudnessGainController(
         /** 死区（LU）：目标与实际相差在此范围内不做调整。 */
         const val DEFAULT_DEAD_ZONE_LU = 1.5
 
-        /** 每秒最大增益变化量（dB/s）。 */
+        /** 校准完成后的跟踪限速（dB/s）：只在电台自身响度缓慢漂移时起作用。 */
         const val DEFAULT_MAX_STEP_DB_PER_SECOND = 1.0
 
         /**
+         * 首次校准限速（dB/s）。开台后测到的第一个稳定读数就把增益推到位：
+         * 8dB/s 配合 250ms 轮询即每步 2dB，最坏 -4→-12dB 也在 1 秒内完成，
+         * 不用让用户听十几秒的渐变。
+         */
+        const val DEFAULT_CALIBRATION_STEP_DB_PER_SECOND = 8.0
+
+        /**
          * 首听默认增益（dB）。测量未完成前先保守衰减，避免一上来就比别的台响；
-         * 测得结果后按限速收敛到目标。
+         * 测到结果后立即快速校准到目标。
          */
         const val INITIAL_GAIN_DB = -4.0
+
+        /** 判定「已到目标」的容差（dB），用于结束快速校准阶段。 */
+        private const val CALIBRATION_EPSILON_DB = 0.05
 
         /** dB → 线性系数（限幅在 0~1，调用方再与音量相乘）。 */
         @JvmStatic
@@ -50,6 +62,10 @@ class LoudnessGainController(
 
     /** 当前生效的增益（dB，≤ 0）。 */
     var currentGainDb: Double = INITIAL_GAIN_DB
+        private set
+
+    /** 是否已完成首次校准（完成后不再使用快速档）。 */
+    var isCalibrated: Boolean = false
         private set
 
     /**
@@ -70,17 +86,26 @@ class LoudnessGainController(
     }
 
     /**
-     * 按限速逼近目标。
+     * 按限速逼近目标。首次校准用快速档，完成后降为慢速跟踪。
      *
-     * @param measuredLufs   当前实测积分响度
+     * @param measuredLufs   当前实测积分响度；null 表示还没有可信读数，此时保持不动
      * @param elapsedSeconds 距上次调用的秒数
      * @return 调整后的当前增益（dB）
      */
     fun update(measuredLufs: Double?, elapsedSeconds: Double): Double {
+        if (measuredLufs == null || !measuredLufs.isFinite()) {
+            // 没有有效测量就不动：此时 targetGainDb 会返回 0，若照常收敛会把首听的
+            // -4dB 凭空抬到 0dB，开台瞬间音量反而先升后降
+            return currentGainDb
+        }
         val target = targetGainDb(measuredLufs)
-        val maxStep = maxStepDbPerSecond * elapsedSeconds.coerceAtLeast(0.0)
+        val step = if (isCalibrated) maxStepDbPerSecond else calibrationStepDbPerSecond
+        val maxStep = step * elapsedSeconds.coerceAtLeast(0.0)
         val diff = target - currentGainDb
         currentGainDb += diff.coerceIn(-maxStep, maxStep)
+        if (abs(target - currentGainDb) <= CALIBRATION_EPSILON_DB) {
+            isCalibrated = true
+        }
         return currentGainDb
     }
 
@@ -91,12 +116,15 @@ class LoudnessGainController(
      */
     fun snapTo(measuredLufs: Double?): Double {
         currentGainDb = targetGainDb(measuredLufs)
+        // 有历史档案即视为已校准：后续按慢速跟踪即可
+        isCalibrated = true
         return currentGainDb
     }
 
-    /** 重置为首听默认值。 */
+    /** 重置为首听默认值（未校准状态）。 */
     fun reset() {
         currentGainDb = INITIAL_GAIN_DB
+        isCalibrated = false
     }
 
     /** 当前增益对应的线性系数（0~1）。 */

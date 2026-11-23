@@ -287,8 +287,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private float fadeInSteadyGain = 1f;
 
     // ---- 响度均衡（按电台实测 LUFS，只衰减） ----
-    /** 轮询间隔：每 100ms 结算一块，1s 一次足够让增益平滑跟上 */
-    private static final long LOUDNESS_TICK_INTERVAL_MS = 1000;
+    /**
+     * 轮询间隔：测量块本身是 100ms 一步，这里 250ms 取一次即可。
+     * 首次校准按 8dB/s 走，250ms 一步 2dB，最坏 -4→-12dB 也在 1 秒内到位。
+     */
+    private static final long LOUDNESS_TICK_INTERVAL_MS = 250;
     /** 测量结果落盘间隔：避免每秒写 SharedPreferences */
     private static final long LOUDNESS_PROFILE_SAVE_INTERVAL_MS = 5000;
 
@@ -1064,8 +1067,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     /**
      * 按当前电台准备响度增益。
      *
-     * 有历史档案的电台直接到位（切台不经历 30s 渐变）；没有档案的从首听默认 -4dB 起步，
-     * 边测边按 1dB/s 收敛。闹钟播放不参与响度均衡——响铃需要足够音量，不该被衰减。
+     * 有历史档案的电台直接到位（切台零渐变）；没有档案的从首听默认 -4dB 起步，
+     * 边测边按首次校准档（8dB/s）在约 1 秒内到位，之后降为 1dB/s 慢速跟踪。
+     * 闹钟播放不参与响度均衡——响铃需要足够音量，不该被衰减。
      */
     private void prepareLoudnessForStation(boolean isAlarm) {
         loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);

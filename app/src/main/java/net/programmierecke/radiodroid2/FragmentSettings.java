@@ -1478,9 +1478,14 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     : (offloadSupported ? R.string.settings_audio_offload_summary_supported
                                         : R.string.settings_audio_offload_summary_unsupported));
         }
-        loudnessPref.setSummary(loudnessEnabled && offloadWasOn
-                ? R.string.settings_loudness_leveling_summary_conflict
-                : R.string.settings_loudness_leveling_summary);
+        // 互斥提示追加在主说明之后，而不是替换它：开启后仍需保留作用机理与持久化说明，
+        // 否则用户一旦打开开关就再也看不到这项功能到底做什么
+        CharSequence loudnessSummary = getString(R.string.settings_loudness_leveling_summary);
+        if (loudnessEnabled && offloadWasOn) {
+            loudnessSummary = loudnessSummary + "\n"
+                    + getString(R.string.settings_loudness_leveling_summary_conflict);
+        }
+        loudnessPref.setSummary(loudnessSummary);
     }
 
     private void showSleepTimerDialog() {

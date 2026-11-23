@@ -7,7 +7,6 @@ import android.os.Build;
 import android.util.Log;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
 import org.json.JSONObject;
 
@@ -16,7 +15,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -79,6 +77,18 @@ public class ListenStatsManager {
         HashMap<String, EntryData> e;
     }
 
+    /**
+     * 统计文件的持久化外壳：{@code {"v":2,"devices":{...}}}。
+     * <p>写侧曾经漏掉这层包装，直接序列化了 {@code Map<bucketId, BucketData>}，
+     * 而读侧只在 {@code root.has("devices")} 时才按 v2 解析，于是把桶当成条目读、
+     * 取不到 {@code s} 字段拿到 -1，判为「Entry seconds out of range」后整库清空——
+     * 表现为重启后收听统计归零。两侧现已统一到本结构，读侧另保留对无外壳旧数据的兼容。</p>
+     */
+    private static class StatsFile {
+        int v;
+        HashMap<String, BucketData> devices;
+    }
+
     /** 内存中的来源桶。 */
     private static class Bucket {
         long updatedAt;
@@ -120,7 +130,6 @@ public class ListenStatsManager {
 
     private final SharedPreferences prefs;
     private final Gson gson = new Gson();
-    private final Type jsonType = new TypeToken<HashMap<String, EntryData>>() { }.getType();
 
     /** 本机桶 ID（随机 installId，存于 noBackupFilesDir，不随系统自动备份漂移）。 */
     private final String localBucketId;
@@ -338,7 +347,7 @@ public class ListenStatsManager {
         if (json.length() > MAX_IMPORT_CHARS) {
             throw new IllegalArgumentException("Stats file too large");
         }
-        parseBuckets(json);
+        parseBuckets(json, true);
     }
 
     /**
@@ -358,7 +367,7 @@ public class ListenStatsManager {
         if (json.length() > MAX_IMPORT_CHARS) {
             throw new IllegalArgumentException("Stats file too large");
         }
-        HashMap<String, Bucket> imported = parseBuckets(json);
+        HashMap<String, Bucket> imported = parseBuckets(json, true);
         synchronized (lock) {
             for (Map.Entry<String, Bucket> it : imported.entrySet()) {
                 Bucket target = buckets.get(it.getKey());
@@ -401,9 +410,11 @@ public class ListenStatsManager {
 
     /**
      * 解析统计 JSON 为来源桶集合（启动加载与导入共用）。
-     * 严格校验：结构/数值/格式异常抛 IllegalArgumentException，调用方决定如何兜底。
+     *
+     * @param strict true = 严格模式（导入外部文件：任何越界条目整体拒绝，不静默丢数据）；
+     *               false = 宽松模式（加载本机自写数据：跳过单条异常，绝不因一条坏数据清空整库）
      */
-    private HashMap<String, Bucket> parseBuckets(String json) throws IllegalArgumentException {
+    private HashMap<String, Bucket> parseBuckets(String json, boolean strict) throws IllegalArgumentException {
         HashMap<String, Bucket> result = new LinkedHashMap<>();
         JSONObject root;
         try {
@@ -414,92 +425,148 @@ public class ListenStatsManager {
         if (root.has("devices")) {
             int v = root.optInt("v", 0);
             if (v != FORMAT_VERSION) {
-                throw new IllegalArgumentException("Unsupported stats version: " + v);
+                if (strict) {
+                    throw new IllegalArgumentException("Unsupported stats version: " + v);
+                }
+                return result;
             }
             JSONObject devices = root.optJSONObject("devices");
-            if (devices == null || devices.length() == 0) {
-                throw new IllegalArgumentException("Empty devices section");
+            if (devices == null) {
+                if (strict) {
+                    throw new IllegalArgumentException("Empty devices section");
+                }
+                return result;
             }
-            if (devices.length() > MAX_BUCKETS) {
-                throw new IllegalArgumentException("Too many source buckets");
-            }
-            Iterator<String> ids = devices.keys();
-            while (ids.hasNext()) {
-                String id = ids.next();
-                if (!isValidBucketId(id)) {
-                    throw new IllegalArgumentException("Invalid bucket id");
-                }
-                JSONObject bucketJson = devices.optJSONObject(id);
-                if (bucketJson == null) {
-                    throw new IllegalArgumentException("Invalid bucket structure");
-                }
-                JSONObject entriesJson = bucketJson.optJSONObject("e");
-                if (entriesJson == null) {
-                    throw new IllegalArgumentException("Invalid bucket entries");
-                }
-                if (entriesJson.length() > MAX_ENTRIES) {
-                    throw new IllegalArgumentException("Bucket exceeds entry limit");
-                }
-                Bucket bucket = new Bucket();
-                bucket.updatedAt = bucketJson.optLong("t", 0);
-                Iterator<String> uuids = entriesJson.keys();
-                while (uuids.hasNext()) {
-                    String uuid = uuids.next();
-                    JSONObject d = entriesJson.optJSONObject(uuid);
-                    if (d == null) {
-                        throw new IllegalArgumentException("Invalid entry structure");
-                    }
-                    long s = d.optLong("s", -1);
-                    if (s < 0 || s > MAX_ENTRY_SECONDS) {
-                        throw new IllegalArgumentException("Entry seconds out of range");
-                    }
-                    if (s == 0) {
-                        continue;
-                    }
-                    String n = d.optString("n", "");
-                    String i = d.optString("i", "");
-                    if (n.length() > 500 || i.length() > 2000) {
-                        throw new IllegalArgumentException("Entry text out of range");
-                    }
-                    bucket.entries.put(uuid, new Entry(uuid, n, i, s));
-                }
-                result.put(id, bucket);
-            }
-            if (result.isEmpty()) {
-                throw new IllegalArgumentException("No stats data");
-            }
+            parseBucketMap(devices, result, strict);
+        } else if (looksLikeBucketMap(root)) {
+            // 兼容「无外壳分桶」：v1.15 写侧漏了 v/devices 包装，直接序列化了桶映射。
+            // 这类数据仍在用户设备与旧备份文件里，必须按桶而非按条目解读才能救回。
+            parseBucketMap(root, result, strict);
         } else {
-            // v1 旧格式：root 本身即 uuid -&gt; 条目的扁平映射，统一归入 legacy 桶。
+            // v1 旧格式：root 本身即 uuid -> 条目的扁平映射，统一归入 legacy 桶。
             // 固定桶 ID 保证同一旧文件（或其变体）重复导入按 max 幂等，跨旧文件不重复计数。
-            if (root.length() == 0) {
-                throw new IllegalArgumentException("No stats data");
-            }
-            if (root.length() > MAX_ENTRIES) {
-                throw new IllegalArgumentException("Legacy stats exceed entry limit");
-            }
             Bucket legacy = new Bucket();
             Iterator<String> uuids = root.keys();
             while (uuids.hasNext()) {
                 String uuid = uuids.next();
                 JSONObject d = root.optJSONObject(uuid);
                 if (d == null) {
-                    throw new IllegalArgumentException("Invalid legacy entry structure");
-                }
-                long s = d.optLong("s", -1);
-                if (s < 0 || s > MAX_ENTRY_SECONDS) {
-                    throw new IllegalArgumentException("Entry seconds out of range");
-                }
-                if (s == 0) {
+                    if (strict) {
+                        throw new IllegalArgumentException("Invalid legacy entry structure");
+                    }
                     continue;
                 }
-                legacy.entries.put(uuid, new Entry(uuid, d.optString("n", ""), d.optString("i", ""), s));
+                Entry entry = parseEntry(uuid, d, strict);
+                if (entry != null) {
+                    legacy.entries.put(uuid, entry);
+                }
             }
-            if (legacy.entries.isEmpty()) {
-                throw new IllegalArgumentException("No stats data");
+            if (!legacy.entries.isEmpty()) {
+                result.put(LEGACY_BUCKET_ID, legacy);
             }
-            result.put(LEGACY_BUCKET_ID, legacy);
+        }
+        if (result.isEmpty() && strict) {
+            throw new IllegalArgumentException("No stats data");
         }
         return result;
+    }
+
+    /** 解析 {@code {bucketId: {t,e}}} 结构；宽松模式下逐桶/逐条跳过异常，不整体失败。 */
+    private void parseBucketMap(JSONObject devices, HashMap<String, Bucket> result, boolean strict) {
+        if (devices.length() > MAX_BUCKETS && strict) {
+            throw new IllegalArgumentException("Too many source buckets");
+        }
+        Iterator<String> ids = devices.keys();
+        while (ids.hasNext()) {
+            String id = ids.next();
+            if (!isValidBucketId(id)) {
+                if (strict) {
+                    throw new IllegalArgumentException("Invalid bucket id");
+                }
+                continue;
+            }
+            JSONObject bucketJson = devices.optJSONObject(id);
+            if (bucketJson == null) {
+                if (strict) {
+                    throw new IllegalArgumentException("Invalid bucket structure");
+                }
+                continue;
+            }
+            JSONObject entriesJson = bucketJson.optJSONObject("e");
+            if (entriesJson == null) {
+                if (strict) {
+                    throw new IllegalArgumentException("Invalid bucket entries");
+                }
+                continue;
+            }
+            if (entriesJson.length() > MAX_ENTRIES && strict) {
+                throw new IllegalArgumentException("Bucket exceeds entry limit");
+            }
+            Bucket bucket = new Bucket();
+            bucket.updatedAt = bucketJson.optLong("t", 0);
+            Iterator<String> uuids = entriesJson.keys();
+            while (uuids.hasNext()) {
+                String uuid = uuids.next();
+                JSONObject d = entriesJson.optJSONObject(uuid);
+                if (d == null) {
+                    if (strict) {
+                        throw new IllegalArgumentException("Invalid entry structure");
+                    }
+                    continue;
+                }
+                Entry entry = parseEntry(uuid, d, strict);
+                if (entry != null) {
+                    bucket.entries.put(uuid, entry);
+                }
+                // 宽松模式同样受条数上限约束，避免损坏文件把内存撑爆
+                if (bucket.entries.size() >= MAX_ENTRIES) {
+                    break;
+                }
+            }
+            if (!bucket.entries.isEmpty()) {
+                result.put(id, bucket);
+            }
+        }
+    }
+
+    /**
+     * 解析单条统计。秒数缺失/越界返回 null：严格模式抛异常（拒绝整个导入文件），
+     * 宽松模式跳过该条（保留其余数据）。
+     */
+    private static Entry parseEntry(String uuid, JSONObject d, boolean strict) {
+        long s = d.optLong("s", -1);
+        if (s < 0 || s > MAX_ENTRY_SECONDS) {
+            if (strict) {
+                throw new IllegalArgumentException("Entry seconds out of range");
+            }
+            return null;
+        }
+        if (s == 0) {
+            return null;
+        }
+        String n = d.optString("n", "");
+        String i = d.optString("i", "");
+        if (n.length() > 500 || i.length() > 2000) {
+            if (strict) {
+                throw new IllegalArgumentException("Entry text out of range");
+            }
+            n = n.length() > 500 ? n.substring(0, 500) : n;
+            i = i.length() > 2000 ? i.substring(0, 2000) : i;
+        }
+        return new Entry(uuid, n, i, s);
+    }
+
+    /**
+     * 判断无 {@code devices} 外壳的 JSON 是否其实是分桶结构。
+     * 分桶的桶值形如 {@code {t,e}}（e 为对象），v1 旧格式的条目形如 {@code {n,i,s}}，据此区分。
+     */
+    private static boolean looksLikeBucketMap(JSONObject root) {
+        Iterator<String> keys = root.keys();
+        if (!keys.hasNext()) {
+            return false;
+        }
+        JSONObject first = root.optJSONObject(keys.next());
+        return first != null && first.optJSONObject("e") != null;
     }
 
     /** 来源桶 ID 合法性：标准 UUID，或固定的 legacy / 兜底 local 桶。 */
@@ -559,37 +626,45 @@ public class ListenStatsManager {
             }
             out.put(it.getKey(), bd);
         }
-        String json = gson.toJson(out);
+        // 必须带 v/devices 外壳：读侧按此识别版本与结构
+        StatsFile file = new StatsFile();
+        file.v = FORMAT_VERSION;
+        file.devices = out;
+        String json = gson.toJson(file);
         lastWrittenJson = json;
         prefs.edit().putString(PREF_KEY, json).apply();
     }
 
-    /** 启动加载：v2 直接载入；v1 旧格式归入 legacy 桶并迁移落盘（失败保持原样重试）。 */
+    /**
+     * 启动加载：v2 直接载入；无外壳分桶与 v1 旧格式归入/迁移后落盘。
+     * <p>加载用宽松模式：单条数据异常只跳过该条并重写干净文件，绝不因一条坏数据清空整库。</p>
+     */
     private void reload() {
-        boolean migrated = false;
+        boolean needsRewrite = false;
         synchronized (lock) {
             buckets.clear();
             pendingMillis.clear();
             String json = prefs.getString(PREF_KEY, null);
             if (json != null && !json.isEmpty()) {
-                migrated = !json.contains("\"devices\"");
+                // 无外壳分桶与 v1 旧格式都需要重写成标准 v2
+                needsRewrite = !json.contains("\"devices\"");
                 try {
-                    HashMap<String, Bucket> loaded = parseBuckets(json);
+                    HashMap<String, Bucket> loaded = parseBuckets(json, false);
                     buckets.putAll(loaded);
                 } catch (Exception ex) {
-                    // 数据损坏时清空重来，避免反复解析失败（导入桶可通过重新导入恢复）
-                    Log.w(TAG, "Corrupt stats data, resetting", ex);
-                    prefs.edit().remove(PREF_KEY).apply();
-                    migrated = false;
+                    // 连 JSON 结构都读不出（截断/非法字符）：保留原值不删除，
+                    // 让用户仍能通过「导出设置」把这串原始数据救出去
+                    Log.w(TAG, "Unreadable stats data, keeping raw value", ex);
                 }
             }
-            // 本机桶超限裁剪（旧版本数据可能已超限）+ v1 迁移落盘
+            // 本机桶超限裁剪（旧版本数据可能已超限）
             Bucket local = buckets.get(localBucketId);
             int sizeBefore = local != null ? local.entries.size() : 0;
             if (local != null) {
                 trimBucket(local, null);
             }
-            if (migrated || (local != null && local.entries.size() != sizeBefore)) {
+            if ((needsRewrite && !buckets.isEmpty())
+                    || (local != null && local.entries.size() != sizeBefore)) {
                 persistLocked();
             }
         }

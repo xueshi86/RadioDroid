@@ -985,7 +985,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="station_switch_show_all">Mostrar todo</string>
     <string name="station_switch_empty">No hay emisoras</string>
     <string name="settings_loudness_leveling_title">Nivelación de sonoridad</string>
-    <string name="settings_loudness_leveling_summary">Atenúa automáticamente las emisoras que se miden más fuertes que el objetivo, para que el volumen se mantenga similar al cambiar de emisora (solo atenúa, nunca amplifica). Se ajusta en aproximadamente medio minuto en la primera reproducción.</string>
-    <string name="settings_loudness_leveling_summary_conflict">La descarga de audio está activada: son mutuamente excluyentes. La descarga deja de funcionar mientras la nivelación está activa.</string>
+    <string name="settings_loudness_leveling_summary">Atenúa las emisoras que se miden más fuertes que el objetivo (solo atenúa, hasta -12 dB), para que el volumen se mantenga similar al cambiar de emisora. La primera reproducción se calibra en aproximadamente un segundo y el valor se guarda por emisora; los datos viajan con la exportación de ajustes y la copia de WebDAV.</string>
+    <string name="settings_loudness_leveling_summary_conflict">La descarga de audio se desactivó por esto: son mutuamente excluyentes, porque la medición debe ejecutarse dentro de la cadena de decodificación.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa (la medición debe ejecutarse dentro de la cadena de decodificación).</string>
 </resources>
