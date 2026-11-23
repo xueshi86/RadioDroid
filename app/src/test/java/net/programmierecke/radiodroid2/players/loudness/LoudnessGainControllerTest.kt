@@ -112,6 +112,36 @@ class LoudnessGainControllerTest {
     }
 
     @Test
+    fun `切台可用上一台增益起步`() {
+        val controller = LoudnessGainController()
+        // 上一台实际生效 -9dB：新台从 -9 起步，而不是固定 -4
+        controller.reset(-9.0)
+        assertEquals(-9.0, controller.currentGainDb, 0.001)
+        assertFalse(controller.isCalibrated)
+        // 起步值同样受 [-12, 0] 约束
+        controller.reset(-30.0)
+        assertEquals(-12.0, controller.currentGainDb, 0.001)
+        controller.reset(3.0)
+        assertEquals(0.0, controller.currentGainDb, 0.001)
+    }
+
+    @Test
+    fun `微调叠加在实测增益上并整体限幅`() {
+        // 基准 -6，微调 -3 → -9
+        assertEquals(-9.0, LoudnessGainController.effectiveGainDb(-6.0, -3.0), 0.001)
+        // 基准 -6，微调 +6 → 0（可以抵消衰减，但不能超过 0dB）
+        assertEquals(0.0, LoudnessGainController.effectiveGainDb(-6.0, 6.0), 0.001)
+        // 基准 0（电台本来就比目标轻），微调 +4 → 仍是 0：绝不放大
+        assertEquals(0.0, LoudnessGainController.effectiveGainDb(0.0, 4.0), 0.001)
+        // 基准 -11，微调 -3 → 撞 -12 下限
+        assertEquals(-12.0, LoudnessGainController.effectiveGainDb(-11.0, -3.0), 0.001)
+        // 微调本身先限幅到 ±6，再叠加
+        assertEquals(-12.0, LoudnessGainController.effectiveGainDb(-6.0, -30.0), 0.001)
+        // 非法微调按 0 处理
+        assertEquals(-6.0, LoudnessGainController.effectiveGainDb(-6.0, Double.NaN), 0.001)
+    }
+
+    @Test
     fun `无有效测量时增益保持不动`() {
         val controller = LoudnessGainController()
         val before = controller.currentGainDb

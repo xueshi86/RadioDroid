@@ -971,7 +971,12 @@
     <string name="station_switch_show_all">显示全部</string>
     <string name="station_switch_empty">暂无电台</string>
     <string name="settings_loudness_leveling_title">响度均衡</string>
-    <string name="settings_loudness_leveling_summary">按电台实测响度自动压低偏响的台（只衰减、最多 -12 dB），换台时音量更接近，不必每次手动调。首次播放约 1 秒完成校准并记住该台，再切回直接到位；结果随设置导出与 WebDAV 备份迁移。</string>
+    <string name="settings_loudness_leveling_summary">按电台实测响度自动压低偏响的台（只衰减、最多 -12 dB），换台时音量更接近。每个台开台后约 1 秒完成校准，下一个台以上一台的实际增益起步，避免开台那一下的跳变；测量结果只保留在本次运行内，重启应用后重新校准。可在播放器菜单里对本台做 ±6 dB 微调。</string>
     <string name="settings_loudness_leveling_summary_conflict">音频卸载已随之关闭：两者互斥，响度测量必须在解码链内进行。</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">响度均衡开启期间音频卸载不可用（响度测量必须在解码链内进行）。</string>
+    <string name="action_loudness_trim">本台响度微调</string>
+    <string name="loudness_trim_title">本台响度微调</string>
+    <string name="loudness_trim_value">%1$s dB</string>
+    <string name="loudness_trim_hint">只对当前电台生效：可以把本台调轻，或抵消一部分自动衰减，但不会超过原始音量。微调不保存，关闭应用后复位。</string>
+    <string name="loudness_trim_reset">复位</string>
 </resources>

@@ -13,7 +13,9 @@ import kotlin.math.pow
  * - 死区 ±[deadZoneLu] LU：测量误差与节目自身起伏都在这个量级，不进出死区反复抖动。
  * - 分两档收敛：**首次校准**用 [calibrationStepDbPerSecond] 快速到位（一次开台只经历一次），
  *   校准完成后降为 [maxStepDbPerSecond] 慢速跟踪，避免台内自然起伏被过度追随。
- * - 切台时若已有历史测量，[snapTo] 直接到位，不经历任何渐变。
+ * - 切台时若已有本次运行的测量，[snapTo] 直接到位，不经历任何渐变。
+ * - 没有测量时从**上一台实际生效的增益**起步（见 [reset]），而不是固定猜一个值：
+ *   电台之间响度是同数量级的，沿用上一台比固定 -4dB 更接近，开台那一下的跳变更小。
  *
  * 目标响度取 [DEFAULT_TARGET_LUFS]：比多数网络电台的实测值更轻一档，
  * 保证「只衰减」策略下仍有可观的调整余地。
@@ -24,6 +26,7 @@ class LoudnessGainController(
     private val deadZoneLu: Double = DEFAULT_DEAD_ZONE_LU,
     private val maxStepDbPerSecond: Double = DEFAULT_MAX_STEP_DB_PER_SECOND,
     private val calibrationStepDbPerSecond: Double = DEFAULT_CALIBRATION_STEP_DB_PER_SECOND,
+    private val defaultInitialGainDb: Double = INITIAL_GAIN_DB,
 ) {
 
     companion object {
@@ -52,16 +55,47 @@ class LoudnessGainController(
          */
         const val INITIAL_GAIN_DB = -4.0
 
+        /**
+         * 本台手动微调的上限（dB，两个方向各 6dB）。
+         * 微调叠加在实测增益上，最终仍受 [clampGainDb] 约束（不低于 -12dB、不高于 0dB），
+         * 因此永远不会放大到超过原始信号——避免削波。
+         */
+        const val MAX_TRIM_DB = 6.0
+
         /** 判定「已到目标」的容差（dB），用于结束快速校准阶段。 */
         private const val CALIBRATION_EPSILON_DB = 0.05
 
         /** dB → 线性系数（限幅在 0~1，调用方再与音量相乘）。 */
         @JvmStatic
         fun dBToFactor(db: Double): Float = 10.0.pow(db / 20.0).toFloat().coerceIn(0f, 1f)
+
+        /** 把增益限制在「最多衰减 12dB、最多 0dB（不放大）」的合法区间内。 */
+        @JvmStatic
+        @JvmOverloads
+        fun clampGainDb(db: Double, maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB): Double =
+            if (!db.isFinite()) 0.0 else db.coerceIn(-maxAttenuationDb, 0.0)
+
+        /**
+         * 实测基准增益 + 本台微调 → 实际下发的增益。
+         *
+         * 微调量先限幅到 ±[MAX_TRIM_DB]，叠加后再限幅到 [-12, 0]：
+         * 因此微调**永远不会把增益推到 0dB 以上**（不放大、不削波），
+         * 对手动调轻的电台也没有额外限制。
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun effectiveGainDb(
+            baseGainDb: Double,
+            trimDb: Double,
+            maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
+        ): Double {
+            val trim = if (trimDb.isFinite()) trimDb.coerceIn(-MAX_TRIM_DB, MAX_TRIM_DB) else 0.0
+            return clampGainDb(baseGainDb + trim, maxAttenuationDb)
+        }
     }
 
     /** 当前生效的增益（dB，≤ 0）。 */
-    var currentGainDb: Double = INITIAL_GAIN_DB
+    var currentGainDb: Double = clampGainDb(defaultInitialGainDb)
         private set
 
     /** 是否已完成首次校准（完成后不再使用快速档）。 */
@@ -110,20 +144,27 @@ class LoudnessGainController(
     }
 
     /**
-     * 直接跳到某响度对应的增益（切台且已有历史测量时使用），不做渐变。
+     * 直接跳到某响度对应的增益（本次运行已测过该台时使用），不做渐变。
      *
      * @return 跳转后的增益（dB）
      */
     fun snapTo(measuredLufs: Double?): Double {
         currentGainDb = targetGainDb(measuredLufs)
-        // 有历史档案即视为已校准：后续按慢速跟踪即可
+        // 已有本次运行的测量即视为已校准：后续按慢速跟踪即可
         isCalibrated = true
         return currentGainDb
     }
 
-    /** 重置为首听默认值（未校准状态）。 */
-    fun reset() {
-        currentGainDb = INITIAL_GAIN_DB
+    /**
+     * 重置为「未校准」状态，并指定起始增益。
+     *
+     * @param startGainDb 起始增益（dB）。切台时传上一台实际生效的增益，
+     *   让开台瞬间就落在接近正确的水平；首次播放传 [INITIAL_GAIN_DB]。
+     *   超出 [-上限, 0] 的值会被限幅。
+     */
+    @JvmOverloads
+    fun reset(startGainDb: Double = defaultInitialGainDb) {
+        currentGainDb = clampGainDb(startGainDb, maxAttenuationDb)
         isCalibrated = false
     }
 

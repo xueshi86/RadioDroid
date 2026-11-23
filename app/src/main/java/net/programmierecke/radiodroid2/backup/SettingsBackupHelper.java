@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import androidx.preference.PreferenceManager;
 
 import net.programmierecke.radiodroid2.RadioDroidApp;
-import net.programmierecke.radiodroid2.players.loudness.LoudnessProfileStore;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.webdav.WebDavSettingsStore;
 
@@ -24,7 +23,6 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,10 +37,16 @@ import java.util.Set;
  * 以及 String 与 StringSet 之间的歧义。WebDAV 配置以独立的 {@code webdav} 节点附带服务器
  * 地址、目录与账号，密码因由设备绑定的 Android Keystore 加密而不导出。</p>
  *
- * <p>大部分键按原样覆盖写回，只有三类特殊处理：播放历史合并追加、收听统计按来源桶取最大值、
- * 响度档案按电台取更新时间较新者（{@code LoudnessProfileStore#mergeImported}）。</p>
+ * <p>大部分键按原样覆盖写回，只有两类特殊处理：播放历史合并追加、收听统计按来源桶取最大值。</p>
+ *
+ * <p>响度均衡自 v1.15 起完全不落盘（测量与微调只活在本次运行内），因此既不会出现在导出
+ * 文件里，也会在导入时跳过旧版本遗留的 {@code loudness_profile_*} 键——旧备份无法再把
+ * 「某台该衰减多少」带回本机。</p>
  */
 public final class SettingsBackupHelper {
+
+    /** 旧版本响度档案的键前缀，仅用于在导入时跳过并清理。 */
+    private static final String LEGACY_LOUDNESS_PREFIX = "loudness_profile_";
 
     public static final int FORMAT_VERSION = 1;
 
@@ -87,22 +91,11 @@ public final class SettingsBackupHelper {
     public static int countExportableKeys(Context context) {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         int count = 0;
-        boolean hasLoudnessProfiles = false;
         for (String key : preferences.getAll().keySet()) {
             if (EXCLUDED_KEYS.contains(key)) continue;
-            // 每台一条的响度档案不按条计数，否则几百个电台会把文件名里的项数撑到失真
-            if (isLoudnessProfileKey(key)) {
-                hasLoudnessProfiles = true;
-                continue;
-            }
             count++;
         }
-        return hasLoudnessProfiles ? count + 1 : count;
-    }
-
-    private static boolean isLoudnessProfileKey(String key) {
-        return key.startsWith(LoudnessProfileStore.KEY_PREFIX)
-                && key.length() > LoudnessProfileStore.KEY_PREFIX.length();
+        return count;
     }
 
     /**
@@ -115,11 +108,11 @@ public final class SettingsBackupHelper {
         Map<String, ?> all = preferences.getAll();
         JSONObject settings = new JSONObject();
         int count = 0;
-        boolean hasLoudnessProfiles = false;
         for (Map.Entry<String, ?> entry : all.entrySet()) {
             String key = entry.getKey();
             if (EXCLUDED_KEYS.contains(key)) continue;
-            final boolean loudnessProfile = isLoudnessProfileKey(key);
+            // 旧版本遗留的响度档案不再导出（本版本不持久化响度）
+            if (key.startsWith(LEGACY_LOUDNESS_PREFIX)) continue;
             Object value = entry.getValue();
             JSONObject item = new JSONObject();
             try {
@@ -149,18 +142,10 @@ public final class SettingsBackupHelper {
                     continue;
                 }
                 settings.put(key, item);
-                // 响度档案按「一组」计数，避免几百条记录把项数撑大
-                if (loudnessProfile) {
-                    hasLoudnessProfiles = true;
-                } else {
-                    count++;
-                }
+                count++;
             } catch (JSONException e) {
                 // 单个键序列化失败不应中断整体导出
             }
-        }
-        if (hasLoudnessProfiles) {
-            count++;
         }
 
         JSONObject root = new JSONObject();
@@ -219,7 +204,6 @@ public final class SettingsBackupHelper {
         int count = 0;
         String historyJson = null;
         String statsJson = null;
-        Map<String, String> loudnessProfiles = new LinkedHashMap<>();
         Iterator<String> keys = settings.keys();
         while (keys.hasNext()) {
             String key = keys.next();
@@ -251,15 +235,9 @@ public final class SettingsBackupHelper {
                 }
                 continue;
             }
-            // 响度档案：不是普通设置项，校验后按更新时间合并（较新者胜），
-            // 避免用旧备份把本机更新的测量值倒推回旧值
-            if (isLoudnessProfileKey(key)) {
-                if ("string".equals(item.optString("type", ""))) {
-                    String value = item.optString("value", null);
-                    if (value != null) {
-                        loudnessProfiles.put(key, value);
-                    }
-                }
+            // 旧版本响度档案：本版本不再持久化响度，跳过不写回，
+            // 否则旧备份里的「某台该衰减多少」会被带回来，与本版本行为不一致
+            if (key.startsWith(LEGACY_LOUDNESS_PREFIX)) {
                 continue;
             }
             String type = item.optString("type", "");
@@ -300,13 +278,6 @@ public final class SettingsBackupHelper {
             }
         }
         editor.commit();
-
-        // 合并响度档案：同 uuid 取更新时间较新者，非法/过期记录直接丢弃；
-        // mergeImported 内部用 commit 落盘，确保随后自动重启不会丢掉刚导入的数据
-        if (!loudnessProfiles.isEmpty()
-                && new LoudnessProfileStore(preferences).mergeImported(loudnessProfiles) > 0) {
-            count++;
-        }
 
         // 合并播放历史：本地记录优先保留，仅追加备份文件中本地没有的电台
         if (historyJson != null && !historyJson.trim().isEmpty()) {
