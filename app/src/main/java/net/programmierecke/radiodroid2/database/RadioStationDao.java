@@ -247,6 +247,13 @@ public interface RadioStationDao {
     DataRadioStation getStationById(String stationId);
 
     /**
+     * 批量按 UUID 取电台（列表批量补齐台标/主页地址时用，避免逐条查库）。
+     * 调用方需自行控制单次传入的数量（SQLite 绑定变量上限 999）。
+     */
+    @Query("SELECT * FROM radio_stations WHERE station_uuid IN (:stationIds)")
+    List<DataRadioStation> getStationsByIds(List<String> stationIds);
+
+    /**
      * 收藏/历史条目兜底：按电台名精确匹配（忽略 ASCII 大小写）。
      * 电台重建后 UUID 会变化，旧条目按 UUID 已查不到，需要按名称回查本地数据库。
      */

@@ -1,6 +1,7 @@
 package net.programmierecke.radiodroid2.ui;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,7 +19,9 @@ import net.programmierecke.radiodroid2.ListenStatsManager;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
+import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.station.StationIconMetaResolver;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +38,7 @@ public class ActivityListenStats extends AppCompatActivity {
 
     private ListenStatsAdapter adapter;
     private TextView emptyView;
+    private StationIconMetaResolver iconMetaResolver;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +56,10 @@ public class ActivityListenStats extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.settings_listen_stats);
         toolbar.setNavigationOnClickListener(v -> finish());
+
+        // 统计条目入库时只记了 IconUrl，无 favicon 的电台需要按 uuid 回查数据库拿主页地址，
+        // 才能走到与播放器一致的站点 favicon 兜底链路
+        iconMetaResolver = new StationIconMetaResolver(RadioDroidDatabase.getDatabase(getApplication()));
 
         RecyclerView recyclerView = findViewById(R.id.recyclerViewListenStats);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -79,6 +87,27 @@ public class ActivityListenStats extends AppCompatActivity {
                     .getListenStatsManager().getEntriesSortedByTime());
             emptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
             notifyDataSetChanged();
+            resolveIconMeta();
+        }
+
+        /**
+         * 批量补齐本页所有电台的图标与主页地址，解析完成后整体重建列表。
+         * 条目全在内存里，一次查完比逐行惰性查询更简单；命中的结果由 resolver 缓存，
+         * 再次进入本页或再次绑定都不会重复查库。
+         */
+        private void resolveIconMeta() {
+            if (entries.isEmpty()) {
+                return;
+            }
+            List<String> stationUuids = new ArrayList<>(entries.size());
+            for (ListenStatsManager.Entry entry : entries) {
+                stationUuids.add(entry.stationUuid);
+            }
+            iconMetaResolver.resolve(stationUuids, resolvedUuids -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    notifyDataSetChanged();
+                }
+            });
         }
 
         @NonNull
@@ -97,9 +126,18 @@ public class ActivityListenStats extends AppCompatActivity {
                     ? entry.stationUuid : entry.stationName);
             holder.textListenSeconds.setText(
                     getString(R.string.player_stat_listen_total, formatElapsedHMS(entry.seconds)));
-            // 图标加载复用播放服务的图标管线（缓存 + 占位图回退）
-            PlayerServiceUtil.getStationIcon(holder.imageStationIcon, entry.stationIconUrl,
-                    null, entry.stationUuid, entry.stationName);
+
+            // 图标加载复用播放服务的图标管线（缓存 + 占位图回退）。
+            // 条目里的 IconUrl 为空时（电台在数据源侧无 favicon），用按 uuid 回查到的
+            // 主页地址抓站点 favicon，与播放器保持同一套兜底链路。
+            StationIconMetaResolver.Meta meta = iconMetaResolver.getCached(entry.stationUuid);
+            String iconUrl = entry.stationIconUrl;
+            if (meta != null && TextUtils.isEmpty(iconUrl)) {
+                iconUrl = meta.iconUrl;
+            }
+            String homePageUrl = meta != null ? meta.homePageUrl : null;
+            PlayerServiceUtil.getStationIcon(holder.imageStationIcon, iconUrl,
+                    homePageUrl, entry.stationUuid, entry.stationName);
         }
 
         @Override

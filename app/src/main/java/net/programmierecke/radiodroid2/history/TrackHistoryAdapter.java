@@ -20,12 +20,12 @@ import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.database.RadioDroidDatabase;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
-import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.StationIconMetaResolver;
 import net.programmierecke.radiodroid2.ui.StationPlaceholderUtils;
 
 import java.text.DateFormat;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Collection;
+import java.util.Collections;
 
 public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, TrackHistoryAdapter.TrackHistoryItemViewHolder> {
     class TrackHistoryItemViewHolder extends RecyclerView.ViewHolder {
@@ -55,8 +55,7 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
     private FragmentActivity activity;
     private final LayoutInflater inflater;
     private boolean shouldLoadIcons;
-    private RadioDroidDatabase database;
-    private final Map<String, StationMeta> stationMetaCache = new HashMap<>();
+    private final StationIconMetaResolver iconMetaResolver;
 
     public TrackHistoryAdapter(FragmentActivity activity) {
         super(DIFF_CALLBACK);
@@ -65,7 +64,7 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
         inflater = LayoutInflater.from(context);
         shouldLoadIcons = Utils.shouldLoadIcons(context);
 
-        database = RadioDroidDatabase.getDatabase(activity.getApplication());
+        iconMetaResolver = new StationIconMetaResolver(RadioDroidDatabase.getDatabase(activity.getApplication()));
     }
 
     @NonNull
@@ -89,7 +88,7 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
             holder.imageViewStationIcon.setVisibility(View.VISIBLE);
             final String stationUuid = historyEntry.stationUuid;
             String iconUrl = historyEntry.stationIconUrl;
-            final StationMeta meta = TextUtils.isEmpty(stationUuid) ? null : stationMetaCache.get(stationUuid);
+            final StationIconMetaResolver.Meta meta = iconMetaResolver.getCached(stationUuid);
             if (meta != null && TextUtils.isEmpty(iconUrl)) {
                 // 历史表只记录了播放当时的 IconUrl：电台在数据库中无 favicon 字段时该值为空，
                 // 而播放器是靠 HomePageUrl 抓站点 favicon 才显示出图标的，此处用同源数据补齐
@@ -106,9 +105,9 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
             }
 
             // PagingData 无法整页遍历预载，改为按绑定条目惰性补缓存：
-            // 从数据库取该电台的图标与主页地址，命中后局部刷新该行换出真实图标
+            // 命中后按 uuid 局部刷新对应行，换出真实电台图标
             if (meta == null && !TextUtils.isEmpty(stationUuid)) {
-                loadStationMeta(stationUuid, holder.getBindingAdapterPosition());
+                resolveIconMeta(stationUuid);
             }
         } else {
             holder.imageViewStationIcon.setVisibility(View.GONE);
@@ -147,58 +146,34 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
     }
 
     /**
-     * 电台图标与主页地址的补齐结果（按 stationUuid 缓存）。
-     * 空结果同样缓存，避免「查不到」的电台在每次绑定/滚动时反复查库。
-     */
-    private static final class StationMeta {
-        final String iconUrl;
-        final String homePageUrl;
-
-        StationMeta(String iconUrl, String homePageUrl) {
-            this.iconUrl = iconUrl;
-            this.homePageUrl = homePageUrl;
-        }
-    }
-
-    /**
-     * 按 stationUuid 从数据库补齐图标与主页地址，命中后局部刷新对应行。
+     * 按 stationUuid 补齐图标与主页地址，命中后只刷新受影响的行。
      * <p>
      * 曲目历史表只存了入库当时的 {@code stationIconUrl}，电台在数据源侧没有 favicon 字段时
      * 该值为空，此时只能靠 {@code HomePageUrl} 抓站点 favicon——与播放器
      * （{@code FragmentPlayerFull#loadStationIconWithFallback}）保持同一套兜底链路。
      * <p>
-     * 注：PagingDataAdapter 不允许 notifyDataSetChanged，只能按项刷新。
+     * 注：PagingDataAdapter 不允许 notifyDataSetChanged，只能按项刷新；已加载但尚未绑定的
+     * 条目同样刷新，等滚到可见位置时直接渲染正确图标。
      */
-    private void loadStationMeta(final String stationUuid, final int adapterPosition) {
-        database.getQueryExecutor().execute(() -> {
-            String queriedIconUrl = "";
-            String queriedHomePageUrl = "";
-            try {
-                DataRadioStation station = database.radioStationDao().getStationById(stationUuid);
-                if (station != null) {
-                    queriedIconUrl = station.IconUrl == null ? "" : station.IconUrl;
-                    queriedHomePageUrl = station.HomePageUrl == null ? "" : station.HomePageUrl;
-                }
-            } catch (Exception ignore) {
-                // 查询失败按空处理，走占位图，不阻断列表
-            }
+    private void resolveIconMeta(final String stationUuid) {
+        iconMetaResolver.resolve(Collections.singletonList(stationUuid), this::refreshResolvedItems);
+    }
 
-            final StationMeta meta = new StationMeta(queriedIconUrl, queriedHomePageUrl);
-            if (activity == null || activity.isFinishing()) {
-                return;
+    private void refreshResolvedItems(Collection<String> resolvedUuids) {
+        if (activity == null || activity.isFinishing() || resolvedUuids.isEmpty()) {
+            return;
+        }
+        for (int position = 0; position < getItemCount(); position++) {
+            TrackHistoryEntry item = getItem(position);
+            if (item == null || !resolvedUuids.contains(item.stationUuid)) {
+                continue;
             }
-            activity.runOnUiThread(() -> {
-                stationMetaCache.put(stationUuid, meta);
-                if ((!TextUtils.isEmpty(meta.iconUrl) || !TextUtils.isEmpty(meta.homePageUrl))
-                        && adapterPosition != RecyclerView.NO_POSITION) {
-                    // 异步期间列表可能已滚动复用，位置必须仍是同一条目才刷新
-                    TrackHistoryEntry current = getItem(adapterPosition);
-                    if (current != null && stationUuid.equals(current.stationUuid)) {
-                        notifyItemChanged(adapterPosition);
-                    }
-                }
-            });
-        });
+            StationIconMetaResolver.Meta meta = iconMetaResolver.getCached(item.stationUuid);
+            // 只刷新真的补到了地址的行，避免空结果反复触发无意义的重绑
+            if (meta != null && meta.hasAnyUrl()) {
+                notifyItemChanged(position);
+            }
+        }
     }
 
     private void showTrackInfoDialog(final TrackHistoryEntry historyEntry) {
