@@ -3,6 +3,7 @@ package net.programmierecke.radiodroid2.ui;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -39,6 +40,9 @@ public class ActivityListenStats extends AppCompatActivity {
     private ListenStatsAdapter adapter;
     private TextView emptyView;
     private StationIconMetaResolver iconMetaResolver;
+    private MaterialToolbar toolbar;
+    /** 统计范围：false=合计全部来源桶（默认），true=仅本机。仅存在多个来源桶时可切换。 */
+    private boolean showLocalOnly;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +57,7 @@ public class ActivityListenStats extends AppCompatActivity {
         // 系统栏颜色显式同步一次：Activity 重建时窗口装饰可能被复用，仅靠主题声明会回落成基础主题色
         Utils.applyThemePresetToSystemBars(this);
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.settings_listen_stats);
         toolbar.setNavigationOnClickListener(v -> finish());
 
@@ -72,7 +76,33 @@ public class ActivityListenStats extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateScopeUi();
         adapter.refresh();
+    }
+
+    /**
+     * 统计范围切换：存在多个来源桶（本机 + 导入）时在工具栏提供切换入口，
+     * 副标题实时显示当前口径；只有本机桶时不显示，避免无关选项干扰。
+     */
+    private void updateScopeUi() {
+        ListenStatsManager manager = ((RadioDroidApp) getApplication()).getListenStatsManager();
+        if (manager.getBucketCount() <= 1) {
+            toolbar.setSubtitle(null);
+            return;
+        }
+        if (toolbar.getMenu().size() == 0) {
+            MenuItem item = toolbar.getMenu().add(R.string.listen_stats_scope_toggle);
+            item.setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+            item.setOnMenuItemClickListener(i -> {
+                showLocalOnly = !showLocalOnly;
+                updateScopeUi();
+                adapter.refresh();
+                return true;
+            });
+        }
+        toolbar.setSubtitle(showLocalOnly
+                ? R.string.listen_stats_scope_local
+                : R.string.listen_stats_scope_all);
     }
 
     /** 紧凑模式列表适配器：图标 · 名称 · 累计时长（HH:MM:SS）。 */
@@ -82,9 +112,12 @@ public class ActivityListenStats extends AppCompatActivity {
 
         void refresh() {
             entries.clear();
-            // 只列听过的电台（已过滤累计时长为 0 的条目）并按累计时长从多到少排序
-            entries.addAll(((RadioDroidApp) getApplication())
-                    .getListenStatsManager().getEntriesSortedByTime());
+            // 只列听过的电台（已过滤累计时长为 0 的条目）并按累计时长从多到少排序；
+            // 存在导入来源时按工具栏切换的口径取合计视图或仅本机视图
+            ListenStatsManager manager = ((RadioDroidApp) getApplication()).getListenStatsManager();
+            entries.addAll(showLocalOnly
+                    ? manager.getLocalEntriesSortedByTime()
+                    : manager.getEntriesSortedByTime());
             emptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
             notifyDataSetChanged();
             resolveIconMeta();

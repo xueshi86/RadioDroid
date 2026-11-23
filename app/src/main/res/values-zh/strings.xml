@@ -497,6 +497,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">电台收听统计</string>
     <string name="listen_stats_empty">暂无收听统计</string>
+    <string name="listen_stats_scope_toggle">统计范围</string>
+    <string name="listen_stats_scope_all">合计（含导入来源）</string>
+    <string name="listen_stats_scope_local">仅本机</string>
     <string name="statistics_total_stations">全部电台数（含损坏）</string>
     <string name="statistics_working_stations">未损坏电台数</string>
     <string name="statistics_broken_stations">损坏电台数</string>
@@ -873,7 +876,7 @@
     <string name="favourites_import_success">已导入 %1$d 个收藏电台</string>
     <string name="export_settings_title">导出设置</string>
     <string name="export_settings_summary">将应用的全部设置导出为备份文件</string>
-    <string name="settings_backup_scope_note">应用设置备份包含：全部应用设置（含闹钟设置）、我的电台播放历史、电台收听统计；不包含我的收藏电台，收藏请在「收藏电台备份」中单独导入导出。电台数据库与电台备注为独立文件，需分别导出。导入设置时，播放历史会与本机历史合并而不是替换，其余设置整体替换；导入完成后应用会自动重启。</string>
+    <string name="settings_backup_scope_note">应用设置备份包含：全部应用设置（含闹钟设置）、我的电台播放历史、电台收听统计；不包含我的收藏电台，收藏请在「收藏电台备份」中单独导入导出。电台数据库与电台备注为独立文件，需分别导出。导入设置时，播放历史会与本机历史合并而不是替换，收听统计按来源合并（同一来源取较大值，重复导入不会累积），其余设置整体替换；导入完成后应用会自动重启。</string>
     <string name="import_settings_title">导入设置</string>
     <string name="import_settings_summary">从备份文件导入应用的全部设置</string>
     <string name="settings_export_in_progress">正在导出设置…</string>

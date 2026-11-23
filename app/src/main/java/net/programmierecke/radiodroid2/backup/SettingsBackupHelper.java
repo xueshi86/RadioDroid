@@ -191,6 +191,7 @@ public final class SettingsBackupHelper {
         SharedPreferences.Editor editor = preferences.edit();
         int count = 0;
         String historyJson = null;
+        String statsJson = null;
         Iterator<String> keys = settings.keys();
         while (keys.hasNext()) {
             String key = keys.next();
@@ -201,6 +202,24 @@ public final class SettingsBackupHelper {
             if ("history".equals(key)) {
                 if ("string".equals(item.optString("type", ""))) {
                     historyJson = item.optString("value", null);
+                }
+                continue;
+            }
+            // 收听统计也不是普通设置项：按来源桶合并（同一来源取较大值，幂等不累积），
+            // 而不是整体替换。先校验后落盘：非法文件在此抛异常，任何设置都不会被写入
+            if ("station_listen_stats".equals(key)) {
+                if ("string".equals(item.optString("type", ""))) {
+                    statsJson = item.optString("value", null);
+                    if (statsJson != null && !statsJson.trim().isEmpty()) {
+                        Context appContext = context.getApplicationContext();
+                        if (appContext instanceof RadioDroidApp) {
+                            try {
+                                ((RadioDroidApp) appContext).getListenStatsManager().validateImported(statsJson);
+                            } catch (IllegalArgumentException e) {
+                                throw new IOException("Invalid listen stats data", e);
+                            }
+                        }
+                    }
                 }
                 continue;
             }
@@ -252,6 +271,15 @@ public final class SettingsBackupHelper {
                         && ((RadioDroidApp) appContext).getHistoryManager().mergeMultiple(historyStations)) {
                     count++;
                 }
+            }
+        }
+
+        // 合并收听统计：按来源桶取较大值（validateImported 已在写盘前校验过，此处不会失败）
+        if (statsJson != null && !statsJson.trim().isEmpty()) {
+            Context appContext = context.getApplicationContext();
+            if (appContext instanceof RadioDroidApp) {
+                ((RadioDroidApp) appContext).getListenStatsManager().mergeImported(statsJson);
+                count++;
             }
         }
 

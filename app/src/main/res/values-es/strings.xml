@@ -404,6 +404,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Estadísticas de escucha por emisora</string>
     <string name="listen_stats_empty">Aún no hay estadísticas de escucha</string>
+    <string name="listen_stats_scope_toggle">Ámbito de estadísticas</string>
+    <string name="listen_stats_scope_all">Total (incl. orígenes importados)</string>
+    <string name="listen_stats_scope_local">Solo este dispositivo</string>
     <string name="settings_about">Acerca de RadioDroid</string>
     <string name="settings_check_update">Buscar actualizaciones</string>
     <string name="settings_auto_check_update">Buscar actualizaciones automáticamente</string>
@@ -896,7 +899,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="favourites_import_success">Se importaron %1$d emisoras favoritas</string>
     <string name="export_settings_title">Exportar ajustes</string>
     <string name="export_settings_summary">Exportar todos los ajustes de la aplicación a un archivo de copia de seguridad</string>
-    <string name="settings_backup_scope_note">La copia de ajustes incluye: todos los ajustes (incluidas las alarmas), mi historial de reproducción y las estadísticas de escucha. NO incluye mis emisoras favoritas; expórtalas e impórtalas por separado en «Copia de seguridad de favoritos». La base de datos de emisoras y las notas son archivos independientes. Al importar, el historial se combina con el existente en lugar de reemplazarse; el resto de ajustes se reemplazan. La app se reinicia automáticamente al terminar.</string>
+    <string name="settings_backup_scope_note">La copia de ajustes incluye: todos los ajustes (incluidas las alarmas), mi historial de reproducción y las estadísticas de escucha. NO incluye mis emisoras favoritas; expórtalas e impórtalas por separado en «Copia de seguridad de favoritos». La base de datos de emisoras y las notas son archivos independientes. Al importar, el historial se combina con el existente en lugar de reemplazarse, las estadísticas de escucha se combinan por origen (se conserva el valor mayor por origen; las importaciones repetidas no se acumulan); el resto de ajustes se reemplazan. La app se reinicia automáticamente al terminar.</string>
     <string name="import_settings_title">Importar ajustes</string>
     <string name="import_settings_summary">Importar todos los ajustes de la aplicación desde un archivo de copia de seguridad</string>
     <string name="settings_export_in_progress">Exportando ajustes…</string>

@@ -1,31 +1,55 @@
 package net.programmierecke.radiodroid2;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
+import android.os.Build;
+import android.util.Log;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.lang.reflect.Type;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * 电台累计收听时长管理器（Issue #58 用户反馈的第 3 点）。
  *
- * 数据语义：自本 App 安装起、按电台累计的收听时长，持久保存直至卸载应用；
- * 与旧版「累计收听」（播放服务运行期间全部电台合计、服务停止即清零）语义不同。
+ * <p>数据按「来源桶」组织（v2 结构）：每台设备安装实例对应一个桶（随机 installId，
+ * 只标识一次安装、不识别硬件），旧版本数据与旧格式备份文件统一归入固定 {@code legacy} 桶。
+ * 本机播放只写本机桶；导入的数据只写各自的桶，永不并入本机桶。</p>
  *
- * 持久化在默认 SharedPreferences（键 station_listen_stats）中，因此
- * 「导出/导入设置」与 WebDAV 设置备份/恢复会自动携带本数据
- * （SettingsBackupHelper 序列化全部默认 SharedPreferences，且本键不在排除列表）。
+ * <p>三条不可变式（保证重复导入 / 同秒导入 / 旧备份导入均幂等、不重复计时）：</p>
+ * <ol>
+ * <li>导入只按来源桶合并：同一来源桶内按电台取较大值，绝不把导入数据相加或并入本机桶；</li>
+ * <li>桶不可变：不改写来源 ID、不物理合并、不做电台存在性过滤（展示层自行处理）；</li>
+ * <li>合并判断不依赖时间戳、文件名或导入顺序，仅依赖同桶取 max 的幂等规则。</li>
+ * </ol>
+ *
+ * <p>持久化在默认 SharedPreferences（键 station_listen_stats）中，随设置导出；
+ * 导入经 {@link #mergeImported(String)} 统一入口（本地导入与 WebDAV 恢复共用），
+ * 在锁内解析-合并-落盘，避免与播放结算并发写丢失数据。</p>
  */
 public class ListenStatsManager {
+
+    private static final String TAG = "ListenStatsManager";
 
     /** 一台电台的累计收听统计条目。 */
     public static class Entry {
@@ -42,91 +66,467 @@ public class ListenStatsManager {
         }
     }
 
-    /** Gson 序列化结构：uuid -&gt; {n:名称, i:图标地址, s:累计秒数}。 */
+    /** Gson 序列化条目结构：uuid -&gt; {n:名称, i:图标地址, s:累计秒数}。 */
     private static class EntryData {
         String n;
         String i;
         long s;
     }
 
+    /** Gson 序列化来源桶结构：{t:最后更新时间戳（仅展示用，不参与合并）, e:条目}。 */
+    private static class BucketData {
+        long t;
+        HashMap<String, EntryData> e;
+    }
+
+    /** 内存中的来源桶。 */
+    private static class Bucket {
+        long updatedAt;
+        final LinkedHashMap<String, Entry> entries = new LinkedHashMap<>();
+    }
+
     private static final String PREF_KEY = "station_listen_stats";
 
+    /** v2 结构版本号；解析到更高版本整体拒绝（文件来自更新版本的应用）。 */
+    private static final int FORMAT_VERSION = 2;
+
+    /** 固定 legacy 桶：v1 旧数据与旧格式备份统一归此桶，跨文件合并按 max 幂等。 */
+    private static final String LEGACY_BUCKET_ID = "legacy";
+
+    /** installId 文件 IO 失败时的兜底本机桶 ID（极端情形，正常不会用到）。 */
+    private static final String FALLBACK_LOCAL_BUCKET_ID = "local";
+
     /**
-     * 记录条数上限。统计数据自安装起累计且没有天然上限，UUID 变化或失效电台会让条目
+     * 本机桶记录条数上限。统计数据自安装起累计且没有天然上限，UUID 变化或失效电台会让条目
      * 只增不减，进而放大每分钟全量序列化写盘、内存占用与设置备份体积。
      * 超过上限时淘汰累计收听最少的条目（正在播放的电台始终保留）。
+     * 导入文件中出现超出上限的桶视为异常文件整体拒绝（合法导出必然 ≤ 上限）。
      */
     private static final int MAX_ENTRIES = 500;
+
+    /** 导入 JSON 大小上限（约 4 MiB；20 桶 × 500 条约 1.2 MB，留余量）。 */
+    private static final int MAX_IMPORT_CHARS = 4 * 1024 * 1024;
+
+    /** 来源桶数量软上限：文件中桶数超过即视为异常整体拒绝（来源数仅由导入行为驱动）。 */
+    private static final int MAX_BUCKETS = 50;
+
+    /** 单条秒数合理上限（约 10 年连续收听），防御手改/恶意文件。 */
+    private static final long MAX_ENTRY_SECONDS = 10L * 365 * 24 * 3600;
+
+    private static final Pattern UUID_PATTERN = Pattern.compile(
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+    private static final Charset UTF8 = Charset.forName("UTF-8");
 
     private final SharedPreferences prefs;
     private final Gson gson = new Gson();
     private final Type jsonType = new TypeToken<HashMap<String, EntryData>>() { }.getType();
 
-    /** uuid -&gt; 条目（保持插入顺序，输出时再按时长排序）。 */
-    private final LinkedHashMap<String, Entry> entries = new LinkedHashMap<>();
-    /** 亚秒余数缓存：累计毫秒不足 1 秒的部分，待下次结算凑满再落盘。 */
+    /** 本机桶 ID（随机 installId，存于 noBackupFilesDir，不随系统自动备份漂移）。 */
+    private final String localBucketId;
+
+    /** 互斥锁：播放结算、导入合并、UUID 迁移全部串行化，避免并发写丢数据。 */
+    private final Object lock = new Object();
+
+    /** 来源桶集合（保持插入顺序，展示时再按时长排序）。 */
+    private final LinkedHashMap<String, Bucket> buckets = new LinkedHashMap<>();
+    /** 亚秒余数缓存（仅本机桶）：累计毫秒不足 1 秒的部分，待下次结算凑满再落盘。 */
     private final HashMap<String, Long> pendingMillis = new HashMap<>();
 
+    /** 最近一次本管理器写入的 JSON；监听器据此忽略自身写入，避免无谓 reload 清掉亚秒余数。 */
+    private String lastWrittenJson;
+
     /**
-     * @param prefs 默认 SharedPreferences（与设置导出/备份共用同一存储，保证数据随设置正确导出导入）
+     * @param context 用于读取/创建 installId 文件（Application 上下文）
+     * @param prefs 默认 SharedPreferences（统计随设置导出）
      */
-    public ListenStatsManager(SharedPreferences prefs) {
+    public ListenStatsManager(Context context, SharedPreferences prefs) {
         this.prefs = prefs;
+        this.localBucketId = loadOrCreateInstallId(context);
         reload();
         prefs.registerOnSharedPreferenceChangeListener(new OnSharedPreferenceChangeListener() {
             @Override
             public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-                // 设置导入/备份恢复会直接覆写该键，此时重建内存缓存
+                // 兜底：若键被外部直接覆写（正常导入路径已走 mergeImported），重建内存缓存。
+                // 自身写入通过 lastWrittenJson 识别并跳过，避免清掉亚秒余数。
                 if (PREF_KEY.equals(key)) {
-                    reload();
+                    String written = lastWrittenJson;
+                    String current = sharedPreferences.getString(PREF_KEY, null);
+                    if (written == null || !written.equals(current)) {
+                        reload();
+                    }
                 }
             }
         });
     }
 
-    /** 累加收听毫秒数（播放服务在状态结算与周期落盘时调用）。 */
+    /** 本机桶 ID（供展示层判断）。 */
+    public String getLocalBucketId() {
+        return localBucketId;
+    }
+
+    /** 当前来源桶数量（本机桶恒为 1，其余来自导入；展示层据此决定是否显示范围切换）。 */
+    public int getBucketCount() {
+        synchronized (lock) {
+            return buckets.size();
+        }
+    }
+
+    /** 累加收听毫秒数（播放服务在状态结算与周期落盘时调用）。只写本机桶。 */
     public void addMillis(String stationUuid, String stationName, String stationIconUrl, long millis) {
         if (stationUuid == null || stationUuid.isEmpty() || millis <= 0) {
             return;
         }
-        Entry entry = entries.get(stationUuid);
-        if (entry == null) {
-            entry = new Entry(stationUuid,
-                    stationName != null ? stationName : "",
-                    stationIconUrl != null ? stationIconUrl : "",
-                    0);
-            entries.put(stationUuid, entry);
-        } else {
-            // 名称/图标以最近一次播放为准，电台改名后统计列表同步更新
-            if (stationName != null && !stationName.isEmpty()) {
-                entry.stationName = stationName;
+        synchronized (lock) {
+            Bucket local = getOrCreateBucket(localBucketId);
+            Entry entry = local.entries.get(stationUuid);
+            if (entry == null) {
+                entry = new Entry(stationUuid,
+                        stationName != null ? stationName : "",
+                        stationIconUrl != null ? stationIconUrl : "",
+                        0);
+                local.entries.put(stationUuid, entry);
+            } else {
+                // 名称/图标以最近一次播放为准，电台改名后统计列表同步更新
+                if (stationName != null && !stationName.isEmpty()) {
+                    entry.stationName = stationName;
+                }
+                if (stationIconUrl != null && !stationIconUrl.isEmpty()) {
+                    entry.stationIconUrl = stationIconUrl;
+                }
             }
-            if (stationIconUrl != null && !stationIconUrl.isEmpty()) {
-                entry.stationIconUrl = stationIconUrl;
-            }
-        }
 
-        long pending = pendingMillis.containsKey(stationUuid) ? pendingMillis.get(stationUuid) : 0L;
-        pending += millis;
-        long seconds = pending / 1000;
-        pendingMillis.put(stationUuid, pending % 1000);
-        if (seconds > 0) {
-            entry.seconds += seconds;
-            trimToLimit(stationUuid);
-            persist();
+            long pending = pendingMillis.containsKey(stationUuid) ? pendingMillis.get(stationUuid) : 0L;
+            pending += millis;
+            long seconds = pending / 1000;
+            pendingMillis.put(stationUuid, pending % 1000);
+            if (seconds > 0) {
+                entry.seconds += seconds;
+                local.updatedAt = System.currentTimeMillis();
+                trimBucket(local, stationUuid);
+                persistLocked();
+            }
         }
     }
 
     /**
-     * 条目数超过上限时淘汰累计收听最少的条目，直到回到上限以内。
-     *
-     * @param keepUuid 需要始终保留的电台（正在播放的电台），可为 null
+     * 指定电台的累计收听秒数（从未听过返回 0）。
+     * 合计全部来源桶（含导入来源），与统计页默认口径一致。
      */
-    private void trimToLimit(String keepUuid) {
-        while (entries.size() > MAX_ENTRIES) {
+    public long getSeconds(String stationUuid) {
+        if (stationUuid == null) {
+            return 0;
+        }
+        synchronized (lock) {
+            long total = 0;
+            for (Bucket bucket : buckets.values()) {
+                Entry entry = bucket.entries.get(stationUuid);
+                if (entry != null) {
+                    total += entry.seconds;
+                }
+            }
+            return total;
+        }
+    }
+
+    /**
+     * 电台 UUID 变化（数据库重建）时把累计时长迁移到新 UUID。
+     * 只迁移本机桶：导入桶保持原始 UUID 不改写（改写会破坏幂等——旧文件重导会把旧 UUID 加回来）。
+     */
+    public void migrateUuid(String oldUuid, String newUuid) {
+        if (oldUuid == null || newUuid == null || oldUuid.equals(newUuid)) {
+            return;
+        }
+        synchronized (lock) {
+            Bucket local = buckets.get(localBucketId);
+            if (local == null) {
+                return;
+            }
+            Entry oldEntry = local.entries.get(oldUuid);
+            if (oldEntry == null) {
+                return;
+            }
+            Entry newEntry = local.entries.get(newUuid);
+            if (newEntry == null) {
+                local.entries.put(newUuid, new Entry(newUuid, oldEntry.stationName, oldEntry.stationIconUrl, oldEntry.seconds));
+            } else {
+                newEntry.seconds += oldEntry.seconds;
+                if (newEntry.stationName == null || newEntry.stationName.isEmpty()) {
+                    newEntry.stationName = oldEntry.stationName;
+                }
+                if (newEntry.stationIconUrl == null || newEntry.stationIconUrl.isEmpty()) {
+                    newEntry.stationIconUrl = oldEntry.stationIconUrl;
+                }
+            }
+            local.entries.remove(oldUuid);
+
+            Long pending = pendingMillis.remove(oldUuid);
+            if (pending != null) {
+                Long newPending = pendingMillis.get(newUuid);
+                pendingMillis.put(newUuid, (newPending != null ? newPending : 0L) + pending);
+            }
+            local.updatedAt = System.currentTimeMillis();
+            persistLocked();
+        }
+    }
+
+    /** 听过的电台列表（未听过的电台不列入），按累计时长从多到少排序。合计全部来源桶。 */
+    public List<Entry> getEntriesSortedByTime() {
+        return buildMergedView(false);
+    }
+
+    /** 仅本机桶的列表（统计页「仅本机」筛选）。 */
+    public List<Entry> getLocalEntriesSortedByTime() {
+        return buildMergedView(true);
+    }
+
+    /**
+     * 构建展示视图。localOnly=false 时同一电台跨桶秒数求和，
+     * 名称/图标取秒数最大的条目（确定性规则，不随导入顺序抖动）。
+     */
+    private List<Entry> buildMergedView(boolean localOnly) {
+        LinkedHashMap<String, Entry> merged = new LinkedHashMap<>();
+        HashMap<String, Long> maxSeconds = new HashMap<>();
+        synchronized (lock) {
+            for (Map.Entry<String, Bucket> bucketIt : buckets.entrySet()) {
+                if (localOnly && !localBucketId.equals(bucketIt.getKey())) {
+                    continue;
+                }
+                for (Entry entry : bucketIt.getValue().entries.values()) {
+                    if (entry.seconds <= 0) {
+                        continue;
+                    }
+                    Entry m = merged.get(entry.stationUuid);
+                    if (m == null) {
+                        merged.put(entry.stationUuid,
+                                new Entry(entry.stationUuid, entry.stationName, entry.stationIconUrl, entry.seconds));
+                        maxSeconds.put(entry.stationUuid, entry.seconds);
+                    } else {
+                        m.seconds += entry.seconds;
+                        Long max = maxSeconds.get(entry.stationUuid);
+                        if (entry.seconds > max) {
+                            maxSeconds.put(entry.stationUuid, entry.seconds);
+                            if (!entry.stationName.isEmpty()) {
+                                m.stationName = entry.stationName;
+                            }
+                            if (!entry.stationIconUrl.isEmpty()) {
+                                m.stationIconUrl = entry.stationIconUrl;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        List<Entry> list = new ArrayList<>(merged.values());
+        Collections.sort(list, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                return Long.compare(b.seconds, a.seconds);
+            }
+        });
+        return list;
+    }
+
+    /**
+     * 仅校验不落盘：设置导入事务的前置校验，非法文件在任何设置写入前整体拒绝。
+     * 校验规则与 {@link #mergeImported(String)} 完全一致。
+     */
+    public void validateImported(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return;
+        }
+        if (json.length() > MAX_IMPORT_CHARS) {
+            throw new IllegalArgumentException("Stats file too large");
+        }
+        parseBuckets(json);
+    }
+
+    /**
+     * 设置导入 / WebDAV 恢复的统一合并入口。
+     *
+     * <p>支持 v2 分桶结构（{@code {"v":2,"devices":{...}}}）与 v1 旧格式（flat uuid -&gt; 条目，
+     * 整体归入固定 {@code legacy} 桶）。合并规则：同一来源桶内按电台取较大值（幂等：
+     * 同一文件重复导入、旧备份导入、同一秒重复导入均不累积、不回退）；不同来源桶各自保留。</p>
+     *
+     * <p>文件非法（超大、超桶数、结构/数值异常、版本更新）时抛 {@link IllegalArgumentException}
+     * 整体拒绝；解析校验全部通过后才应用，本地数据零改动。</p>
+     */
+    public void mergeImported(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return;
+        }
+        if (json.length() > MAX_IMPORT_CHARS) {
+            throw new IllegalArgumentException("Stats file too large");
+        }
+        HashMap<String, Bucket> imported = parseBuckets(json);
+        synchronized (lock) {
+            for (Map.Entry<String, Bucket> it : imported.entrySet()) {
+                Bucket target = buckets.get(it.getKey());
+                if (target == null) {
+                    buckets.put(it.getKey(), it.getValue());
+                    continue;
+                }
+                for (Entry e : it.getValue().entries.values()) {
+                    Entry existing = target.entries.get(e.stationUuid);
+                    if (existing == null) {
+                        target.entries.put(e.stationUuid, e);
+                    } else if (e.seconds > existing.seconds) {
+                        existing.seconds = e.seconds;
+                        if (!e.stationName.isEmpty()) {
+                            existing.stationName = e.stationName;
+                        }
+                        if (!e.stationIconUrl.isEmpty()) {
+                            existing.stationIconUrl = e.stationIconUrl;
+                        }
+                    } else if (e.seconds == existing.seconds) {
+                        // 秒数相等：取导入值刷新名称/图标元数据
+                        if (!e.stationName.isEmpty()) {
+                            existing.stationName = e.stationName;
+                        }
+                        if (!e.stationIconUrl.isEmpty()) {
+                            existing.stationIconUrl = e.stationIconUrl;
+                        }
+                    }
+                }
+            }
+            // 导入桶 ID 与本机桶同 ID 的极端情形（系统自动备份把 installId 带到另一台设备）：
+            // 同桶 max 合并天然安全，此处仅对本机桶裁剪防超限
+            Bucket local = buckets.get(localBucketId);
+            if (local != null) {
+                trimBucket(local, null);
+            }
+            persistLocked();
+        }
+    }
+
+    /**
+     * 解析统计 JSON 为来源桶集合（启动加载与导入共用）。
+     * 严格校验：结构/数值/格式异常抛 IllegalArgumentException，调用方决定如何兜底。
+     */
+    private HashMap<String, Bucket> parseBuckets(String json) throws IllegalArgumentException {
+        HashMap<String, Bucket> result = new LinkedHashMap<>();
+        JSONObject root;
+        try {
+            root = new JSONObject(json);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid stats JSON", e);
+        }
+        if (root.has("devices")) {
+            int v = root.optInt("v", 0);
+            if (v != FORMAT_VERSION) {
+                throw new IllegalArgumentException("Unsupported stats version: " + v);
+            }
+            JSONObject devices = root.optJSONObject("devices");
+            if (devices == null || devices.length() == 0) {
+                throw new IllegalArgumentException("Empty devices section");
+            }
+            if (devices.length() > MAX_BUCKETS) {
+                throw new IllegalArgumentException("Too many source buckets");
+            }
+            Iterator<String> ids = devices.keys();
+            while (ids.hasNext()) {
+                String id = ids.next();
+                if (!isValidBucketId(id)) {
+                    throw new IllegalArgumentException("Invalid bucket id");
+                }
+                JSONObject bucketJson = devices.optJSONObject(id);
+                if (bucketJson == null) {
+                    throw new IllegalArgumentException("Invalid bucket structure");
+                }
+                JSONObject entriesJson = bucketJson.optJSONObject("e");
+                if (entriesJson == null) {
+                    throw new IllegalArgumentException("Invalid bucket entries");
+                }
+                if (entriesJson.length() > MAX_ENTRIES) {
+                    throw new IllegalArgumentException("Bucket exceeds entry limit");
+                }
+                Bucket bucket = new Bucket();
+                bucket.updatedAt = bucketJson.optLong("t", 0);
+                Iterator<String> uuids = entriesJson.keys();
+                while (uuids.hasNext()) {
+                    String uuid = uuids.next();
+                    JSONObject d = entriesJson.optJSONObject(uuid);
+                    if (d == null) {
+                        throw new IllegalArgumentException("Invalid entry structure");
+                    }
+                    long s = d.optLong("s", -1);
+                    if (s < 0 || s > MAX_ENTRY_SECONDS) {
+                        throw new IllegalArgumentException("Entry seconds out of range");
+                    }
+                    if (s == 0) {
+                        continue;
+                    }
+                    String n = d.optString("n", "");
+                    String i = d.optString("i", "");
+                    if (n.length() > 500 || i.length() > 2000) {
+                        throw new IllegalArgumentException("Entry text out of range");
+                    }
+                    bucket.entries.put(uuid, new Entry(uuid, n, i, s));
+                }
+                result.put(id, bucket);
+            }
+            if (result.isEmpty()) {
+                throw new IllegalArgumentException("No stats data");
+            }
+        } else {
+            // v1 旧格式：root 本身即 uuid -&gt; 条目的扁平映射，统一归入 legacy 桶。
+            // 固定桶 ID 保证同一旧文件（或其变体）重复导入按 max 幂等，跨旧文件不重复计数。
+            if (root.length() == 0) {
+                throw new IllegalArgumentException("No stats data");
+            }
+            if (root.length() > MAX_ENTRIES) {
+                throw new IllegalArgumentException("Legacy stats exceed entry limit");
+            }
+            Bucket legacy = new Bucket();
+            Iterator<String> uuids = root.keys();
+            while (uuids.hasNext()) {
+                String uuid = uuids.next();
+                JSONObject d = root.optJSONObject(uuid);
+                if (d == null) {
+                    throw new IllegalArgumentException("Invalid legacy entry structure");
+                }
+                long s = d.optLong("s", -1);
+                if (s < 0 || s > MAX_ENTRY_SECONDS) {
+                    throw new IllegalArgumentException("Entry seconds out of range");
+                }
+                if (s == 0) {
+                    continue;
+                }
+                legacy.entries.put(uuid, new Entry(uuid, d.optString("n", ""), d.optString("i", ""), s));
+            }
+            if (legacy.entries.isEmpty()) {
+                throw new IllegalArgumentException("No stats data");
+            }
+            result.put(LEGACY_BUCKET_ID, legacy);
+        }
+        return result;
+    }
+
+    /** 来源桶 ID 合法性：标准 UUID，或固定的 legacy / 兜底 local 桶。 */
+    private static boolean isValidBucketId(String id) {
+        if (id == null || id.isEmpty() || id.length() > 64) {
+            return false;
+        }
+        return LEGACY_BUCKET_ID.equals(id)
+                || FALLBACK_LOCAL_BUCKET_ID.equals(id)
+                || UUID_PATTERN.matcher(id).matches();
+    }
+
+    private Bucket getOrCreateBucket(String id) {
+        Bucket bucket = buckets.get(id);
+        if (bucket == null) {
+            bucket = new Bucket();
+            buckets.put(id, bucket);
+        }
+        return bucket;
+    }
+
+    /** 单桶条数裁剪：超过上限时淘汰累计收听最少的条目（keepUuid 始终保留，可为 null）。 */
+    private void trimBucket(Bucket bucket, String keepUuid) {
+        while (bucket.entries.size() > MAX_ENTRIES) {
             String victimUuid = null;
             long victimSeconds = Long.MAX_VALUE;
-            for (Entry entry : entries.values()) {
+            for (Entry entry : bucket.entries.values()) {
                 if (entry.stationUuid.equals(keepUuid)) {
                     continue;
                 }
@@ -138,114 +538,130 @@ public class ListenStatsManager {
             if (victimUuid == null) {
                 return;
             }
-            entries.remove(victimUuid);
+            bucket.entries.remove(victimUuid);
             pendingMillis.remove(victimUuid);
         }
     }
 
-    /** 指定电台的累计收听秒数（从未听过返回 0）。 */
-    public long getSeconds(String stationUuid) {
-        if (stationUuid == null) {
-            return 0;
+    /** 落盘 v2 结构（调用方必须已持有 lock）。 */
+    private void persistLocked() {
+        HashMap<String, BucketData> out = new HashMap<>();
+        for (Map.Entry<String, Bucket> it : buckets.entrySet()) {
+            BucketData bd = new BucketData();
+            bd.t = it.getValue().updatedAt;
+            bd.e = new HashMap<>();
+            for (Entry entry : it.getValue().entries.values()) {
+                EntryData d = new EntryData();
+                d.n = entry.stationName;
+                d.i = entry.stationIconUrl;
+                d.s = entry.seconds;
+                bd.e.put(entry.stationUuid, d);
+            }
+            out.put(it.getKey(), bd);
         }
-        Entry entry = entries.get(stationUuid);
-        return entry == null ? 0 : entry.seconds;
+        String json = gson.toJson(out);
+        lastWrittenJson = json;
+        prefs.edit().putString(PREF_KEY, json).apply();
+    }
+
+    /** 启动加载：v2 直接载入；v1 旧格式归入 legacy 桶并迁移落盘（失败保持原样重试）。 */
+    private void reload() {
+        boolean migrated = false;
+        synchronized (lock) {
+            buckets.clear();
+            pendingMillis.clear();
+            String json = prefs.getString(PREF_KEY, null);
+            if (json != null && !json.isEmpty()) {
+                migrated = !json.contains("\"devices\"");
+                try {
+                    HashMap<String, Bucket> loaded = parseBuckets(json);
+                    buckets.putAll(loaded);
+                } catch (Exception ex) {
+                    // 数据损坏时清空重来，避免反复解析失败（导入桶可通过重新导入恢复）
+                    Log.w(TAG, "Corrupt stats data, resetting", ex);
+                    prefs.edit().remove(PREF_KEY).apply();
+                    migrated = false;
+                }
+            }
+            // 本机桶超限裁剪（旧版本数据可能已超限）+ v1 迁移落盘
+            Bucket local = buckets.get(localBucketId);
+            int sizeBefore = local != null ? local.entries.size() : 0;
+            if (local != null) {
+                trimBucket(local, null);
+            }
+            if (migrated || (local != null && local.entries.size() != sizeBefore)) {
+                persistLocked();
+            }
+        }
     }
 
     /**
-     * 电台 UUID 变化（数据库重建）时把累计时长迁移到新 UUID：
-     * 两边都有记录时时长累加，名称/图标保留较新的有效值。
+     * 读取或创建 installId：随机 UUID，仅标识一次安装实例（升级保留、卸载重装重新生成）。
+     * API 21+ 存于 noBackupFilesDir，避免系统自动备份把同一 ID 恢复到另一台设备造成同桶双写。
      */
-    public void migrateUuid(String oldUuid, String newUuid) {
-        if (oldUuid == null || newUuid == null || oldUuid.equals(newUuid)) {
-            return;
-        }
-        Entry oldEntry = entries.get(oldUuid);
-        if (oldEntry == null) {
-            return;
-        }
-        Entry newEntry = entries.get(newUuid);
-        if (newEntry == null) {
-            entries.put(newUuid, new Entry(newUuid, oldEntry.stationName, oldEntry.stationIconUrl, oldEntry.seconds));
+    private static String loadOrCreateInstallId(Context context) {
+        File dir;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            dir = context.getNoBackupFilesDir();
         } else {
-            newEntry.seconds += oldEntry.seconds;
-            if (newEntry.stationName == null || newEntry.stationName.isEmpty()) {
-                newEntry.stationName = oldEntry.stationName;
-            }
-            if (newEntry.stationIconUrl == null || newEntry.stationIconUrl.isEmpty()) {
-                newEntry.stationIconUrl = oldEntry.stationIconUrl;
-            }
+            dir = context.getFilesDir();
         }
-        entries.remove(oldUuid);
-
-        Long pending = pendingMillis.remove(oldUuid);
-        if (pending != null) {
-            Long newPending = pendingMillis.get(newUuid);
-            pendingMillis.put(newUuid, (newPending != null ? newPending : 0L) + pending);
+        if (dir == null) {
+            dir = context.getFilesDir();
         }
-        persist();
-    }
-
-    /** 听过的电台列表（未听过的电台不列入），按累计时长从多到少排序。 */
-    public List<Entry> getEntriesSortedByTime() {
-        List<Entry> list = new ArrayList<>();
-        for (Entry entry : entries.values()) {
-            if (entry.seconds > 0) {
-                list.add(entry);
-            }
-        }
-        Collections.sort(list, new Comparator<Entry>() {
-            @Override
-            public int compare(Entry a, Entry b) {
-                return Long.compare(b.seconds, a.seconds);
-            }
-        });
-        return list;
-    }
-
-    private void persist() {
-        HashMap<String, EntryData> data = new HashMap<>();
-        for (Entry entry : entries.values()) {
-            EntryData d = new EntryData();
-            d.n = entry.stationName;
-            d.i = entry.stationIconUrl;
-            d.s = entry.seconds;
-            data.put(entry.stationUuid, d);
-        }
-        prefs.edit().putString(PREF_KEY, gson.toJson(data)).apply();
-    }
-
-    private void reload() {
-        entries.clear();
-        pendingMillis.clear();
+        File file = new File(dir, "listen_stats_install_id");
         try {
-            String json = prefs.getString(PREF_KEY, null);
-            if (json == null || json.isEmpty()) {
-                return;
-            }
-            HashMap<String, EntryData> data = gson.fromJson(json, jsonType);
-            if (data != null) {
-                for (Map.Entry<String, EntryData> it : data.entrySet()) {
-                    EntryData d = it.getValue();
-                    if (d == null) {
-                        continue;
-                    }
-                    entries.put(it.getKey(), new Entry(it.getKey(),
-                            d.n != null ? d.n : "",
-                            d.i != null ? d.i : "",
-                            d.s > 0 ? d.s : 0));
+            if (file.isFile() && file.length() > 0 && file.length() < 256) {
+                String existing = readText(file).trim();
+                if (UUID_PATTERN.matcher(existing).matches()) {
+                    return existing;
                 }
             }
-        } catch (Exception ex) {
-            // 数据损坏时清空重来，避免反复解析失败
-            prefs.edit().remove(PREF_KEY).apply();
+            String id = UUID.randomUUID().toString();
+            writeText(file, id);
+            return id;
+        } catch (Exception e) {
+            // 文件 IO 异常的极端兜底：退回固定本机桶（同桶内加法累计仍正确，
+            // 仅与导入桶 max 合并时可能低估，不会崩溃或重复计数）
+            Log.w(TAG, "installId unavailable, using fallback bucket", e);
+            return FALLBACK_LOCAL_BUCKET_ID;
         }
+    }
 
-        // 旧版本数据可能已超过上限：载入后立即裁剪并回写，避免继续膨胀
-        int sizeBeforeTrim = entries.size();
-        trimToLimit(null);
-        if (entries.size() != sizeBeforeTrim) {
-            persist();
+    private static String readText(File file) throws IOException {
+        FileInputStream in = new FileInputStream(file);
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[256];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), UTF8);
+        } finally {
+            in.close();
+        }
+    }
+
+    private static void writeText(File file, String text) throws IOException {
+        // 先写临时文件再原子重命名，避免中途被杀留下半截 ID
+        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+        FileOutputStream out = new FileOutputStream(tmp);
+        try {
+            out.write(text.getBytes(UTF8));
+            out.flush();
+        } finally {
+            out.close();
+        }
+        if (!tmp.renameTo(file)) {
+            FileOutputStream direct = new FileOutputStream(file);
+            try {
+                direct.write(text.getBytes(UTF8));
+            } finally {
+                direct.close();
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
         }
     }
 }

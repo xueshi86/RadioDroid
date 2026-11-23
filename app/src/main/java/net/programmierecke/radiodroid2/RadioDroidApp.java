@@ -114,7 +114,7 @@ public class RadioDroidApp extends MultiDexApplication {
         fallbackStationsManager = new FallbackStationsManager(this);
         recordingsManager = new RecordingsManager(this);
         alarmManager = new RadioAlarmManager(this);
-        listenStatsManager = new ListenStatsManager(
+        listenStatsManager = new ListenStatsManager(this,
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
 
         // 启动自愈：收藏/历史之外，备注、收听统计、闹钟里也可能残留旧 UUID。

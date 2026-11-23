@@ -148,6 +148,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Hörstatistik der Sender</string>
     <string name="listen_stats_empty">Noch keine Hörstatistik</string>
+    <string name="listen_stats_scope_toggle">Statistikbereich</string>
+    <string name="listen_stats_scope_all">Gesamt (inkl. importierter Quellen)</string>
+    <string name="listen_stats_scope_local">Nur dieses Gerät</string>
     <string name="settings_about">Über RadioDroid</string>
     <string name="settings_check_update">Nach Updates suchen</string>
     <string name="settings_auto_check_update">Automatisch nach Updates suchen</string>
@@ -464,7 +467,7 @@
     <string name="favourites_import_success">%1$d Favoriten importiert</string>
     <string name="export_settings_title">Einstellungen exportieren</string>
     <string name="export_settings_summary">Alle App-Einstellungen in eine Sicherungsdatei exportieren</string>
-    <string name="settings_backup_scope_note">Die Sicherung der App-Einstellungen enthält: alle Einstellungen (inklusive Wecker), meinen Wiedergabeverlauf und die Hörstatistik. Sie enthält NICHT meine Favoriten; exportiere/importiere Favoriten separat unter „Favoriten-Sicherung“. Senderdatenbank und Notizen sind separate Dateien. Beim Import wird der Verlauf mit dem vorhandenen zusammengeführt (nicht ersetzt), alle übrigen Einstellungen werden ersetzt. Die App startet nach dem Import automatisch neu.</string>
+    <string name="settings_backup_scope_note">Die Sicherung der App-Einstellungen enthält: alle Einstellungen (inklusive Wecker), meinen Wiedergabeverlauf und die Hörstatistik. Sie enthält NICHT meine Favoriten; exportiere/importiere Favoriten separat unter „Favoriten-Sicherung“. Senderdatenbank und Notizen sind separate Dateien. Beim Import wird der Verlauf mit dem vorhandenen zusammengeführt (nicht ersetzt), die Hörstatistik wird je Quelle zusammengeführt (pro Quelle bleibt der größere Wert; wiederholte Importe summieren sich nicht), alle übrigen Einstellungen werden ersetzt. Die App startet nach dem Import automatisch neu.</string>
     <string name="import_settings_title">Einstellungen importieren</string>
     <string name="import_settings_summary">Alle App-Einstellungen aus einer Sicherungsdatei importieren</string>
     <string name="settings_export_in_progress">Einstellungen werden exportiert…</string>

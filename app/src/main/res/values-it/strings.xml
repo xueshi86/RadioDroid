@@ -331,6 +331,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Statistiche di ascolto delle stazioni</string>
     <string name="listen_stats_empty">Nessuna statistica di ascolto</string>
+    <string name="listen_stats_scope_toggle">Ambito delle statistiche</string>
+    <string name="listen_stats_scope_all">Totale (incl. origini importate)</string>
+    <string name="listen_stats_scope_local">Solo questo dispositivo</string>
     <string name="settings_about">Circa RadioDroid</string>
     <string name="settings_check_update">Controlla aggiornamenti</string>
     <string name="settings_auto_check_update">Controlla aggiornamenti automaticamente</string>
@@ -541,7 +544,7 @@
     <string name="favourites_import_success">Importate %1$d stazioni preferite</string>
     <string name="export_settings_title">Esporta impostazioni</string>
     <string name="export_settings_summary">Esporta tutte le impostazioni dell\'app in un file di backup</string>
-    <string name="settings_backup_scope_note">Il backup delle impostazioni include: tutte le impostazioni (comprese le sveglie), la mia cronologia di riproduzione e le statistiche di ascolto. NON include i preferiti; esportali/importali separatamente in «Backup dei preferiti». Database e note sono file separati. All\'importazione la cronologia viene unita a quella esistente (non sostituita); le altre impostazioni vengono sostituite. L\'app si riavvia automaticamente al termine.</string>
+    <string name="settings_backup_scope_note">Il backup delle impostazioni include: tutte le impostazioni (comprese le sveglie), la mia cronologia di riproduzione e le statistiche di ascolto. NON include i preferiti; esportali/importali separatamente in «Backup dei preferiti». Database e note sono file separati. All\'importazione la cronologia viene unita a quella esistente (non sostituita), le statistiche di ascolto vengono unite per origine (per ogni origine viene mantenuto il valore maggiore; le importazioni ripetute non si accumulano); le altre impostazioni vengono sostituite. L\'app si riavvia automaticamente al termine.</string>
     <string name="import_settings_title">Importa impostazioni</string>
     <string name="import_settings_summary">Importa tutte le impostazioni dell\'app da un file di backup</string>
     <string name="settings_export_in_progress">Esportazione delle impostazioni…</string>

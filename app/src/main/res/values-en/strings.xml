@@ -422,6 +422,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening statistics yet</string>
+    <string name="listen_stats_scope_toggle">Stats scope</string>
+    <string name="listen_stats_scope_all">Total (incl. imported sources)</string>
+    <string name="listen_stats_scope_local">This device only</string>
     <string name="settings_about">About RadioDroid</string>
     <string name="settings_check_update">Check for update</string>
     <string name="settings_auto_check_update">Check for update automatically</string>
@@ -610,7 +613,7 @@
     <string name="favourites_import_success">Imported %1$d favorite station(s)</string>
     <string name="export_settings_title">Export Settings</string>
     <string name="export_settings_summary">Export all app settings to a backup file</string>
-    <string name="settings_backup_scope_note">App settings backup includes: all app settings (including alarms), My station play history and station listen stats. It does NOT include My favorites; export/import favorites separately under «Favorites Backup». The station database and station notes are separate files and must be exported individually. When importing, play history is merged with the existing history instead of being replaced; all other settings are replaced. The app restarts automatically after the import.</string>
+    <string name="settings_backup_scope_note">App settings backup includes: all app settings (including alarms), My station play history and station listen stats. It does NOT include My favorites; export/import favorites separately under «Favorites Backup». The station database and station notes are separate files and must be exported individually. When importing, play history is merged with the existing history instead of being replaced, listen stats are merged by source (per source the larger value is kept, repeated imports never accumulate); all other settings are replaced. The app restarts automatically after the import.</string>
     <string name="import_settings_title">Import Settings</string>
     <string name="import_settings_summary">Import all app settings from a backup file</string>
     <string name="settings_export_in_progress">Exporting settings…</string>
