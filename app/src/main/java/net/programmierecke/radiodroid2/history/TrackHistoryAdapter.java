@@ -56,7 +56,7 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
     private final LayoutInflater inflater;
     private boolean shouldLoadIcons;
     private RadioDroidDatabase database;
-    private final Map<String, String> homePageUrlCache = new HashMap<>();
+    private final Map<String, StationMeta> stationMetaCache = new HashMap<>();
 
     public TrackHistoryAdapter(FragmentActivity activity) {
         super(DIFF_CALLBACK);
@@ -87,21 +87,28 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
         if (shouldLoadIcons) {
             // 视图复用时可能残留上一轮的隐藏状态，需显式恢复显示
             holder.imageViewStationIcon.setVisibility(View.VISIBLE);
+            final String stationUuid = historyEntry.stationUuid;
             String iconUrl = historyEntry.stationIconUrl;
-            String homePageUrl = homePageUrlCache.get(historyEntry.stationUuid);
+            final StationMeta meta = TextUtils.isEmpty(stationUuid) ? null : stationMetaCache.get(stationUuid);
+            if (meta != null && TextUtils.isEmpty(iconUrl)) {
+                // 历史表只记录了播放当时的 IconUrl：电台在数据库中无 favicon 字段时该值为空，
+                // 而播放器是靠 HomePageUrl 抓站点 favicon 才显示出图标的，此处用同源数据补齐
+                iconUrl = meta.iconUrl;
+            }
+            final String homePageUrl = meta != null ? meta.homePageUrl : null;
 
             if (!TextUtils.isEmpty(iconUrl) || !TextUtils.isEmpty(homePageUrl)) {
-                PlayerServiceUtil.getStationIcon(holder.imageViewStationIcon, iconUrl, homePageUrl, historyEntry.stationUuid, null);
+                PlayerServiceUtil.getStationIcon(holder.imageViewStationIcon, iconUrl, homePageUrl, stationUuid, null);
             } else {
                 // 视图复用：同步 tag，避免图标缓存写入后按上一轮的电台刷新到错误的图片
-                holder.imageViewStationIcon.setTag(R.id.tag_station_uuid, historyEntry.stationUuid);
-                holder.imageViewStationIcon.setImageDrawable(StationPlaceholderUtils.createPlaceholderDrawable(context, null, historyEntry.stationUuid));
+                holder.imageViewStationIcon.setTag(R.id.tag_station_uuid, stationUuid);
+                holder.imageViewStationIcon.setImageDrawable(StationPlaceholderUtils.createPlaceholderDrawable(context, null, stationUuid));
             }
 
             // PagingData 无法整页遍历预载，改为按绑定条目惰性补缓存：
-            // 命中主页且此前只显示占位图时局部刷新该行，换出真实电台图标
-            if (!TextUtils.isEmpty(iconUrl) && homePageUrl == null && !TextUtils.isEmpty(historyEntry.stationUuid)) {
-                loadHomePageUrl(historyEntry.stationUuid, holder.getBindingAdapterPosition());
+            // 从数据库取该电台的图标与主页地址，命中后局部刷新该行换出真实图标
+            if (meta == null && !TextUtils.isEmpty(stationUuid)) {
+                loadStationMeta(stationUuid, holder.getBindingAdapterPosition());
             }
         } else {
             holder.imageViewStationIcon.setVisibility(View.GONE);
@@ -140,28 +147,57 @@ public class TrackHistoryAdapter extends PagingDataAdapter<TrackHistoryEntry, Tr
     }
 
     /**
-     * 异步查询单个电台主页并入缓存：缓存命中且此前缺主页时局部刷新对应行。
-     * 注： PagingDataAdapter 不允许 notifyDataSetChanged，只能按项刷新。
+     * 电台图标与主页地址的补齐结果（按 stationUuid 缓存）。
+     * 空结果同样缓存，避免「查不到」的电台在每次绑定/滚动时反复查库。
      */
-    private void loadHomePageUrl(final String stationUuid, final int adapterPosition) {
+    private static final class StationMeta {
+        final String iconUrl;
+        final String homePageUrl;
+
+        StationMeta(String iconUrl, String homePageUrl) {
+            this.iconUrl = iconUrl;
+            this.homePageUrl = homePageUrl;
+        }
+    }
+
+    /**
+     * 按 stationUuid 从数据库补齐图标与主页地址，命中后局部刷新对应行。
+     * <p>
+     * 曲目历史表只存了入库当时的 {@code stationIconUrl}，电台在数据源侧没有 favicon 字段时
+     * 该值为空，此时只能靠 {@code HomePageUrl} 抓站点 favicon——与播放器
+     * （{@code FragmentPlayerFull#loadStationIconWithFallback}）保持同一套兜底链路。
+     * <p>
+     * 注：PagingDataAdapter 不允许 notifyDataSetChanged，只能按项刷新。
+     */
+    private void loadStationMeta(final String stationUuid, final int adapterPosition) {
         database.getQueryExecutor().execute(() -> {
-            String url = homePageUrlCache.get(stationUuid);
-            if (url == null) {
-                try {
-                    DataRadioStation station = database.radioStationDao().getStationById(stationUuid);
-                    url = (station != null && !TextUtils.isEmpty(station.HomePageUrl)) ? station.HomePageUrl : "";
-                } catch (Exception e) {
-                    url = "";
+            String queriedIconUrl = "";
+            String queriedHomePageUrl = "";
+            try {
+                DataRadioStation station = database.radioStationDao().getStationById(stationUuid);
+                if (station != null) {
+                    queriedIconUrl = station.IconUrl == null ? "" : station.IconUrl;
+                    queriedHomePageUrl = station.HomePageUrl == null ? "" : station.HomePageUrl;
                 }
-                homePageUrlCache.put(stationUuid, url);
+            } catch (Exception ignore) {
+                // 查询失败按空处理，走占位图，不阻断列表
             }
-            if (!TextUtils.isEmpty(url) && activity != null && !activity.isFinishing()) {
-                activity.runOnUiThread(() -> {
-                    if (adapterPosition != RecyclerView.NO_POSITION) {
+
+            final StationMeta meta = new StationMeta(queriedIconUrl, queriedHomePageUrl);
+            if (activity == null || activity.isFinishing()) {
+                return;
+            }
+            activity.runOnUiThread(() -> {
+                stationMetaCache.put(stationUuid, meta);
+                if ((!TextUtils.isEmpty(meta.iconUrl) || !TextUtils.isEmpty(meta.homePageUrl))
+                        && adapterPosition != RecyclerView.NO_POSITION) {
+                    // 异步期间列表可能已滚动复用，位置必须仍是同一条目才刷新
+                    TrackHistoryEntry current = getItem(adapterPosition);
+                    if (current != null && stationUuid.equals(current.stationUuid)) {
                         notifyItemChanged(adapterPosition);
                     }
-                });
-            }
+                }
+            });
         });
     }
 
