@@ -20,6 +20,7 @@ import com.google.android.material.slider.Slider;
 
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessGainController;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessTrimStore;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.service.ConnectivityChecker;
 import net.programmierecke.radiodroid2.service.PauseReason;
@@ -502,7 +503,7 @@ public class FragmentPlayerSmall extends Fragment {
             } else if (itemId == R.id.action_delete_stream_history) {
                 trackHistoryRepository.deleteHistory();
             } else if (itemId == R.id.action_loudness_trim) {
-                showLoudnessTrimDialog();
+                showLoudnessTrimDialog(currentStation.StationUuid);
             }
 
             return true;
@@ -526,7 +527,7 @@ public class FragmentPlayerSmall extends Fragment {
      * 微调值由播放服务保存在内存里（不落盘），因此每次打开都按服务里的当前值初始化滑块；
      * 拖动只更新数字，点「确定」才下发，避免拖动过程中反复跨进程调用。
      */
-    private void showLoudnessTrimDialog() {
+    private void showLoudnessTrimDialog(String stationUuid) {
         final Context ctx = getContext();
         if (ctx == null) {
             return;
@@ -537,8 +538,9 @@ public class FragmentPlayerSmall extends Fragment {
         final Slider slider = content.findViewById(R.id.sliderTrim);
 
         final float maxTrim = (float) LoudnessGainController.MAX_TRIM_DB;
+        final String uuid = stationUuid;
         final float current = Math.max(-maxTrim,
-                Math.min(maxTrim, PlayerServiceUtil.getLoudnessTrimDb()));
+                Math.min(maxTrim, LoudnessTrimStore.shared.get(uuid)));
         slider.setValue(current);
         valueView.setText(formatTrimDb(ctx, current));
         slider.addOnChangeListener((s, value, fromUser) -> valueView.setText(formatTrimDb(ctx, value)));
@@ -548,9 +550,9 @@ public class FragmentPlayerSmall extends Fragment {
                 .setTitle(R.string.loudness_trim_title)
                 .setView(content)
                 .setPositiveButton(R.string.action_ok, (dialog, which) ->
-                        PlayerServiceUtil.setLoudnessTrimDb(slider.getValue()))
+                        LoudnessTrimStore.shared.set(uuid, slider.getValue()))
                 .setNeutralButton(R.string.loudness_trim_reset, (dialog, which) ->
-                        PlayerServiceUtil.setLoudnessTrimDb(0f))
+                        LoudnessTrimStore.shared.set(uuid, 0f))
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();
     }

@@ -9,8 +9,7 @@ import org.junit.Test
 /**
  * [LoudnessSessionCache] 的边界校验。
  *
- * 这份缓存是「不持久化」方案的全部状态，因此重点验证：测量门限、换流后失效、
- * 微调限幅与清除、条数上限。
+ * 这份缓存是「不持久化」方案的测量记忆，重点验证：测量门限、换流后失效、条数上限。
  */
 class LoudnessSessionCacheTest {
 
@@ -38,7 +37,6 @@ class LoudnessSessionCacheTest {
         assertFalse(cache.putLufs("", "http://a", -12f, 30f))
         assertFalse(cache.putLufs(null, "http://a", -12f, 30f))
         assertNull(cache.lufs(null, "http://a"))
-        assertEquals(0f, cache.trim(""), 0.001f)
     }
 
     @Test
@@ -50,30 +48,8 @@ class LoudnessSessionCacheTest {
         assertEquals(-12f, cache.lufs("uuid-1", "http://a")!!, 0.001f)
     }
 
-    @Test
-    fun `微调限幅在正负六分贝`() {
-        val cache = LoudnessSessionCache()
-        assertEquals(-6f, cache.setTrim("uuid-1", -30f), 0.001f)
-        assertEquals(6f, cache.setTrim("uuid-1", 30f), 0.001f)
-        assertEquals(1.5f, cache.setTrim("uuid-1", 1.5f), 0.001f)
-        assertEquals(1.5f, cache.trim("uuid-1"), 0.001f)
-    }
 
-    @Test
-    fun `微调设为零等于清除`() {
-        val cache = LoudnessSessionCache()
-        cache.setTrim("uuid-1", -3f)
-        cache.setTrim("uuid-1", 0f)
-        assertEquals(0f, cache.trim("uuid-1"), 0.001f)
-    }
 
-    @Test
-    fun `微调按电台隔离`() {
-        val cache = LoudnessSessionCache()
-        cache.setTrim("uuid-1", -3f)
-        assertEquals(-3f, cache.trim("uuid-1"), 0.001f)
-        assertEquals(0f, cache.trim("uuid-2"), 0.001f)
-    }
 
     @Test
     fun `条数超过上限时淘汰最旧的`() {
@@ -93,10 +69,8 @@ class LoudnessSessionCacheTest {
     fun `清空后全部遗忘`() {
         val cache = LoudnessSessionCache()
         cache.putLufs("uuid-1", "http://a", -12f, 30f)
-        cache.setTrim("uuid-1", -2f)
         cache.clear()
         assertNull(cache.lufs("uuid-1", "http://a"))
-        assertEquals(0f, cache.trim("uuid-1"), 0.001f)
         assertEquals(0, cache.size())
     }
 }

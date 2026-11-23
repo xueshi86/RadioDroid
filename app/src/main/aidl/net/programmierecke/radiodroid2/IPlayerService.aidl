@@ -42,10 +42,6 @@ PauseReason getPauseReason();
 boolean isNotificationActive();
 int getAudioSessionId();
 
-// 响度均衡的「本台微调」（dB）。只活在播放服务进程内，不落盘。
-float getLoudnessTrimDb();
-void setLoudnessTrimDb(float db);
-
 void enableMPD(String hostname, int port);
 void disableMPD();
 }

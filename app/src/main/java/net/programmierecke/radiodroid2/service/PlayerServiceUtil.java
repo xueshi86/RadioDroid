@@ -329,29 +329,6 @@ public class PlayerServiceUtil {
         return 0;
     }
 
-    /** 当前电台的响度微调（dB）；未连接服务或未设置时为 0。 */
-    public static float getLoudnessTrimDb() {
-        if (itsPlayerService != null) {
-            try {
-                return itsPlayerService.getLoudnessTrimDb();
-            } catch (RemoteException e) {
-                Log.e("", "" + e);
-            }
-        }
-        return 0f;
-    }
-
-    /** 设置当前电台的响度微调（dB），立即生效，不落盘。 */
-    public static void setLoudnessTrimDb(float db) {
-        if (itsPlayerService != null) {
-            try {
-                itsPlayerService.setLoudnessTrimDb(db);
-            } catch (RemoteException e) {
-                Log.e("", "" + e);
-            }
-        }
-    }
-
     public static @NonNull
     StreamLiveInfo getMetadataLive() {
         if (itsPlayerService != null) {

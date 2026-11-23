@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 本台响度微调对话框（v1.15）：
      滑块范围 ±6 dB、步进 0.5 dB，叠加在实测增益上；只影响当前电台，
-     且不落盘（关掉应用即复位），因此说明里明确写了「微调不保存」。 -->
+     且不落盘（关掉应用即复位），因此说明里明确写了「微调不保存」。
+     刻意不引用 ?attr/sliderXxxColor 系列主题属性：这些属性依赖运行时叠加的配色预设，
+     在对话框窗口的主题链里不一定可解析，曾导致 Slider 构造时抛
+     UnsupportedOperationException（Failed to resolve attribute）。用 Material 默认取色即可。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -33,13 +36,7 @@
         android:stepSize="0.5"
         android:valueFrom="-6"
         android:valueTo="6"
-        app:haloColor="?attr/sliderHaloColor"
-        app:labelBehavior="gone"
-        app:thumbColor="?attr/sliderThumbColor"
-        app:tickColorActive="?attr/sliderTickColor"
-        app:tickColorInactive="?attr/sliderTickInactiveColor"
-        app:trackColorActive="?attr/sliderTrackActiveColor"
-        app:trackColorInactive="?attr/sliderTrackInactiveColor" />
+        app:labelBehavior="gone" />
 
     <TextView
         android:id="@+id/textViewTrimHint"
