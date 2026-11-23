@@ -9,11 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 *2026-11-15*
 
-**修复页签内列表上拉被误判为左右翻页**
+**修复页签内列表上下滑动被误判为左右翻页**
 
-- **现象**：本地电台、访问排行、投票排行、最近更新、搜索页签中，上拉加载下一页时手指稍带角度（尤其向右上方划动）会被识别为翻页，列表滚动中断并回弹
-- **原因**：页签内容嵌在 ViewPager2 内，其内部水平 RecyclerView 在事件拦截阶段只比较水平位移与 `touchSlop`，不比较水平/垂直位移大小，斜向滑动即被抢走事件
-- **修复**：新增 `VerticalPrioritySwipeRefreshLayout`（`fragment_stations`/`fragment_multi_search` 两处列表容器换用），`ACTION_DOWN` 时先声明手势归属本列表，位移方向明确为水平后再放行给 ViewPager2——垂直滚动始终优先，左右翻页仍可用
+- **现象**：本地电台、访问排行、投票排行、最近更新、搜索页签中，上拉加载下一页或下拉时手指稍带角度就会被识别为翻页，列表滚动中断并回弹
+- **原因**：页签内容嵌在 ViewPager2 内，其内部水平 RecyclerView 在事件拦截阶段只比较水平位移与 `touchSlop`，不比较水平/垂直位移大小，斜向滑动即被抢走事件。首版补偿实现（按下即声明归属、`|dx| > |dy|` 即放行）存在两处硬伤：一是没有 touchSlop 门槛，按下后首个 `MOVE` 事件的 1~2px 抖动即可让判断成立，立刻交还父级；二是 `requestDisallowInterceptTouchEvent` 放开后无法收回（父级已拦截，子 View 只会收到 `CANCEL`），一次误判即整段手势失效，故上下滑动几乎必然误翻页
+- **修复**：`VerticalPrioritySwipeRefreshLayout` 重写方向判定——①位移越过 `touchSlop` 才判定，观察期内不动归属；②水平位移须达垂直位移的 1.5 倍（纵向滚动的斜向抖动比值通常 0.6~0.9，真实翻页手势普遍大于 3）才认作翻页并交还 ViewPager2；③判给列表即锁定至手势结束，灰区一律归列表，逐帧重申拦截标志防止嵌套滚动中途被复位；④多指按下直接判给列表
+
+**修复无 SIM 卡设备闹钟取不到「本地电台」首台**
+
+- **现象**：WiFi-only 设备（平板/无卡手机）首次安装、播放历史为空时创建闹钟，不会从「本地电台」页自动取台，只能走数据库兜底查询
+- **原因**：`getLocalStationsFragment()` 用固定下标 `IDX_LOCAL` 换算 FragmentStateAdapter 的 `itemId`；而「本地电台」页仅在能取到国家码时才加入页签，无 SIM 且无网络国家码时该页不存在、adapter 列表整体左移，定位到的是「访问排行」页，被 `instanceof` 挡下后回退到未 attach 的空实例
+- **修复**：改为按实例在 adapter 中的实际下标定位（新增 `indexOf`），页面不存在或尚未 attach 时返回 null，由调用方走原有数据库兜底链路
 
 **导入文件时定位到上次导出目录**
 

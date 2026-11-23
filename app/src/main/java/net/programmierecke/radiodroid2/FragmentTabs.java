@@ -121,16 +121,27 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
     /**
      * 提供"本地电台"页实例，供 ActivityMain 在无播放历史时获取用户当前显示的本地电台列表。
      */
+    /**
+     * 提供"本地电台"页实例，供 ActivityMain 在无播放历史时获取用户当前显示的本地电台列表。
+     *
+     * <p>不能用 {@code IDX_LOCAL} 直接当 adapter 下标：「本地电台」页只有在能取到国家码时才加入
+     * 页签，WiFi-only 设备（{@code getCountryCode()} 为 null）下该页不存在，{@code mFragmentList}
+     * 整体左移，按 {@code IDX_LOCAL} 定位会拿到「访问排行」页。
+     *
+     * <p>返回 null 表示该页当前不可用（未加入页签，或尚未 attach），调用方应走数据库兜底查询。
+     */
     public FragmentLocalStations getLocalStationsFragment() {
-        // 优先按 FragmentStateAdapter 的 tag 取真正显示中的实例（配置重建后
-        // fragments[] 里的新实例未被 attach），兜底回退到预创建实例
-        if (viewPagerAdapter != null) {
-            Fragment shown = getChildFragmentManager().findFragmentByTag("f" + viewPagerAdapter.getItemId(IDX_LOCAL));
-            if (shown instanceof FragmentLocalStations) {
-                return (FragmentLocalStations) shown;
-            }
+        if (viewPagerAdapter == null) {
+            return null;
         }
-        return (FragmentLocalStations) fragments[IDX_LOCAL];
+        int index = viewPagerAdapter.indexOf(fragments[IDX_LOCAL]);
+        if (index < 0) {
+            return null;
+        }
+        // FragmentStateAdapter 实际显示的是 FragmentManager 按 "f"+itemId tag 复用的实例；
+        // 配置重建后 fragments[] 里的新实例并未被 attach，直接返回它会拿到空列表
+        Fragment shown = getChildFragmentManager().findFragmentByTag("f" + viewPagerAdapter.getItemId(index));
+        return shown instanceof FragmentLocalStations ? (FragmentLocalStations) shown : null;
     }
 
     private String getCountryCode() {
@@ -240,6 +251,11 @@ public class FragmentTabs extends Fragment implements IFragmentRefreshable, IFra
         CharSequence pageTitleText(int position) {
             Resources res = getResources();
             return res.getString(mFragmentTitleList.get(position));
+        }
+
+        /** 返回该 Fragment 在 adapter 中的实际下标，未加入时返回 -1 */
+        int indexOf(Fragment fragment) {
+            return mFragmentList.indexOf(fragment);
         }
     }
 }
