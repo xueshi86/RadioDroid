@@ -18,6 +18,7 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -93,13 +94,12 @@ import net.programmierecke.radiodroid2.webdav.WebDavBackupType;
 import net.programmierecke.radiodroid2.webdav.WebDavBackupWorker;
 import net.programmierecke.radiodroid2.webdav.WebDavClient;
 import net.programmierecke.radiodroid2.webdav.WebDavException;
+import net.programmierecke.radiodroid2.utils.DocumentPicker;
 import net.programmierecke.radiodroid2.webdav.WebDavSettings;
 import net.programmierecke.radiodroid2.webdav.WebDavSettingsStore;
 
 import static net.programmierecke.radiodroid2.ActivityMain.FRAGMENT_FROM_BACKSTACK;
 import static net.programmierecke.radiodroid2.service.PlayerService.PLAYER_SERVICE_TIMER_FINISHED;
-
-import android.os.PowerManager;
 
 public class FragmentSettings extends FragmentSettingsDatabase implements SharedPreferences.OnSharedPreferenceChangeListener, IApplicationSelected, PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
 
@@ -277,7 +277,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
         // 初始化文件选择器（使用OpenDocument替代GetContent，兼容Android 13+）
         filePickerLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocument(),
+            new DocumentPicker.OpenDocumentAtLastExport(DocumentPicker.KEY_DATABASE),
             uri -> {
                 if (uri != null) {
                     importDatabase(uri);
@@ -313,7 +313,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
         // 设置备份文件导入选择器（OpenDocument，不做 MIME 过滤，与数据库导入一致）
         importSettingsLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocument(),
+            new DocumentPicker.OpenDocumentAtLastExport(DocumentPicker.KEY_SETTINGS),
             uri -> {
                 if (uri != null) {
                     importSettings(uri);
@@ -336,7 +336,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
         // 电台备注导入选择器（OpenDocument，不做 MIME 过滤）
         importNotesLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocument(),
+            new DocumentPicker.OpenDocumentAtLastExport(DocumentPicker.KEY_NOTES),
             uri -> {
                 if (uri != null) {
                     importNotesFromUri(uri);
@@ -359,7 +359,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
         // 收藏电台导入选择器：不做 MIME 过滤，由解析阶段校验文件
         importFavouritesLauncher = registerForActivityResult(
-            new ActivityResultContracts.OpenDocument(),
+            new DocumentPicker.OpenDocumentAtLastExport(DocumentPicker.KEY_FAVOURITES),
             uri -> {
                 if (uri != null) {
                     prepareFavouritesImportFromUri(uri);

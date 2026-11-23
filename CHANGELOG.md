@@ -9,6 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 *2026-11-15*
 
+**修复页签内列表上拉被误判为左右翻页**
+
+- **现象**：本地电台、访问排行、投票排行、最近更新、搜索页签中，上拉加载下一页时手指稍带角度（尤其向右上方划动）会被识别为翻页，列表滚动中断并回弹
+- **原因**：页签内容嵌在 ViewPager2 内，其内部水平 RecyclerView 在事件拦截阶段只比较水平位移与 `touchSlop`，不比较水平/垂直位移大小，斜向滑动即被抢走事件
+- **修复**：新增 `VerticalPrioritySwipeRefreshLayout`（`fragment_stations`/`fragment_multi_search` 两处列表容器换用），`ACTION_DOWN` 时先声明手势归属本列表，位移方向明确为水平后再放行给 ViewPager2——垂直滚动始终优先，左右翻页仍可用
+
+**导入文件时定位到上次导出目录**
+
+- **现象**：导出收藏（或数据库/设置/备注）到某文件夹后，导入时系统文件选择器仍从默认位置开始，需逐级翻找
+- **原因**：系统文档选择器对 `ACTION_CREATE_DOCUMENT` 与 `ACTION_OPEN_DOCUMENT` 分别记忆位置，两者不共享
+- **修复**：新增 `utils/DocumentPicker`，导出成功后记录文件位置（收藏/数据库/设置/备注四个独立键），导入时通过 `DocumentsContract.EXTRA_INITIAL_URI`（API 26+）把选择器定位到该目录；收藏导出导入覆盖设置页与主页菜单两个入口；低版本系统忽略该参数，行为不变
+
 **播放内核迁移至 AndroidX Media3（重大底层变更）**
 
 - **迁移**：播放内核由已停止维护的独立版 ExoPlayer 2.18.2（`com.google.android.exoplayer2`，2023-03 后无任何修复）整体迁移至官方接续维护的 **AndroidX Media3 1.11.1**（`androidx.media3`，与 ExoPlayer 同源代码），共迁移 7 个源文件（ExoPlayerWrapper、IcyDataSource、RadioDataSourceFactory、HardwareFirstMediaCodecSelector、ShoutcastInfo、RecordingsAdapter、IcyDataSourceTest），项目内已无旧包残留

@@ -72,6 +72,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import net.programmierecke.radiodroid2.utils.DocumentPicker;
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager;
 import net.programmierecke.radiodroid2.backup.SettingsBackupHelper;
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected;
@@ -389,6 +390,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                     }
                     outputStream.flush();
                 }
+                DocumentPicker.rememberExport(context, DocumentPicker.KEY_DATABASE, uri);
                 activity.runOnUiThread(() -> {
                     if (progressDialog.isShowing()) {
                         progressDialog.dismiss();

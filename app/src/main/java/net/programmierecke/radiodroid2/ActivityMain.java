@@ -60,6 +60,7 @@ import com.rustamg.filedialogs.FileDialog;
 import com.rustamg.filedialogs.OpenFileDialog;
 import com.rustamg.filedialogs.SaveFileDialog;
 
+import net.programmierecke.radiodroid2.utils.DocumentPicker;
 import net.programmierecke.radiodroid2.alarm.FragmentAlarm;
 import net.programmierecke.radiodroid2.station.FragmentLocalStations;
 import net.programmierecke.radiodroid2.station.FragmentMultiSearch;
@@ -888,6 +889,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                 if (errorHolder[0] != null) {
                     Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_save_file_failed, errorHolder[0]), Toast.LENGTH_LONG).show();
                 } else if (result) {
+                    DocumentPicker.rememberExport(ActivityMain.this, DocumentPicker.KEY_FAVOURITES, finalUri);
                     Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_ok, getString(R.string.export_type_file), fileNameHolder[0]), Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_nok, getString(R.string.export_type_file), fileNameHolder[0]), Toast.LENGTH_LONG).show();
@@ -1037,6 +1039,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("audio/x-mpegurl");
             intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+            DocumentPicker.applyInitialUri(this, intent, DocumentPicker.KEY_FAVOURITES);
             saveFileLauncher.launch(intent);
         } else {
             // API 16-18 使用自定义文件对话框，需先申请存储权限
@@ -1057,6 +1060,8 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             // 文件有效性在 LoadM3U 解析阶段保证（无效行自动跳过）。
             intent.setType("*/*");
             intent.putExtra(Intent.EXTRA_TITLE, "playlist.m3u");
+            // 定位到上次导出收藏的目录，避免用户从根目录开始翻找
+            DocumentPicker.applyInitialUri(this, intent, DocumentPicker.KEY_FAVOURITES);
             loadFileLauncher.launch(intent);
         } else {
             // API 16-18 使用自定义文件对话框，需先申请存储权限

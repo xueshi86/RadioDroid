@@ -71,6 +71,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.programmierecke.radiodroid2.utils.DocumentPicker;
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager;
 import net.programmierecke.radiodroid2.backup.SettingsBackupHelper;
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected;
@@ -97,8 +98,6 @@ import net.programmierecke.radiodroid2.webdav.WebDavSettingsStore;
 
 import static net.programmierecke.radiodroid2.ActivityMain.FRAGMENT_FROM_BACKSTACK;
 import static net.programmierecke.radiodroid2.service.PlayerService.PLAYER_SERVICE_TIMER_FINISHED;
-
-import android.os.PowerManager;
 
 public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
     protected final Handler webDavHandler = new Handler(Looper.getMainLooper());
@@ -257,6 +256,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
             }
             final int exportedCount = count;
             final Exception error = failure;
+            if (error == null) {
+                DocumentPicker.rememberExport(context, DocumentPicker.KEY_SETTINGS, uri);
+            }
             activity.runOnUiThread(() -> {
                 if (progressDialog.isShowing()) progressDialog.dismiss();
                 if (!isAdded()) return;
@@ -451,6 +453,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
             }
             final Exception error = failure;
             final int exportedCount = count;
+            if (error == null) {
+                DocumentPicker.rememberExport(context, DocumentPicker.KEY_NOTES, uri);
+            }
             activity.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (error == null) {
@@ -598,6 +603,9 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
             }
             final Exception error = failure;
             final int exportedCount = count;
+            if (error == null) {
+                DocumentPicker.rememberExport(context, DocumentPicker.KEY_FAVOURITES, uri);
+            }
             activity.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (error == null) {

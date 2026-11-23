@@ -193,7 +193,7 @@
     </ScrollView>
 
     <!-- 电台列表 -->
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    <net.programmierecke.radiodroid2.ui.VerticalPrioritySwipeRefreshLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -280,5 +280,5 @@
 
         </FrameLayout>
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </net.programmierecke.radiodroid2.ui.VerticalPrioritySwipeRefreshLayout>
 </LinearLayout>
