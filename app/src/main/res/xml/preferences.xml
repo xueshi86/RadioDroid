@@ -452,6 +452,12 @@
             android:key="settings_audio_offload"
             android:title="@string/settings_audio_offload_title"
             android:summary="@string/settings_audio_offload_summary_unsupported" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="settings_loudness_leveling"
+            android:title="@string/settings_loudness_leveling_title"
+            android:summary="@string/settings_loudness_leveling_summary" />
     </PreferenceScreen>
 
     <PreferenceScreen android:title="@string/pref_lyrics_category"

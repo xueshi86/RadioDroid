@@ -966,4 +966,8 @@
     <string name="station_switch_tab_history">我的历史</string>
     <string name="station_switch_show_all">显示全部</string>
     <string name="station_switch_empty">暂无电台</string>
+    <string name="settings_loudness_leveling_title">响度均衡</string>
+    <string name="settings_loudness_leveling_summary">按电台实测响度自动衰减偏响的电台，让换台时音量更接近（只衰减、不提升）。首次播放某台时约半分钟内逐步收敛到位。</string>
+    <string name="settings_loudness_leveling_summary_conflict">音频卸载已开启：两者互斥，开启响度均衡后卸载不再生效。</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">响度均衡开启期间音频卸载不可用（响度测量必须在解码链内进行）。</string>
 </resources>

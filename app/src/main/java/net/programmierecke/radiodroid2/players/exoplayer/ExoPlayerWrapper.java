@@ -52,6 +52,7 @@ import net.programmierecke.radiodroid2.station.BufferSettingsDialog;
 import net.programmierecke.radiodroid2.station.BufferStrategy;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.players.PlayerWrapper;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessRenderersFactory;
 import net.programmierecke.radiodroid2.recording.RecordableListener;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
@@ -257,15 +258,29 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         SharedPreferences prefsBuild =
                 PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         boolean hardwareFirst = prefsBuild.getBoolean("settings_hardware_decoder_first", true);
+        boolean loudnessLeveling = prefsBuild.getBoolean("settings_loudness_leveling", false);
         boolean audioOffload = prefsBuild.getBoolean("settings_audio_offload", false)
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
 
+        // 响度均衡依赖解码链内的 AudioProcessor，而音频卸载把 PCM 直通硬件、处理器不会执行，
+        // 二者互斥：开启响度均衡时强制关闭 offload（设置页有对应说明）
+        if (loudnessLeveling && audioOffload) {
+            audioOffload = false;
+            Log.i(TAG, "Loudness leveling on: audio offload forced off (mutually exclusive)");
+        }
+
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(context)
                 .setLoadControl(loadControl);
-        if (hardwareFirst) {
-            DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(context);
-            renderersFactory.setMediaCodecSelector(new HardwareFirstMediaCodecSelector());
-            renderersFactory.setEnableDecoderFallback(true);
+        if (hardwareFirst || loudnessLeveling) {
+            // 响度均衡需要自定义音频链，直接用其 RenderersFactory 承载（它继承
+            // DefaultRenderersFactory，硬解选择器仍可照常配置）
+            DefaultRenderersFactory renderersFactory = loudnessLeveling
+                    ? new LoudnessRenderersFactory(context, stationUuid)
+                    : new DefaultRenderersFactory(context);
+            if (hardwareFirst) {
+                renderersFactory.setMediaCodecSelector(new HardwareFirstMediaCodecSelector());
+                renderersFactory.setEnableDecoderFallback(true);
+            }
             playerBuilder.setRenderersFactory(renderersFactory);
         }
         player = playerBuilder.build();

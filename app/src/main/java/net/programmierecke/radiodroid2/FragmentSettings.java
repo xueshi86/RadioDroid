@@ -456,12 +456,27 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
             // 音频卸载为实验性功能：仅在设备支持时允许开启并展示副作用说明，否则显示为禁用状态
             SwitchPreferenceCompat offloadPref = findPreference("settings_audio_offload");
+            final boolean offloadSupported = OffloadSupportDetector.isSupported(getContext());
             if (offloadPref != null) {
-                boolean offloadSupported = OffloadSupportDetector.isSupported(getContext());
                 offloadPref.setEnabled(offloadSupported);
                 offloadPref.setSummary(offloadSupported
                         ? R.string.settings_audio_offload_summary_supported
                         : R.string.settings_audio_offload_summary_unsupported);
+            }
+
+            // 响度均衡需要在解码链内挂 AudioProcessor，而音频卸载会把 PCM 直通硬件、处理器
+            // 根本不会执行，两者互斥：开启响度均衡时自动关闭并禁用卸载开关
+            SwitchPreferenceCompat loudnessPref = findPreference("settings_loudness_leveling");
+            if (loudnessPref != null) {
+                applyLoudnessOffloadExclusion(loudnessPref, offloadPref, offloadSupported, loudnessPref.isChecked());
+                loudnessPref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                    @Override
+                    public boolean onPreferenceChange(Preference preference, Object newValue) {
+                        applyLoudnessOffloadExclusion(loudnessPref, offloadPref, offloadSupported,
+                                Boolean.TRUE.equals(newValue));
+                        return true;
+                    }
+                });
             }
         } else if (s.equals("pref_category_lyrics")) {
             setupLyricsSourceMode();
@@ -1438,6 +1453,34 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         } catch (PackageManager.NameNotFoundException e) {
             return packageName;
         }
+    }
+
+    /**
+     * 应用「响度均衡 ↔ 音频卸载」互斥关系的界面呈现。
+     *
+     * 响度均衡需要在解码链内挂 AudioProcessor 测量 PCM，而音频卸载把数据直通硬件、
+     * 处理器不会执行。因此开启响度均衡时自动关闭卸载，并在两个条目上都给出说明。
+     *
+     * @param loudnessEnabled 响度均衡开关的当前（或即将生效的）状态
+     */
+    private void applyLoudnessOffloadExclusion(SwitchPreferenceCompat loudnessPref,
+                                               SwitchPreferenceCompat offloadPref,
+                                               boolean offloadSupported,
+                                               boolean loudnessEnabled) {
+        final boolean offloadWasOn = offloadPref != null && offloadPref.isChecked();
+        if (loudnessEnabled && offloadWasOn) {
+            offloadPref.setChecked(false);
+        }
+        if (offloadPref != null) {
+            offloadPref.setEnabled(!loudnessEnabled && offloadSupported);
+            offloadPref.setSummary(loudnessEnabled
+                    ? R.string.settings_audio_offload_summary_blocked_by_loudness
+                    : (offloadSupported ? R.string.settings_audio_offload_summary_supported
+                                        : R.string.settings_audio_offload_summary_unsupported));
+        }
+        loudnessPref.setSummary(loudnessEnabled && offloadWasOn
+                ? R.string.settings_loudness_leveling_summary_conflict
+                : R.string.settings_loudness_leveling_summary);
     }
 
     private void showSleepTimerDialog() {

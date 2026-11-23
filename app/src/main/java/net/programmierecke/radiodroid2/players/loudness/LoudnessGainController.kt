@@ -1,0 +1,104 @@
+package net.programmierecke.radiodroid2.players.loudness
+
+import kotlin.math.abs
+import kotlin.math.pow
+
+/**
+ * 按台响度补偿的增益决策器（纯逻辑，无 Android 依赖，可直接单测）。
+ *
+ * 设计取舍（方案 B' v2）：主诉是「跨台切换时响度跳变」，解法是**按台静态增益**，
+ * 而不是台内动态压缩。因此：
+ * - 只衰减、不提升：增益上限锁在 0dB（系数 1.0）。提升相当于放大已经接近满刻度的
+ *   MP3/AAC 流，极易削波，且需要限幅器兜底；衰减则天然安全。
+ * - 死区 ±[deadZoneLu] LU：测量误差与节目自身起伏都在这个量级，不进出死区反复抖动。
+ * - 收敛限速 [maxStepDbPerSecond]：从首听默认值爬到目标不会产生可听突变。
+ * - 切台时若已有历史测量，[snapTo]直接到位，不做 30s 渐变。
+ *
+ * 目标响度取 [DEFAULT_TARGET_LUFS]：比多数网络电台的实测值更轻一档，
+ * 保证「只衰减」策略下仍有可观的调整余地。
+ */
+class LoudnessGainController(
+    private val targetLufs: Double = DEFAULT_TARGET_LUFS,
+    private val maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
+    private val deadZoneLu: Double = DEFAULT_DEAD_ZONE_LU,
+    private val maxStepDbPerSecond: Double = DEFAULT_MAX_STEP_DB_PER_SECOND,
+) {
+
+    companion object {
+        /** 目标响度（LUFS）。 */
+        const val DEFAULT_TARGET_LUFS = -16.0
+
+        /** 最大衰减量（dB，正数表示衰减上限）。 */
+        const val DEFAULT_MAX_ATTENUATION_DB = 12.0
+
+        /** 死区（LU）：目标与实际相差在此范围内不做调整。 */
+        const val DEFAULT_DEAD_ZONE_LU = 1.5
+
+        /** 每秒最大增益变化量（dB/s）。 */
+        const val DEFAULT_MAX_STEP_DB_PER_SECOND = 1.0
+
+        /**
+         * 首听默认增益（dB）。测量未完成前先保守衰减，避免一上来就比别的台响；
+         * 测得结果后按限速收敛到目标。
+         */
+        const val INITIAL_GAIN_DB = -4.0
+
+        /** dB → 线性系数（限幅在 0~1，调用方再与音量相乘）。 */
+        @JvmStatic
+        fun dBToFactor(db: Double): Float = 10.0.pow(db / 20.0).toFloat().coerceIn(0f, 1f)
+    }
+
+    /** 当前生效的增益（dB，≤ 0）。 */
+    var currentGainDb: Double = INITIAL_GAIN_DB
+        private set
+
+    /**
+     * 测量值对应的目标增益（dB）。
+     *
+     * @param measuredLufs 实测积分响度；null/非有限值表示尚无有效测量，维持 0dB 不动
+     */
+    fun targetGainDb(measuredLufs: Double?): Double {
+        if (measuredLufs == null || !measuredLufs.isFinite()) {
+            return 0.0
+        }
+        val delta = targetLufs - measuredLufs
+        if (abs(delta) <= deadZoneLu) {
+            return 0.0
+        }
+        // 只衰减：正偏差（电台比目标轻）一律不提升
+        return delta.coerceIn(-maxAttenuationDb, 0.0)
+    }
+
+    /**
+     * 按限速逼近目标。
+     *
+     * @param measuredLufs   当前实测积分响度
+     * @param elapsedSeconds 距上次调用的秒数
+     * @return 调整后的当前增益（dB）
+     */
+    fun update(measuredLufs: Double?, elapsedSeconds: Double): Double {
+        val target = targetGainDb(measuredLufs)
+        val maxStep = maxStepDbPerSecond * elapsedSeconds.coerceAtLeast(0.0)
+        val diff = target - currentGainDb
+        currentGainDb += diff.coerceIn(-maxStep, maxStep)
+        return currentGainDb
+    }
+
+    /**
+     * 直接跳到某响度对应的增益（切台且已有历史测量时使用），不做渐变。
+     *
+     * @return 跳转后的增益（dB）
+     */
+    fun snapTo(measuredLufs: Double?): Double {
+        currentGainDb = targetGainDb(measuredLufs)
+        return currentGainDb
+    }
+
+    /** 重置为首听默认值。 */
+    fun reset() {
+        currentGainDb = INITIAL_GAIN_DB
+    }
+
+    /** 当前增益对应的线性系数（0~1）。 */
+    fun gainFactor(): Float = dBToFactor(currentGainDb)
+}

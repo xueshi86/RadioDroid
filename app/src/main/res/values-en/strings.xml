@@ -730,4 +730,8 @@ The app will automatically restart to load the new database.</string>
     <string name="station_switch_tab_history">My history</string>
     <string name="station_switch_show_all">Show all</string>
     <string name="station_switch_empty">No stations</string>
+    <string name="settings_loudness_leveling_title">Loudness leveling</string>
+    <string name="settings_loudness_leveling_summary">Automatically attenuates stations that measure louder than the target, so switching stations keeps a similar volume (attenuation only, never boosts). Converges within about half a minute on first play.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Audio offload is on: the two are mutually exclusive. Offload stops working while loudness leveling is enabled.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on (measurement must run inside the decode chain).</string>
 </resources>

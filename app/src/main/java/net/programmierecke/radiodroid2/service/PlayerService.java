@@ -28,6 +28,7 @@ import android.media.audiofx.AudioEffect;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
@@ -75,6 +76,10 @@ import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.players.PlayState;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessGainController;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessMeter;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessMonitor;
+import net.programmierecke.radiodroid2.players.loudness.LoudnessProfileStore;
 import net.programmierecke.radiodroid2.playlist.PlaylistParser;
 import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
@@ -280,6 +285,66 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private boolean fadeInSavedMappingEnabled = true;
     /** 线性渐入的目标稳态增益：volume=100 经指数映射并限幅后的值 */
     private float fadeInSteadyGain = 1f;
+
+    // ---- 响度均衡（按电台实测 LUFS，只衰减） ----
+    /** 轮询间隔：每 100ms 结算一块，1s 一次足够让增益平滑跟上 */
+    private static final long LOUDNESS_TICK_INTERVAL_MS = 1000;
+    /** 测量结果落盘间隔：避免每秒写 SharedPreferences */
+    private static final long LOUDNESS_PROFILE_SAVE_INTERVAL_MS = 5000;
+
+    private final LoudnessGainController loudnessController = new LoudnessGainController();
+    private LoudnessProfileStore loudnessProfileStore;
+    private boolean loudnessLevelingEnabled = false;
+    private long lastLoudnessTickMs = 0L;
+    private long lastLoudnessProfileSaveMs = 0L;
+
+    /**
+     * 响度跟踪循环：读实测积分响度 → 限速逼近目标增益 → 应用到播放器 → 定期落盘。
+     */
+    private final Runnable loudnessTickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!loudnessLevelingEnabled || currentStation == null) {
+                return;
+            }
+
+            final long now = SystemClock.elapsedRealtime();
+            final double elapsedSeconds = lastLoudnessTickMs == 0L ? 0.0 : (now - lastLoudnessTickMs) / 1000.0;
+            lastLoudnessTickMs = now;
+
+            final String stationUuid = currentStation.StationUuid;
+            // 切台时旧播放器延迟 100ms 释放，此窗口内的读数属于上一台，必须丢弃
+            if (stationUuid == null || !stationUuid.equals(LoudnessMonitor.INSTANCE.sessionStationUuid())) {
+                handler.postDelayed(this, LOUDNESS_TICK_INTERVAL_MS);
+                return;
+            }
+
+            final Float integrated = LoudnessMonitor.INSTANCE.integratedLufs();
+            loudnessController.update(integrated != null ? integrated.doubleValue() : null, elapsedSeconds);
+            applyLoudnessGainToPlayer();
+
+            final float measuredSeconds = LoudnessMonitor.INSTANCE.measuredSeconds();
+            final boolean measurementFinished = measuredSeconds >= LoudnessMeter.MAX_INTEGRATION_SECONDS;
+            // 测量到上限后积分不再变化，此时补写一次终值（-1 表示已写过，不再重复落盘）
+            final boolean shouldSave = integrated != null
+                    && measuredSeconds >= LoudnessProfileStore.MIN_MEASURED_SECONDS
+                    && (measurementFinished
+                        ? lastLoudnessProfileSaveMs >= 0
+                        : now - lastLoudnessProfileSaveMs >= LOUDNESS_PROFILE_SAVE_INTERVAL_MS);
+            if (shouldSave) {
+                // 首次落盘打一条诊断日志：真机上据此确认测量链路确实在工作
+                if (lastLoudnessProfileSaveMs == 0L) {
+                    Log.i("PlayerService", "Loudness profile: uuid=" + stationUuid
+                            + ", lufs=" + integrated + ", measured=" + measuredSeconds + "s"
+                            + ", gain=" + loudnessController.getCurrentGainDb() + "dB");
+                }
+                lastLoudnessProfileSaveMs = measurementFinished ? -1L : now;
+                loudnessProfileStore.put(stationUuid, integrated, measuredSeconds);
+            }
+
+            handler.postDelayed(this, LOUDNESS_TICK_INTERVAL_MS);
+        }
+    };
 
     private boolean notificationIsActive = false;
 
@@ -659,6 +724,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         radioPlayer = new RadioPlayer(PlayerService.this);
         radioPlayer.setPlayerListener(this);
         radioPlayer.setVolumeMappingEnabled(sharedPref.getBoolean("enable_volume_mapping", true));
+        loudnessProfileStore = new LoudnessProfileStore(sharedPref);
+        loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);
 
         preferenceChangeListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
             @Override
@@ -669,6 +736,14 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                         radioPlayer.setVolumeMappingEnabled(enabled);
                         updateVolumeGain();
                         radioPlayer.refreshVolume();
+                    }
+                } else if ("settings_loudness_leveling".equals(key)) {
+                    loudnessLevelingEnabled = sharedPreferences.getBoolean(key, false);
+                    if (currentStation != null && !currentIsAlarm) {
+                        // 开关切换立即生效：开启时按已有档案到位并开始测量，关闭时恢复原音量
+                        prepareLoudnessForStation(false);
+                    } else {
+                        applyLoudnessGainToPlayer();
                     }
                 }
             }
@@ -962,6 +1037,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         currentIsAlarm = isAlarm;
         alarmFadeApplied = false;
 
+        prepareLoudnessForStation(isAlarm);
+
         if (Utils.shouldLoadIcons(itsContext))
             downloadRadioIcon();
 
@@ -982,6 +1059,47 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 radioPlayer.play(currentStation, isAlarm);
             }
         }
+    }
+
+    /**
+     * 按当前电台准备响度增益。
+     *
+     * 有历史档案的电台直接到位（切台不经历 30s 渐变）；没有档案的从首听默认 -4dB 起步，
+     * 边测边按 1dB/s 收敛。闹钟播放不参与响度均衡——响铃需要足够音量，不该被衰减。
+     */
+    private void prepareLoudnessForStation(boolean isAlarm) {
+        loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);
+        loudnessController.reset();
+        lastLoudnessTickMs = 0L;
+        lastLoudnessProfileSaveMs = 0L;
+
+        final boolean applyForThisStation = loudnessLevelingEnabled && !isAlarm && currentStation != null;
+        if (applyForThisStation) {
+            LoudnessProfileStore.Profile profile = loudnessProfileStore.get(currentStation.StationUuid);
+            if (profile != null) {
+                loudnessController.snapTo((double) profile.getLufs());
+                Log.i("PlayerService", "Loudness profile restored: uuid=" + currentStation.StationUuid
+                        + ", lufs=" + profile.getLufs() + ", gain="
+                        + loudnessController.getCurrentGainDb() + "dB");
+            }
+        }
+        applyLoudnessGainToPlayer();
+
+        if (applyForThisStation) {
+            handler.removeCallbacks(loudnessTickRunnable);
+            handler.postDelayed(loudnessTickRunnable, LOUDNESS_TICK_INTERVAL_MS);
+        } else {
+            handler.removeCallbacks(loudnessTickRunnable);
+        }
+    }
+
+    /** 把当前决策出的响度系数下发到播放器（关闭或闹钟播放时固定为 1.0）。 */
+    private void applyLoudnessGainToPlayer() {
+        if (radioPlayer == null) {
+            return;
+        }
+        final boolean active = loudnessLevelingEnabled && !currentIsAlarm && currentStation != null;
+        radioPlayer.setLoudnessGain(active ? loudnessController.gainFactor() : 1f);
     }
 
     public void pause(PauseReason pauseReason) {
@@ -1116,6 +1234,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         this.pauseReason = PauseReason.NONE;
         this.notificationIsActive = false;
+
+        handler.removeCallbacks(loudnessTickRunnable);
 
         liveInfo = new StreamLiveInfo(null);
         streamInfo = null;
