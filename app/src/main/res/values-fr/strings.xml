@@ -935,4 +935,5 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="update_system_paused">Mise à jour suspendue par le système, reprise en attente...</string>
     <string name="warning_low_battery">Batterie faible (%1$d%%), veuillez brancher le chargeur avant de mettre à jour la base de données</string>
     <string name="warning_low_external_storage">Stockage externe faible, veuillez libérer de l\'espace pour que la mise à jour se déroule correctement</string>
+    <string name="content_desc_scroll_to_top">Faire défiler vers le haut</string>
 </resources>

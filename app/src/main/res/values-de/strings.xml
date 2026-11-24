@@ -913,4 +913,5 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="warning_low_battery">Geringer Akkustand (%1$d%%), bitte Ladegerät anschließen, bevor die Datenbank aktualisiert wird</string>
     <string name="warning_low_external_storage">Zu wenig externer Speicher, bitte etwas Platz freigeben, damit die Aktualisierung reibungslos abgeschlossen werden kann</string>
     <string name="warning_no_network_trying_resume">Keine Netzwerkverbindung. Fortsetzung wird versucht, sobald die Verbindung wiederhergestellt ist.</string>
+    <string name="content_desc_scroll_to_top">Nach oben scrollen</string>
 </resources>

@@ -372,10 +372,6 @@
     <string name="settings_recordings">Записи</string>
     <string name="settings_record_name_formatting">Формат имени</string>
 
-    <string name="settings_record_name_formatting_default" translatable="false">${station}_${artist}_${track}_${date}_${time}</string>
-    <string name="settings_record_name_formatting_1" translatable="false">${station}_${artist}_${track}</string>
-    <string name="settings_record_name_formatting_2" translatable="false">${station}_${date}_${time}</string>
-    <string name="settings_record_name_formatting_3" translatable="false">${index}_${station}_${date}</string>
 
     <string name="settings_record_name_formatting_default_display">станция_исполнитель_трек_дата_время</string>
     <string name="settings_record_name_formatting_1_display">станция_исполнитель_трек</string>
@@ -980,4 +976,5 @@
     <string name="settings_loudness_leveling_summary">Выравнивает станции по общей громкости: громкие приглушаются (до -12 дБ), тихие поднимаются (до +6 дБ с учётом запаса по пикам, чтобы не было перегрузки). Каждая станция калибруется примерно за секунду после запуска, следующая стартует с фактического усиления предыдущей. Результаты измерений хранятся только в памяти и пересчитываются после перезапуска.</string>
     <string name="settings_loudness_leveling_summary_conflict">Аудио-разгрузка при этом отключена: они взаимоисключающие, так как измерение должно выполняться в цепочке декодера.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости (измерение должно выполняться в цепочке декодера).</string>
+    <string name="content_desc_scroll_to_top">Прокрутить наверх</string>
 </resources>

@@ -902,4 +902,5 @@
     <string name="warning_low_battery">Χαμηλή μπαταρία (%1$d%%), συνδέστε τον φορτιστή πριν την ενημέρωση της βάσης δεδομένων</string>
     <string name="warning_low_external_storage">Χαμηλός εξωτερικός χώρος αποθήκευσης· απελευθερώστε χώρο ώστε να ολοκληρωθεί ομαλά η ενημέρωση</string>
     <string name="warning_no_network_trying_resume">Καμία σύνδεση δικτύου· θα γίνει προσπάθεια συνέχισης όταν επανέλθει η σύνδεση.</string>
+    <string name="content_desc_scroll_to_top">Κύλιση στην κορυφή</string>
 </resources>

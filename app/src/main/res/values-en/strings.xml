@@ -940,4 +940,5 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="update_system_paused">Update paused by system, waiting to resume...</string>
     <string name="warning_low_battery">Low battery (%1$d%%), please connect charger before updating database</string>
     <string name="warning_low_external_storage">Low external storage, please free up some space to ensure the update completes smoothly</string>
+    <string name="content_desc_scroll_to_top">Scroll to top</string>
 </resources>

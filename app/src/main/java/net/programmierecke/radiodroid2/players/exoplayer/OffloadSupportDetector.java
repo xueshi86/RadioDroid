@@ -1,6 +1,6 @@
 package net.programmierecke.radiodroid2.players.exoplayer;
 
-import android.annotation.TargetApi;
+import androidx.annotation.RequiresApi;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
@@ -59,7 +59,7 @@ public final class OffloadSupportDetector {
     }
 
     /** API 29-32 无官方查询接口，直接构建一条 offload 轨道进行真实探测。 */
-    @TargetApi(Build.VERSION_CODES.Q)
+    @RequiresApi(Build.VERSION_CODES.Q)
     private static boolean probeWithAudioTrack(AudioAttributes attributes, AudioFormat format) {
         AudioTrack probe = null;
         try {

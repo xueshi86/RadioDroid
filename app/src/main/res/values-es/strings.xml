@@ -822,10 +822,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="content_desc_connection_type">Tipo de red</string>
     <string name="content_desc_connection_type_wifi">Conectado mediante Wi-Fi</string>
     <string name="content_desc_connection_type_mobile">Conectado mediante datos móviles</string>
-    <string name="settings_record_name_formatting_default" translatable="false">${station}_${artist}_${track}_${date}_${time}</string>
-    <string name="settings_record_name_formatting_1" translatable="false">${station}_${artist}_${track}</string>
-    <string name="settings_record_name_formatting_2" translatable="false">${station}_${date}_${time}</string>
-    <string name="settings_record_name_formatting_3" translatable="false">${index}_${station}_${date}</string>
     <string name="error_record_not_playing">Inicie la reproducción antes de grabar</string>
     <string name="error_permission_denied">Permiso denegado</string>
     <string name="context_menu_refresh_icon">Actualizar icono</string>
@@ -988,4 +984,5 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_loudness_leveling_summary">Iguala las emisoras a una sonoridad común: las más fuertes se atenúan (hasta -12 dB) y las más flojas se elevan (hasta +6 dB, limitado por el margen de picos para no saturar). Cada emisora se calibra en torno a un segundo tras empezar y la siguiente parte de la ganancia real de la anterior. Las mediciones solo se guardan en memoria y se rehacen al reiniciar.</string>
     <string name="settings_loudness_leveling_summary_conflict">La descarga de audio se desactivó por esto: son mutuamente excluyentes, porque la medición debe ejecutarse dentro de la cadena de decodificación.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa (la medición debe ejecutarse dentro de la cadena de decodificación).</string>
+    <string name="content_desc_scroll_to_top">Desplazar al inicio</string>
 </resources>

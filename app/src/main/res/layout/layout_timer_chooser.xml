@@ -121,7 +121,7 @@
         android:text="@string/sleep_timer_presets_label"
         android:textAllCaps="true"
         android:textColor="#6BFFFFFF"
-        android:textSize="10.5sp"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
     <!-- 3×2 预设，代码中填充 5/10/15/30/60/90 分钟 -->

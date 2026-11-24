@@ -1,6 +1,5 @@
 package net.programmierecke.radiodroid2;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -62,7 +61,6 @@ public class FavouriteManager extends StationSaveManager {
         updateShortcuts();
     }
 
-    @TargetApi(Build.VERSION_CODES.N_MR1)
     public void updateShortcuts() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             ShortcutManager shortcutManager = (ShortcutManager) context.getSystemService(Context.SHORTCUT_SERVICE);

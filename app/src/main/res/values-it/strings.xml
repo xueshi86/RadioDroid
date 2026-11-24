@@ -934,4 +934,5 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="update_system_paused">Aggiornamento sospeso dal sistema, in attesa di ripresa...</string>
     <string name="warning_low_battery">Batteria scarica (%1$d%%), collegare il caricabatterie prima di aggiornare il database</string>
     <string name="warning_low_external_storage">Spazio di archiviazione esterno scarico; liberare spazio per garantire il corretto completamento dell\'aggiornamento</string>
+    <string name="content_desc_scroll_to_top">Scorri in alto</string>
 </resources>

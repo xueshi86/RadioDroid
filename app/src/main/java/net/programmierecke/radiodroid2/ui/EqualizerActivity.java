@@ -298,7 +298,8 @@ public class EqualizerActivity extends AppCompatActivity {
 
         setupUI();
 
-        sendBroadcast(new Intent(ACTION_EQ_ACTIVITY_OPENED));
+        // 显式限定包名：接收方为 RECEIVER_NOT_EXPORTED 的内部广播
+        sendBroadcast(new Intent(ACTION_EQ_ACTIVITY_OPENED).setPackage(getPackageName()));
     }
 
     private void queryCapabilities(Equalizer eq) {
@@ -1181,7 +1182,7 @@ public class EqualizerActivity extends AppCompatActivity {
             bassBoost.release();
             bassBoost = null;
         }
-        sendBroadcast(new Intent(ACTION_EQ_ACTIVITY_CLOSED));
+        sendBroadcast(new Intent(ACTION_EQ_ACTIVITY_CLOSED).setPackage(getPackageName()));
     }
 
     @Override

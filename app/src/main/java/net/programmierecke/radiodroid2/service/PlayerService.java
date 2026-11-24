@@ -1,5 +1,7 @@
 package net.programmierecke.radiodroid2.service;
 
+import android.annotation.SuppressLint;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -721,6 +723,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private HeadsetConnectionReceiver dynamicHeadsetReceiver;
 
     @Override
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void onCreate() {
         super.onCreate();
 
@@ -796,7 +799,12 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         final IntentFilter eqActivityFilter = new IntentFilter();
         eqActivityFilter.addAction(EqualizerActivity.ACTION_EQ_ACTIVITY_OPENED);
         eqActivityFilter.addAction(EqualizerActivity.ACTION_EQ_ACTIVITY_CLOSED);
-        registerReceiver(eqActivityReceiver, eqActivityFilter);
+        // 应用内部广播，Android 13+ 必须显式指定 RECEIVER_NOT_EXPORTED
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(eqActivityReceiver, eqActivityFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(eqActivityReceiver, eqActivityFilter);
+        }
 
         audioDeviceMonitor = new AudioDeviceMonitor(this);
         audioDeviceMonitor.register();

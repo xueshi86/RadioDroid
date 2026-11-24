@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **补齐**：de +308、fr +251、it +252、el +414，覆盖闹钟、缓冲策略、均衡器、多条件搜索、网络测速、数据库更新、代理、蓝牙/耳机行为、工具栏按钮、录音等此前缺失的全部界面文案；另将落后的 `values-en`（缺 204 条）与默认英文对齐
 - **质量校验**：全部条目通过 XML 合法性校验、占位符（`%1$s`/`%d`/`%%` 等）与英文原文一致性比对、Android 转义规则扫描（`\'` `\"` `\n` `\u200b`），8 种语言对默认英文的缺失数归零（`translatable="false"` 条目除外）
 
+**修复 Lint 检查中的必要问题**
+
+- **Android 13+ 广播注册**：均衡器内部广播接收器补充 `RECEIVER_NOT_EXPORTED` 标志，发送端改为 `setPackage(getPackageName())` 显式限定包名，避免未来 targetSdk 升级到 34 后崩溃及隐式广播安全问题
+- **无障碍**：3 处「回到顶部」悬浮按钮补充 `contentDescription`（新增 `content_desc_scroll_to_top`，同步 8 种语言资源）
+- **兼容性**：电台名自适应字号改用 AppCompat `app:autoSize*` 属性，修复 API 23–25 上字号不自适应的问题；`@TargetApi` 统一替换为 `@RequiresApi`；过小的 10.5sp 标签提升至 11sp
+- **资源一致性**：移除 ru/es 中与默认值重复且标记 `translatable="false"` 的 4 条死条目，消除 `Untranslatable` 警告
+- **结果**：Lint 0 error，目标警告（`UnspecifiedRegisterReceiverFlag`/`Untranslatable`/`ContentDescription`/`UnusedAttribute`/`SmallSp`/`UseRequiresApi`）全部归零
+
 **修复收听统计在进程重启后被清空**
 
 - **现象**：播放电台超过 10 秒后，设置 → 收听统计已能看到该台的累计时长；杀掉进程或重启设备再进统计页，累计时长全部归零。logcat 伴随 `ListenStatsManager: Entry seconds out of range`

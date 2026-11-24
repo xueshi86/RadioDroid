@@ -981,4 +981,5 @@ The app will automatically restart to load the new database.</string>
     <string name="settings_loudness_leveling_summary">Aligns stations to a common loudness: louder stations are turned down (up to -12 dB) and quieter ones lifted (up to +6 dB, limited by peak headroom so nothing clips), so switching stations keeps a similar volume. Each station is calibrated in about a second after it starts, and the next station starts from the previous one\'s actual gain. Measurements are kept in memory only and are redone after the app restarts.</string>
     <string name="settings_loudness_leveling_summary_conflict">Audio offload was switched off for this: the two are mutually exclusive, because measurement has to run inside the decode chain.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on (measurement must run inside the decode chain).</string>
+    <string name="content_desc_scroll_to_top">Scroll to top</string>
 </resources>
