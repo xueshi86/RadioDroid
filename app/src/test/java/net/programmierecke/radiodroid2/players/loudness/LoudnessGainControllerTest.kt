@@ -170,4 +170,28 @@ class LoudnessGainControllerTest {
         assertEquals(1.995f, LoudnessGainController.dBToFactor(6.0), 0.01f)
         assertEquals(1.995f, LoudnessGainController.dBToFactor(20.0), 0.01f)
     }
+
+    // ---- 未测电台的起步增益：只继承衰减，不继承提升 ----
+
+    @Test
+    fun `首播没有上一台时用保守默认值`() {
+        assertEquals(-4.0, LoudnessGainController.startGainForNewStation(Double.NaN), 0.001)
+        assertEquals(-4.0, LoudnessGainController.startGainForNewStation(Double.POSITIVE_INFINITY), 0.001)
+    }
+
+    @Test
+    fun `衰减量会被继承`() {
+        // 上一台压了 9dB，切到未测台就从 -9dB 起步（宁可先偏轻，也不先偏响）
+        assertEquals(-9.0, LoudnessGainController.startGainForNewStation(-9.0), 0.001)
+        assertEquals(-12.0, LoudnessGainController.startGainForNewStation(-20.0), 0.001)
+    }
+
+    @Test
+    fun `提升量不被继承`() {
+        // 上一台是 +3.9dB 的轻台，切到偏响的台若照带 +3.9dB 会先过响再压回来；
+        // 上限取 0dB，即"不增不减"起步，剩下的交给一秒校准
+        assertEquals(0.0, LoudnessGainController.startGainForNewStation(3.92), 0.001)
+        assertEquals(0.0, LoudnessGainController.startGainForNewStation(6.0), 0.001)
+        assertEquals(0.0, LoudnessGainController.startGainForNewStation(0.0), 0.001)
+    }
 }

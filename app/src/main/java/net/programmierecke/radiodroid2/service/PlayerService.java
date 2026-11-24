@@ -294,12 +294,14 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private final LoudnessSessionCache loudnessSession = new LoudnessSessionCache();
     private boolean loudnessLevelingEnabled = false;
     private long lastLoudnessTickMs = 0L;
-    /** 上一台实际生效的增益（dB，含微调）；NaN 表示本次运行还没播过带均衡的电台。 */
+    /** 上一台实际生效的增益（dB）；NaN 表示本次运行还没播过带均衡的电台。 */
     private double lastAppliedLoudnessGainDb = Double.NaN;
+    /** 上次打印调整日志时的增益，用于抑制重复日志（变化 ≥0.5dB 才打一条）。 */
+    private double lastLoudnessLogGainDb = Double.NaN;
 
     /**
-     * 响度跟踪循环：读实测积分响度 → 限速逼近目标增益 → 叠加本台微调 → 应用到播放器
-     * → 把测量结果记进会话记忆（够长的读数才记）。
+     * 响度跟踪循环：读实测积分响度与峰值 → 限速逼近目标增益（提升量受峰值余量约束）
+     * → 应用到音频处理器 → 把测量结果记进会话记忆（够长的读数才记）。
      */
     private final Runnable loudnessTickRunnable = new Runnable() {
         @Override
@@ -326,6 +328,17 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                     peak != null ? peak.doubleValue() : null,
                     elapsedSeconds);
             applyLoudnessGainToPlayer();
+
+            // 诊断：增益每变化 0.5dB 以上打一条，真机上据此确认「是否真的在提升/衰减」
+            // 以及提升量是否被峰值余量卡住（release 未混淆，adb logcat -s PlayerService 可直接读）
+            final double gainDb = loudnessController.getCurrentGainDb();
+            if (Double.isNaN(lastLoudnessLogGainDb)
+                    || Math.abs(gainDb - lastLoudnessLogGainDb) >= 0.5) {
+                lastLoudnessLogGainDb = gainDb;
+                Log.i("PlayerService", "Loudness adjust: lufs=" + integrated + ", peak=" + peak
+                        + ", gain=" + gainDb + "dB, factor=" + LoudnessGainController.dBToFactor(gainDb)
+                        + ", calibrated=" + loudnessController.isCalibrated());
+            }
 
             // 够长的读数才写进会话记忆：不足门限时 putLufs 自己会忽略
             loudnessSession.putLufs(stationUuid, currentStation.StreamUrl,
@@ -1049,7 +1062,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
      *
      * 三种起步方式，优先级从高到低：
      * 1. 本次运行已测过这个台 → 直接到位（[LoudnessGainController#snapTo]），零渐变；
-     * 2. 没测过 → 从**上一台实际生效的增益**起步（含上一台的微调），
+     * 2. 没测过 → 从**上一台实际生效的增益**起步，
      *    比固定猜 -4dB 更接近，开台那一下的跳变更小；
      * 3. 本次运行还没播过带均衡的电台 → 用保守的 [LoudnessGainController#INITIAL_GAIN_DB]。
      *
@@ -1059,6 +1072,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private void prepareLoudnessForStation(boolean isAlarm) {
         loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);
         lastLoudnessTickMs = 0L;
+        lastLoudnessLogGainDb = Double.NaN;   // 切台后第一条调整日志必打
 
         final boolean applyForThisStation = loudnessLevelingEnabled && !isAlarm && currentStation != null;
         Float rememberedLufs = null;
@@ -1111,14 +1125,15 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     }
 
     /**
-     * 本次运行还没测过这个台时的起步增益：沿用上一台实际生效的增益（含微调）。
-     * 没有上一台时返回 [LoudnessGainController.INITIAL_GAIN_DB]。
+     * 本次运行还没测过这个台时的起步增益。
+     *
+     * 沿用上一台实际生效的增益，但**只继承衰减、不继承提升**：上一台是 -9dB 时
+     * 带过来最多让开台那一下偏轻；上一台是 +5dB 时若照带，切到偏响的台会先过响
+     * 5dB 再压回来，听感是"先炸一下"，比偏轻难受得多。详见
+     * [LoudnessGainController.startGainForNewStation]。
      */
     private double startGainForNewStation() {
-        if (Double.isNaN(lastAppliedLoudnessGainDb)) {
-            return LoudnessGainController.INITIAL_GAIN_DB;
-        }
-        return LoudnessGainController.clampGainDb(lastAppliedLoudnessGainDb);
+        return LoudnessGainController.startGainForNewStation(lastAppliedLoudnessGainDb);
     }
 
     /**

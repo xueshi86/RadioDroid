@@ -1,6 +1,7 @@
 package net.programmierecke.radiodroid2.players.loudness
 
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.pow
 
 /**
@@ -89,6 +90,29 @@ class LoudnessGainController(
             maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
             maxLiftDb: Double = MAX_LIFT_DB,
         ): Double = if (!db.isFinite()) 0.0 else db.coerceIn(-maxAttenuationDb, maxLiftDb)
+
+        /**
+         * 未测过的电台的起步增益：沿用上一台的实际增益，但**只继承衰减、不继承提升**。
+         *
+         * 为什么不对等：上一台被衰减到 -9dB，带到新台最多让开台那一下偏轻 9dB，
+         * 一秒内爬回来，听感是"渐强"；而上一台被提升到 +5dB，带到本来就偏响的台，
+         * 开台那一下会**过响 5dB**，随后被压下来，听感是"先炸一下"——两个方向的
+         * 难受程度不对称，所以起步值上限取 0dB。
+         *
+         * @param lastAppliedDb 上一台实际生效的增益；NaN 表示本次运行还没播过
+         * @param initialDb     没有上一台时使用的保守默认值
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun startGainForNewStation(
+            lastAppliedDb: Double,
+            initialDb: Double = INITIAL_GAIN_DB,
+            maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
+        ): Double = if (!lastAppliedDb.isFinite()) {
+            clampGainDb(initialDb, maxAttenuationDb)
+        } else {
+            clampGainDb(min(lastAppliedDb, 0.0), maxAttenuationDb)
+        }
     }
 
     /** 当前生效的增益（dB）。 */
