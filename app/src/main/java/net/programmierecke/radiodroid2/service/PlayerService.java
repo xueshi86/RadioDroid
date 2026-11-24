@@ -154,6 +154,27 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private SharedPreferences sharedPref;
     private SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener;
 
+    /**
+     * 响度均衡开关切换后的播放器重建任务。
+     *
+     * <p>是否挂响度处理器由 `LoudnessRenderersFactory` 在**创建播放器时**决定，运行中的播放器
+     * 无法追加处理器。若开关切到"开"却不重建，本台会处于"开关已开、日志已打、实际零效果"
+     * 的状态，必须切一次台才生效——静默失效，最难发现。因此开关变化时用同一台重走一次
+     * 播放流程（`playRemote` 会新建 ExoPlayer 并按最新偏好装配音频链）。
+     *
+     * <p>去抖 250ms：连续拨动开关只重建一次，且以最终状态为准。
+     */
+    private final Runnable loudnessChainRebuildRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (currentStation == null || currentIsAlarm || radioPlayer == null) {
+                return;
+            }
+            Log.i("PlayerService", "Loudness toggle: rebuilding player to apply audio chain change");
+            playCurrentStation(false);
+        }
+    };
+
     private TrackHistoryRepository trackHistoryRepository;
 
     private Context itsContext;
@@ -288,6 +309,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
      * 首次校准按 8dB/s 走，250ms 一步 2dB，最坏 -4→-12dB 也在 1 秒内到位。
      */
     private static final long LOUDNESS_TICK_INTERVAL_MS = 250;
+
+    /** 响度开关切换后到重建播放器的延迟，用于合并连点。 */
+    private static final long LOUDNESS_CHAIN_REBUILD_DELAY_MS = 250;
 
     private final LoudnessGainController loudnessController = new LoudnessGainController();
     /** 本次运行内的测量记忆（不落盘）。 */
@@ -735,9 +759,17 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
                 if ("settings_loudness_leveling".equals(key)) {
                     loudnessLevelingEnabled = sharedPreferences.getBoolean(key, false);
+                    handler.removeCallbacks(loudnessChainRebuildRunnable);
                     if (currentStation != null && !currentIsAlarm) {
-                        // 开关切换立即生效：开启时按本次运行已有测量到位并开始测量，关闭时恢复原音量
-                        prepareLoudnessForStation(false);
+                        if (radioPlayer != null && radioPlayer.isPlaying()) {
+                            // 正在播放：必须重建播放器才能换掉整条音频链（详见字段注释）。
+                            // 关闭时同样要重建——否则残留的响度处理器会继续压/提音量。
+                            handler.postDelayed(loudnessChainRebuildRunnable,
+                                    LOUDNESS_CHAIN_REBUILD_DELAY_MS);
+                        } else {
+                            // 未在播放：resume() 会走 playWithoutWarnings 整台重建，这里只需同步状态
+                            prepareLoudnessForStation(false);
+                        }
                     } else {
                         applyLoudnessGainToPlayer();
                     }
@@ -1089,9 +1121,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         } else {
             loudnessController.reset();
         }
-        // 诊断：真机上据此确认起步值来源（本次运行已测 / 上一台 / 首播默认）
+        // 诊断：真机上据此确认起步值来源（本次运行已测 / 上一台 / 首播默认），
+        // 以及本台到底有没有参与均衡（enabled=false 时 start 只是控制器的占位值，未施加）
         Log.i("PlayerService", "Loudness start: uuid="
                 + (currentStation == null ? "-" : currentStation.StationUuid)
+                + ", enabled=" + applyForThisStation
                 + ", remembered=" + rememberedLufs + ", peak=" + rememberedPeak
                 + ", start=" + loudnessController.getCurrentGainDb() + "dB");
         applyLoudnessGainToPlayer();
