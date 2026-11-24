@@ -323,13 +323,18 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             }
 
             final Float integrated = LoudnessMonitor.INSTANCE.integratedLufs();
-            loudnessController.update(integrated != null ? integrated.doubleValue() : null, elapsedSeconds);
+            final Float peak = LoudnessMonitor.INSTANCE.peakDbfs();
+            loudnessController.update(
+                    integrated != null ? integrated.doubleValue() : null,
+                    peak != null ? peak.doubleValue() : null,
+                    elapsedSeconds);
             applyLoudnessGainToPlayer();
 
             // 够长的读数才写进会话记忆：不足门限时 putLufs 自己会忽略
             loudnessSession.putLufs(stationUuid, currentStation.StreamUrl,
                     integrated != null ? integrated : Float.NaN,
-                    LoudnessMonitor.INSTANCE.measuredSeconds());
+                    LoudnessMonitor.INSTANCE.measuredSeconds(),
+                    peak != null ? peak : Float.NaN);
 
             handler.postDelayed(this, LOUDNESS_TICK_INTERVAL_MS);
         }
@@ -1068,10 +1073,13 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         final boolean applyForThisStation = loudnessLevelingEnabled && !isAlarm && currentStation != null;
         Float rememberedLufs = null;
+        Float rememberedPeak = null;
         if (applyForThisStation) {
             rememberedLufs = loudnessSession.lufs(currentStation.StationUuid, currentStation.StreamUrl);
+            rememberedPeak = loudnessSession.peakDbfs(currentStation.StationUuid, currentStation.StreamUrl);
             if (rememberedLufs != null) {
-                loudnessController.snapTo(rememberedLufs.doubleValue());
+                loudnessController.snapTo(rememberedLufs.doubleValue(),
+                        rememberedPeak != null ? rememberedPeak.doubleValue() : null);
             } else {
                 loudnessController.reset(startGainForNewStation());
             }
@@ -1081,7 +1089,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         // 诊断：真机上据此确认起步值来源（本次运行已测 / 上一台 / 首播默认）
         Log.i("PlayerService", "Loudness start: uuid="
                 + (currentStation == null ? "-" : currentStation.StationUuid)
-                + ", remembered=" + rememberedLufs + ", start=" + loudnessController.getCurrentGainDb() + "dB");
+                + ", remembered=" + rememberedLufs + ", peak=" + rememberedPeak
+                + ", start=" + loudnessController.getCurrentGainDb() + "dB");
         applyLoudnessGainToPlayer();
 
         handler.removeCallbacks(loudnessTickRunnable);

@@ -36,6 +36,10 @@ class LoudnessAudioProcessor : BaseAudioProcessor() {
          * 对 6dB 的换台跳变足够快、又慢到听不出阶跃。
          */
         const val GAIN_SMOOTHING_TAU_MS = 8.0
+
+        /** 增益超过该值启用软限幅（+0.4dB），低于 [LIMITER_RELEASE_GAIN] 才关闭，留滞回。 */
+        private const val LIMITER_ENGAGE_GAIN = 1.05f
+        private const val LIMITER_RELEASE_GAIN = 1.02f
     }
 
     private var meter: LoudnessMeter? = null
@@ -55,6 +59,9 @@ class LoudnessAudioProcessor : BaseAudioProcessor() {
 
     /** 当前已生效的平滑增益（线性系数）。只在音频线程读写。 */
     private var smoothedGain: Float = 1f
+
+    /** 限幅器是否已接合（带滞回，避免在增益≈1.0 时反复开关）。 */
+    private var limiterEngaged: Boolean = false
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         // 不支持 float 输出的机型同样能测能改，这里两种编码都接受，其余一律透传
@@ -106,6 +113,7 @@ class LoudnessAudioProcessor : BaseAudioProcessor() {
         meter = null
         sampleBuffer = FloatArray(0)
         smoothedGain = 1f
+        limiterEngaged = false
     }
 
     /** 由播放器在创建时注入，标识本次测量属于哪家电台。 */
@@ -132,11 +140,12 @@ class LoudnessAudioProcessor : BaseAudioProcessor() {
         // 测量必须在施加增益之前：否则形成"压得越狠、测得越轻、继续压"的正反馈
         meter?.process(sampleBuffer, 0, count)
 
-        if (targetGain == 1f && smoothedGain == 1f) {
+        val limiter = limiterActiveFor(targetGain)
+        if (targetGain == 1f && smoothedGain == 1f && !limiter) {
             return // 恒等变换：不改动任何一个字节，也避免无谓的量化
         }
         smoothedGain = PcmGainApplier.applyGain16Bit(
-            rawBuffer, sampleBuffer, count, smoothingAlpha, targetGain, smoothedGain
+            rawBuffer, sampleBuffer, count, smoothingAlpha, targetGain, smoothedGain, limiter
         )
     }
 
@@ -155,12 +164,29 @@ class LoudnessAudioProcessor : BaseAudioProcessor() {
 
         meter?.process(sampleBuffer, 0, count)
 
-        if (targetGain == 1f && smoothedGain == 1f) {
+        val limiter = limiterActiveFor(targetGain)
+        if (targetGain == 1f && smoothedGain == 1f && !limiter) {
             return
         }
         smoothedGain = PcmGainApplier.applyGainFloat(
-            rawBuffer, sampleBuffer, count, smoothingAlpha, targetGain, smoothedGain
+            rawBuffer, sampleBuffer, count, smoothingAlpha, targetGain, smoothedGain, limiter
         )
+    }
+
+    /**
+     * 限幅器接合判定（带滞回）。
+     *
+     * 只在提升时接合：衰减路径永远不会触发它，压台的音质一点不受影响。
+     * 滞回是为了避免增益在 1.0 附近漂移（慢速跟踪 1dB/s）时反复开关，
+     * 每次开关都会让膝点附近的谐波成分突变，听感上是轻微的"沙沙"。
+     */
+    private fun limiterActiveFor(targetGain: Float): Boolean {
+        if (!limiterEngaged && targetGain > LIMITER_ENGAGE_GAIN) {
+            limiterEngaged = true
+        } else if (limiterEngaged && targetGain < LIMITER_RELEASE_GAIN) {
+            limiterEngaged = false
+        }
+        return limiterEngaged
     }
 
     private fun ensureCapacity(sampleCount: Int) {

@@ -131,4 +131,49 @@ class PcmGainApplierTest {
         assertEquals(0, PcmGainApplier.decode16Bit(bytes, bytes.size, samples))
         assertEquals(0, PcmGainApplier.decodeFloat(bytes, bytes.size, samples))
     }
+
+    @Test
+    fun `软限幅对膝盖以下的信号原样通过`() {
+        assertEquals(0.3f, PcmGainApplier.softLimit(0.3f), 0f)
+        assertEquals(-0.3f, PcmGainApplier.softLimit(-0.3f), 0f)
+        assertEquals(0f, PcmGainApplier.softLimit(0f), 0f)
+    }
+
+    @Test
+    fun `软限幅输出不超过满刻度且单调`() {
+        var previous = PcmGainApplier.softLimit(0f)
+        for (i in 1..100) {
+            val input = i / 50f // 0.02 ~ 2.0
+            val out = PcmGainApplier.softLimit(input)
+            assertTrue("输入 $input 输出应为正", out > 0f)
+            assertTrue("输出不得超过 1.0，实际 $out", out <= 1.0f)
+            assertTrue("必须单调递增", out >= previous)
+            previous = out
+        }
+    }
+
+    @Test
+    fun `软限幅对称处理负半周`() {
+        assertEquals(
+            -PcmGainApplier.softLimit(1.8f),
+            PcmGainApplier.softLimit(-1.8f),
+            1e-6f
+        )
+    }
+
+    @Test
+    fun `提升叠加大信号时限幅器兜住溢出`() {
+        // 0.9 × 1.5 = 1.35：不夹取会溢出回绕，夹取则由限幅器压到 1.0 以内
+        val bytes = encode16(intArrayOf(29491, 29491))
+        val samples = FloatArray(2)
+        val count = PcmGainApplier.decode16Bit(bytes, bytes.size, samples)
+
+        PcmGainApplier.applyGain16Bit(bytes, samples, count, 1f, 1.5f, 1f, limiterEnabled = true)
+
+        val out = decode16(bytes)
+        out.forEach {
+            assertTrue("样本 $it 应仍为正", it > 0)
+            assertTrue("样本 $it 不应超过满刻度", it <= 32767)
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package net.programmierecke.radiodroid2.players.loudness
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -16,6 +17,25 @@ internal object PcmGainApplier {
     private const val PCM16_FULL_SCALE = 32768f
     private const val PCM16_MAX = 32767
     private const val PCM16_MIN = -32768
+
+    /** 软限幅起点（-6dBFS 的线性值）。超过它开始平滑压缩，到 1.0 饱和。 */
+    const val LIMITER_KNEE_LINEAR = 0.5011872f
+
+    /**
+     * 软膝限幅：|x| ≤ knee 原样通过；超过后按 over/(1+over) 平滑压向上限 1.0。
+     *
+     * 比硬 clip 的谐波少得多，比 tanh 便宜（每样本一次除法，无 libm 调用）。
+     * 只在**提升**时启用——纯衰减路径永远不会触发它，因此压台的音质完全不受影响。
+     */
+    fun softLimit(x: Float): Float {
+        val a = abs(x)
+        if (a <= LIMITER_KNEE_LINEAR) {
+            return x
+        }
+        val over = (a - LIMITER_KNEE_LINEAR) / (1f - LIMITER_KNEE_LINEAR)
+        val mapped = LIMITER_KNEE_LINEAR + (1f - LIMITER_KNEE_LINEAR) * (over / (1f + over))
+        return if (x < 0f) -mapped else mapped
+    }
 
     /** 解码小端 16bit 到 float（归一化到 [-1, 1]），返回样本数。 */
     fun decode16Bit(buffer: ByteArray, size: Int, out: FloatArray): Int {
@@ -55,11 +75,16 @@ internal object PcmGainApplier {
         alpha: Float,
         targetGain: Float,
         currentGain: Float,
+        limiterEnabled: Boolean = false,
     ): Float {
         var gain = currentGain
         for (i in 0 until count) {
             gain += (targetGain - gain) * alpha
-            val scaled = (samples[i] * gain * PCM16_FULL_SCALE).roundToInt().coerceIn(PCM16_MIN, PCM16_MAX)
+            var value = samples[i] * gain
+            if (limiterEnabled) {
+                value = softLimit(value)
+            }
+            val scaled = (value * PCM16_FULL_SCALE).roundToInt().coerceIn(PCM16_MIN, PCM16_MAX)
             buffer[i * 2] = (scaled and 0xFF).toByte()
             buffer[i * 2 + 1] = ((scaled shr 8) and 0xFF).toByte()
         }
@@ -74,11 +99,16 @@ internal object PcmGainApplier {
         alpha: Float,
         targetGain: Float,
         currentGain: Float,
+        limiterEnabled: Boolean = false,
     ): Float {
         var gain = currentGain
         for (i in 0 until count) {
             gain += (targetGain - gain) * alpha
-            val bits = (samples[i] * gain).toRawBits()
+            var value = samples[i] * gain
+            if (limiterEnabled) {
+                value = softLimit(value)
+            }
+            val bits = value.toRawBits()
             buffer[i * 4] = (bits and 0xFF).toByte()
             buffer[i * 4 + 1] = ((bits shr 8) and 0xFF).toByte()
             buffer[i * 4 + 2] = ((bits shr 16) and 0xFF).toByte()

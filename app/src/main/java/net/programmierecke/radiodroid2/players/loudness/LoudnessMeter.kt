@@ -1,7 +1,9 @@
 package net.programmierecke.radiodroid2.players.loudness
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.log10
+import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.tan
@@ -49,8 +51,18 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
          */
         const val MAX_INTEGRATION_SECONDS = 60.0
 
+        /**
+         * 峰值保持的释放速度（dB/s）。峰值只用来判断"还能提多少"，
+         * 不需要跟随每一个瞬时尖峰：释放太慢会让一次爆破音永久压低提升量，
+         * 太快又会忽略真实的持续高电平。6dB/s 约 10 秒回落 60dB。
+         */
+        const val PEAK_RELEASE_DB_PER_SECOND = 6.0
+
         /** BS.1770 校准常数。 */
         private const val CALIBRATION_OFFSET = -0.691
+
+        /** 低于该幅度（约 -80dBFS）视为静音，避免对 0 取对数。 */
+        private const val PEAK_SILENCE_FLOOR = 1e-4
 
         /** 每个 400ms 块包含的子块数（4）。 */
         private val SUB_BLOCKS_PER_BLOCK = (BLOCK_SECONDS / HOP_SECONDS).roundToInt()
@@ -112,6 +124,9 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
     private var subBlockSum = 0.0
     private var subBlockFrames = 0
 
+    /** 当前 100ms 子块内的样本峰值（绝对值）。 */
+    private var subBlockPeak = 0.0
+
     // ---- 400ms 块窗口（存各子块的加权平方和） ----
     private val blockSumRing = DoubleArray(SUB_BLOCKS_PER_BLOCK)
     private var blockRingCount = 0
@@ -136,6 +151,10 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
     @Volatile
     private var measuredSeconds: Float = 0f
 
+    /** 峰值保持（线性幅度，带释放）。 */
+    @Volatile
+    private var peakHold: Double = 0.0
+
     /** 已结算的 400ms 块数（含静音块）。 */
     @Volatile
     private var blockCount: Int = 0
@@ -158,13 +177,19 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
         for (frame in 0 until frames) {
             var weightedSquareSum = 0.0
             for (channel in 0 until channelCount) {
+                val raw = buffer[index].toDouble()
+                // 峰值按原始样本统计（不过 K 加权、不做门限）：它回答的是"离满刻度还有多远"，
+                // 与响度是两回事
+                val absRaw = abs(raw)
+                if (absRaw > subBlockPeak) {
+                    subBlockPeak = absRaw
+                }
                 val weight = weights[channel]
                 if (weight == 0.0) {
                     index++
                     continue
                 }
-                val sample = buffer[index].toDouble()
-                val filtered = filters[channel][0].process(sample)
+                val filtered = filters[channel][0].process(raw)
                 val weighted = filters[channel][1].process(filtered)
                 weightedSquareSum += weight * weighted * weighted
                 index++
@@ -188,6 +213,14 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
     /** 已完成测量的音频时长（秒），用于置信度判断。 */
     fun getMeasuredSeconds(): Float = measuredSeconds
 
+    /**
+     * 当前峰值（dBFS，带 6dB/s 释放）；尚无任何声音（峰值接近 0）时返回 null。
+     *
+     * 用来判断"还能提多少"：提升量 = 天花板 − 峰值。
+     */
+    fun getPeakDbfs(): Float? =
+        if (peakHold > PEAK_SILENCE_FLOOR) (20.0 * log10(peakHold)).toFloat() else null
+
     /** 已结算的块数，可用来判断测量是否已稳定。 */
     fun getBlockCount(): Int = blockCount
 
@@ -200,6 +233,8 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
         }
         subBlockSum = 0.0
         subBlockFrames = 0
+        subBlockPeak = 0.0
+        peakHold = 0.0
         blockRingCount = 0
         blockRingPos = 0
         shortTermCount = 0
@@ -212,6 +247,11 @@ class LoudnessMeter(sampleRate: Int, channelCount: Int) {
     }
 
     private fun flushSubBlock() {
+        // 峰值保持：先按释放速度衰减，再与本周期的峰值取大
+        val decay = Math.pow(10.0, -PEAK_RELEASE_DB_PER_SECOND * HOP_SECONDS / 20.0)
+        peakHold = max(subBlockPeak, peakHold * decay)
+        subBlockPeak = 0.0
+
         blockSumRing[blockRingPos] = subBlockSum
         blockRingPos = (blockRingPos + 1) % SUB_BLOCKS_PER_BLOCK
         if (blockRingCount < SUB_BLOCKS_PER_BLOCK) {

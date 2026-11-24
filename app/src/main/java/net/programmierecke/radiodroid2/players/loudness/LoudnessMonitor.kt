@@ -80,6 +80,9 @@ object LoudnessMonitor {
     /** 会话积分响度（LUFS）；无有效读数返回 null。 */
     fun integratedLufs(): Float? = session?.meter?.getIntegratedLufs()
 
+    /** 会话峰值（dBFS）；用于决定还能提升多少。无读数返回 null。 */
+    fun peakDbfs(): Float? = session?.meter?.getPeakDbfs()
+
     /** 会话累计测量的音频秒数。 */
     fun measuredSeconds(): Float = session?.meter?.getMeasuredSeconds() ?: 0f
 }
