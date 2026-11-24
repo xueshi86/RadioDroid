@@ -1140,19 +1140,19 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         return LoudnessGainController.effectiveGainDb(loudnessController.getCurrentGainDb(), trim);
     }
 
-    /** 把当前决策出的响度系数下发到播放器（关闭或闹钟播放时固定为 1.0）。 */
+    /**
+     * 把当前决策出的响度系数下发给音频处理器（关闭或闹钟播放时固定为 1.0）。
+     *
+     * 不依赖 radioPlayer 是否存在：增益写在 [LoudnessMonitor] 里，处理器在
+     * onConfigure 时读取，因此"先设增益、后建播放器"的顺序也能生效。
+     */
     private void applyLoudnessGainToPlayer() {
-        if (radioPlayer == null) {
-            return;
-        }
         final boolean active = loudnessLevelingEnabled && !currentIsAlarm && currentStation != null;
+        final double effective = active ? effectiveLoudnessGainDb() : 0.0;
         if (active) {
-            final double effective = effectiveLoudnessGainDb();
             lastAppliedLoudnessGainDb = effective;
-            radioPlayer.setLoudnessGain(LoudnessGainController.dBToFactor(effective));
-        } else {
-            radioPlayer.setLoudnessGain(1f);
         }
+        LoudnessMonitor.INSTANCE.setGainFactor(LoudnessGainController.dBToFactor(effective));
     }
 
     public void pause(PauseReason pauseReason) {

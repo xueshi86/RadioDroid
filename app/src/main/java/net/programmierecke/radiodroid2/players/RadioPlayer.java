@@ -49,11 +49,6 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
     private float maxGain = 1.0f;  // 最大增益系数，由 PlayerService 根据系统音量动态调整
     private boolean volumeMappingEnabled = true; // 是否启用双层音量映射
     private float lastVolume = 100f; // 最后一次设置的音量，用于开关切换后刷新
-    /**
-     * 响度均衡系数（0~1，只衰减）。由 PlayerService 按电台实测响度算出并写入，
-     * 与音量映射得到的增益相乘后输出，因此渐入、duck、用户调音量等所有路径都会带上它。
-     */
-    private float loudnessGain = 1.0f;
     private Context mainContext;
 
     private String streamName;
@@ -221,24 +216,7 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
         applyVolume();
     }
 
-    /**
-     * 设置响度均衡系数（0~1，只衰减），并立即按当前音量重新应用。
-     * 系数为 1.0 表示不做补偿。
-     */
-    public void setLoudnessGain(float gain) {
-        float clamped = Math.max(0f, Math.min(1f, gain));
-        if (Math.abs(clamped - loudnessGain) < 0.0005f) {
-            return;
-        }
-        loudnessGain = clamped;
-        applyVolume();
-    }
-
-    public float getLoudnessGain() {
-        return loudnessGain;
-    }
-
-    /** 按当前音量、映射设置与响度系数计算并下发实际增益。 */
+    /** 按当前音量与映射设置计算并下发实际增益（不含响度补偿）。 */
     private void applyVolume() {
         float ratio = Math.max(0f, Math.min(1f, lastVolume / VOLUME_RANGE));
         float gain;
@@ -252,7 +230,7 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
             // 关闭增强时：使用原始线性音量控制
             gain = maxGain * ratio;
         }
-        currentPlayer.setVolume(gain * loudnessGain);
+        currentPlayer.setVolume(gain);
     }
 
     /**

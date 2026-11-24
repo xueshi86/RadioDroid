@@ -28,6 +28,30 @@ object LoudnessMonitor {
     @Volatile
     private var generation: Long = 0
 
+    /**
+     * 当前要施加的响度增益（线性系数）。
+     *
+     * 增益由业务层决策（[net.programmierecke.radiodroid2.service.PlayerService]），
+     * 但**必须作用在处理器内部的 PCM 上**，不能再塞进 `player.setVolume()`：
+     * ExoPlayer 对音量参数硬限幅在 [0,1]（`Util.constrainValue(volume, 0f, 1f)`），
+     * 增益与用户音量相乘后一旦超过 1 就被丢弃——衰减会被"吞掉"，提升更是发不出去。
+     * 放在这里由处理器读取，与用户音量彻底解耦：用户音量只做整体缩放，
+     * 响度增益只做台间差的补偿。
+     */
+    @Volatile
+    private var gainFactor: Float = 1f
+
+    /** 设置要施加的响度增益（线性系数，1.0 表示不处理）。 */
+    fun setGainFactor(factor: Float) {
+        gainFactor = if (factor.isFinite()) factor.coerceIn(0f, MAX_GAIN_FACTOR) else 1f
+    }
+
+    /** 当前响度增益（线性系数）。 */
+    fun gainFactor(): Float = gainFactor
+
+    /** 线性系数上限（+6dB）。超过即视为异常值，回落到 1.0。 */
+    private const val MAX_GAIN_FACTOR = 2.0f
+
     /** 新会话开始（音频链配置完成时调用）。返回本会话的世代号，供注销时比对。 */
     @Synchronized
     fun begin(meter: LoudnessMeter, stationUuid: String?): Long {
