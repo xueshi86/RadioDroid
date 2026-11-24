@@ -192,9 +192,6 @@
     <string name="settings_play_external_desc_on">Play stations with external player</string>
     <string name="settings_play_external_desc_off">Play stations with RadioDroid</string>
     <string name="settings_equalizer">Equalizer</string>
-    <string name="settings_enable_volume_mapping">Volume mapping boost</string>
-    <string name="settings_enable_volume_mapping_summary_on">On: automatically optimize low and high volume based on system volume</string>
-    <string name="settings_enable_volume_mapping_summary_off">Off: use plain linear volume control</string>
 
     <string name="settings_connectivity">Connectivity</string>
     <string name="settings_connect_timeout">Connection timeout</string>

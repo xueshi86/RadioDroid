@@ -327,9 +327,6 @@
     <string name="settings_play_external_desc_on">Воспроизводить станции с помощью внешнего плеера</string>
     <string name="settings_play_external_desc_off">Воспроизводить станции с помощью RadioDroid</string>
     <string name="settings_equalizer">Эквалайзер</string>
-    <string name="settings_enable_volume_mapping">Усиление громкости</string>
-    <string name="settings_enable_volume_mapping_summary_on">Вкл.: автоматическая оптимизация низкой и высокой громкости</string>
-    <string name="settings_enable_volume_mapping_summary_off">Выкл.: обычное линейное управление громкостью</string>
 
     <string name="settings_connectivity">Соединение</string>
     <string name="settings_connect_timeout">Тайм-аут подключения</string>

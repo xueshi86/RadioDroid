@@ -840,9 +840,6 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_close_when_noisy">App beim Trennen des kabelgebundenen Headsets schließen</string>
     <string name="settings_close_when_noisy_summary">App automatisch schließen, wenn das kabelgebundene Headset getrennt wird (erfordert Pause beim Trennen)</string>
     <string name="settings_disable_battery_optimization">Akkuoptimierung</string>
-    <string name="settings_enable_volume_mapping">Lautstärkezuordnungs-Boost</string>
-    <string name="settings_enable_volume_mapping_summary_off">Aus: einfache lineare Lautstärkeregelung verwenden</string>
-    <string name="settings_enable_volume_mapping_summary_on">Ein: niedrige und hohe Lautstärke automatisch anhand der Systemlautstärke optimieren</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_ignore_battery_optimization_summary_off">Akkuoptimierung ist aktiv, RadioDroid kann den Fokus nach einem Fokusverlust im Hintergrund nicht wiedererlangen.</string>
     <string name="settings_ignore_battery_optimization_summary_on">Akkuoptimierung ist ignoriert, RadioDroid sollte den Fokus nach einem Fokusverlust immer wiedererlangen können.</string>

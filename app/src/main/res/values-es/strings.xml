@@ -196,9 +196,6 @@
     <string name="settings_play_external_desc_on">Reproducir estaciones con reproductor externo</string>
     <string name="settings_play_external_desc_off">Reproducir estaciones con RadioDroid</string>
     <string name="settings_equalizer">Ecualizador</string>
-    <string name="settings_enable_volume_mapping">Mapeo de volumen</string>
-    <string name="settings_enable_volume_mapping_summary_on">Activado: optimizar volumen bajo y alto según el volumen del sistema</string>
-    <string name="settings_enable_volume_mapping_summary_off">Desactivado: control de volumen lineal sin procesar</string>
 
     <string name="settings_connectivity">Conexión</string>
     <string name="settings_connect_timeout">Tiempo de espera de conexión de la transmisión</string>

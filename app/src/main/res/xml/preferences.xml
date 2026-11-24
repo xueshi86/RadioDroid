@@ -423,13 +423,6 @@
             android:summaryOn="@string/settings_pause_on_bluetooth_headset_zero_volume_summary_on"
             android:summaryOff="@string/settings_pause_on_bluetooth_headset_zero_volume_summary_off" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="enable_volume_mapping"
-            android:title="@string/settings_enable_volume_mapping"
-            android:summaryOn="@string/settings_enable_volume_mapping_summary_on"
-            android:summaryOff="@string/settings_enable_volume_mapping_summary_off" />
-
         <Preference
             android:key="equalizer"
             android:title="@string/settings_equalizer"

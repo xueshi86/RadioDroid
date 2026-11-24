@@ -46,9 +46,7 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
     }
 
     private PlayerWrapper currentPlayer;
-    private float maxGain = 1.0f;  // 最大增益系数，由 PlayerService 根据系统音量动态调整
-    private boolean volumeMappingEnabled = true; // 是否启用双层音量映射
-    private float lastVolume = 100f; // 最后一次设置的音量，用于开关切换后刷新
+    private float lastVolume = 100f; // 最后一次设置的音量，用于渐入中断后恢复目标
     private Context mainContext;
 
     private String streamName;
@@ -195,81 +193,48 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
         return currentPlayer.getAudioSessionId();
     }
 
-    private static final float VOLUME_RANGE = 100f;
-
     /**
-     * 设置播放音量。
-     * 外部使用 0-100 范围，内部通过对称指数曲线映射为 ExoPlayer 增益。
-     *
-     * 以 50% 为对称点的指数曲线，保持低音量区和高音量区曲度一致：
-     * - 低音量端（0-50）：gain 低于线性，最低为 maxGain 的 0.5 倍（降低 1 倍）
-     * - 高音量端（50-100）：gain 高于线性，最高可达 maxGain 的 2 倍（提升 1 倍）
-     *
-     * 映射公式：gain = maxGain * 2^((volume/100)*2 - 1)
-     * - volume=0  → gain=0（静音）
-     * - volume=25 → gain=maxGain*2^(-0.5)≈maxGain*0.707
-     * - volume=50 → gain=maxGain（正常）
-     * - volume=100→ gain=maxGain*2
+     * 设置播放音量（0-100）。0 为静音，100 为满功率。
      */
     public final void setVolume(float volume) {
         lastVolume = volume;
         applyVolume();
     }
 
-    /** 按当前音量与映射设置计算并下发实际增益（不含响度补偿）。 */
+    /**
+     * 直接按线性增益设置（0~1），绕过滑杆曲线。
+     *
+     * 仅供闹钟渐增使用：闹钟需要"目标百分比 = 精确增益"的确定关系，
+     * 不能跟着曲线走（曲线的意义是手感，不是精确刻度）。
+     * 不写 lastVolume，因此不会污染之后的滑杆复位。
+     */
+    public void setVolumeLinear(float gain) {
+        float clamped = Float.isFinite(gain) ? Math.max(0f, Math.min(1f, gain)) : 0f;
+        currentPlayer.setVolume(clamped);
+    }
+
+    /** 按当前音量计算并下发增益（不含响度补偿，补偿在音频处理器里）。 */
     private void applyVolume() {
-        float ratio = Math.max(0f, Math.min(1f, lastVolume / VOLUME_RANGE));
-        float gain;
-        if (ratio <= 0f) {
-            gain = 0f;
-        } else if (volumeMappingEnabled) {
-            // 对称指数曲线：以 50% 为中心，低音量降低 1 倍，高音量提升 1 倍
-            float normalized = ratio * 2f - 1f; // -1 ~ 1
-            gain = maxGain * (float) Math.pow(2.0, normalized);
-        } else {
-            // 关闭增强时：使用原始线性音量控制
-            gain = maxGain * ratio;
-        }
-        currentPlayer.setVolume(gain);
+        currentPlayer.setVolume(volumeToGain(lastVolume));
     }
 
     /**
-     * 设置最大增益系数。
-     * 由 PlayerService 根据系统音量动态调整：
-     * - 低系统音量（<35%）→ maxGain = 0.5 ~ 1.0（降低 1 倍）
-     * - 中系统音量（35%-65%）→ maxGain = 1.0（不变）
-     * - 高系统音量（65%-100%）→ maxGain = 1.0 ~ 2.0（提升 1 倍）
+     * 音量（0-100）→ 线性增益，曲线定义见 [VolumeCurve]。
+     *
+     * 旧实现是 maxGain（随系统音量变）× 指数曲线（0.5~2.0）：乘积交给 ExoPlayer 后被
+     * 硬限幅在 1.0，滑杆 50% 以上全部撞顶；而且它与响度补偿同乘一个系数，会把补偿量
+     * 一起吞掉。现在音量只表达"用户想多大声"，台间差异交给音频处理器。
      */
-    public void setMaxGain(float gain) {
-        maxGain = Math.max(0.1f, Math.min(4.0f, gain));
-    }
-
-    public float getMaxGain() {
-        return maxGain;
+    static float volumeToGain(float volume) {
+        return VolumeCurve.gainForVolume(volume);
     }
 
     /**
      * 最近一次 setVolume 传入的应用层音量（0~100）。
-     * PlayerService 在线性渐入被中断时用于反解当前实际增益。
+     * 用在线性渐入被中断时恢复目标值。
      */
     public float getLastVolume() {
         return lastVolume;
-    }
-
-    /**
-     * 启用或禁用双层音量映射。
-     * 禁用后将使用原始线性音量控制（gain = maxGain * ratio）。
-     */
-    public void setVolumeMappingEnabled(boolean enabled) {
-        volumeMappingEnabled = enabled;
-    }
-
-    /**
-     * 使用最后一次记录的音量重新应用当前音量映射设置。
-     * 在开关状态变化后调用，可立即生效。
-     */
-    public void refreshVolume() {
-        setVolume(lastVolume);
     }
 
     @Override

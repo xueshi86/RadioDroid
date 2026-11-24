@@ -874,9 +874,6 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="settings_close_when_noisy">Chiudi l\'app alla disconnessione delle cuffie cablate</string>
     <string name="settings_close_when_noisy_summary">Chiude automaticamente l\'app quando le cuffie cablate vengono disconnesse (richiede la pausa alla disconnessione)</string>
     <string name="settings_disable_battery_optimization">Ottimizzazione batteria</string>
-    <string name="settings_enable_volume_mapping">Potenziamento mappatura volume</string>
-    <string name="settings_enable_volume_mapping_summary_off">Disattivato: controllo lineare semplice del volume</string>
-    <string name="settings_enable_volume_mapping_summary_on">Attivato: ottimizza automaticamente i volumi bassi e alti in base al volume di sistema</string>
     <string name="settings_ignore_battery_optimization_summary_off">L\'ottimizzazione della batteria è attiva; RadioDroid non riuscirà a riprendere il focus dopo la sua perdita se è in background.</string>
     <string name="settings_ignore_battery_optimization_summary_on">L\'ottimizzazione della batteria è ignorata; RadioDroid dovrebbe sempre riuscire a riprendere il focus dopo la sua perdita.</string>
     <string name="settings_local_database_status">Stato del database locale</string>

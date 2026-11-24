@@ -819,9 +819,6 @@
     <string name="settings_compact_style_desc_off">Μεγάλο εικονίδιο με λεπτομέρειες σταθμού</string>
     <string name="settings_compact_style_desc_on">Μικρό εικονίδιο χωρίς λεπτομέρειες σταθμού</string>
     <string name="settings_disable_battery_optimization">Βελτιστοποίηση μπαταρίας</string>
-    <string name="settings_enable_volume_mapping">Ενίσχυση αντιστοίχισης έντασης</string>
-    <string name="settings_enable_volume_mapping_summary_off">Ανενεργό: απλός γραμμικός έλεγχος έντασης</string>
-    <string name="settings_enable_volume_mapping_summary_on">Ενεργό: αυτόματη βελτιστοποίηση χαμηλής και υψηλής έντασης βάσει της έντασης συστήματος</string>
     <string name="settings_ignore_battery_optimization_summary_off">Η βελτιστοποίηση μπαταρίας είναι ενεργή· το RadioDroid δεν θα μπορεί να ξανακερδίσει την εστίαση μετά την απώλειά της αν βρίσκεται στο παρασκήνιο.</string>
     <string name="settings_ignore_battery_optimization_summary_on">Η βελτιστοποίηση μπαταρίας αγνοείται· το RadioDroid θα πρέπει πάντα να μπορεί να ξανακερδίσει την εστίαση μετά την απώλειά της.</string>
     <string name="settings_incremental_update">Σταδιακή ενημέρωση</string>

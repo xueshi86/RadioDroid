@@ -139,12 +139,17 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private static final long SKIP_DEBOUNCE_MS = 300L;
 
     private static final float FULL_VOLUME = 100f;
-    private static final float DUCK_VOLUME = 40f;
 
-    // 音量曲线补偿：监听系统音量变化，动态调整播放器最大增益
-    // 低系统音量（<35%）→ maxGain = 0.5 ~ 1.0（降低 1 倍）
-    // 中系统音量（35%-65%）→ maxGain = 1.0（不变）
-    // 高系统音量（65%-100%）→ maxGain = 1.0 ~ 2.0（提升 1 倍）
+    /**
+     * 短暂失焦时的闪避音量。
+     *
+     * 音量滑杆现在是 dB 线性分布（100% = 0dB），因此这里的数值要按 dB 读：
+     * 65% ≈ −12dB，与广播/通话场景常见的闪避深度一致。
+     * 旧值是 40，那是按旧指数曲线（40% ≈ −1.2dB）选的，换算到新曲线等于 −20dB，
+     * 会把提示音期间的电台压得几乎听不见。
+     */
+    private static final float DUCK_VOLUME = 65f;
+
     private BroadcastReceiver volumeChangeReceiver;
 
     private SharedPreferences sharedPref;
@@ -277,14 +282,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
      * 触发 AudioFlinger 效果链重配置产生全幅 DSP 瞬态爆音（应用层静音无法阻挡）。
      */
     private int lastEffectSessionId = 0;
-
-    // ---- 增益线性渐入的临时状态（fadeInSavedMaxGain <= 0 表示无进行中的线性渐入） ----
-    /** 线性渐入开始前的真实 maxGain */
-    private float fadeInSavedMaxGain = -1f;
-    /** 线性渐入开始前的音量映射开关 */
-    private boolean fadeInSavedMappingEnabled = true;
-    /** 线性渐入的目标稳态增益：volume=100 经指数映射并限幅后的值 */
-    private float fadeInSteadyGain = 1f;
 
     // ---- 响度均衡（按电台实测 LUFS，只衰减；全部状态只活在本次运行内） ----
     /**
@@ -572,7 +569,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                                     enableMediaSession();
                                     resume();
                                 }
-                                radioPlayer.setVolume(alarmAppGain * 100f);
+                                radioPlayer.setVolumeLinear(alarmAppGain);
                                 break;
                             case AudioManager.AUDIOFOCUS_LOSS:
                                 // 永久失焦仍暂停（例如用户切到其他强占媒体的应用）
@@ -583,7 +580,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
                                 // 闹钟不 duck、不暂停短暂失焦，避免“无声播放”
-                                radioPlayer.setVolume(alarmAppGain * 100f);
+                                radioPlayer.setVolumeLinear(alarmAppGain);
                                 break;
                         }
                         return;
@@ -715,7 +712,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         radioPlayer = new RadioPlayer(PlayerService.this);
         radioPlayer.setPlayerListener(this);
-        radioPlayer.setVolumeMappingEnabled(sharedPref.getBoolean("enable_volume_mapping", true));
         loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);
         purgeLegacyLoudnessProfiles();
         // 界面改微调后立即下发，不必等 250ms 的响度轮询；回调切回本服务线程执行
@@ -730,14 +726,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         preferenceChangeListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
             @Override
             public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-                if ("enable_volume_mapping".equals(key)) {
-                    boolean enabled = sharedPreferences.getBoolean(key, true);
-                    if (radioPlayer != null) {
-                        radioPlayer.setVolumeMappingEnabled(enabled);
-                        updateVolumeGain();
-                        radioPlayer.refreshVolume();
-                    }
-                } else if ("settings_loudness_leveling".equals(key)) {
+                if ("settings_loudness_leveling".equals(key)) {
                     loudnessLevelingEnabled = sharedPreferences.getBoolean(key, false);
                     if (currentStation != null && !currentIsAlarm) {
                         // 开关切换立即生效：开启时按本次运行已有测量到位并开始测量，关闭时恢复原音量
@@ -773,9 +762,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         audioDeviceMonitor = new AudioDeviceMonitor(this);
         audioDeviceMonitor.register();
 
-        // 注册系统音量变化监听，动态调整播放器增益
+        // 监听系统音量变化：用于"音量归零自动暂停"，不再影响播放器增益
+        // （增益已与系统音量解耦，只由应用内滑杆与响度补偿决定）
         registerVolumeChangeReceiver();
-        updateVolumeGain();
 
         NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1621,12 +1610,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         alarmVolumeOverride = true;
         final int session = ++alarmVolumeSession;
 
-        // 禁用指数音量映射，使用线性映射（gain = volume/100），便于精确控制
-        if (radioPlayer != null) {
-            radioPlayer.setVolumeMappingEnabled(false);
-            radioPlayer.setMaxGain(1.0f);
-        }
-
         int maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         if (maxVol <= 0) {
             Log.e(TAG, "startAlarmVolumeOverride: stream max volume is 0");
@@ -1648,7 +1631,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         alarmAppGain = startGain;
         if (radioPlayer != null) {
-            radioPlayer.setVolume(alarmAppGain * 100f);
+            radioPlayer.setVolumeLinear(alarmAppGain);
         }
 
         Log.i(TAG, "Alarm volume override start: start%=" + alarmStartVolume
@@ -1675,7 +1658,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             float targetGain = alarmGainForVolume(alarmTargetVolume, targetSysVol / (float) maxVol);
             alarmAppGain = targetGain;
             if (radioPlayer != null) {
-                radioPlayer.setVolume(alarmAppGain * 100f);
+                radioPlayer.setVolumeLinear(alarmAppGain);
             }
         }
     }
@@ -1720,9 +1703,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 // 应用层增益：精确补平到当前进度百分比
                 float sysRatio = sysVol / (float) Math.max(1, maxVol);
                 alarmAppGain = alarmGainForVolume(percent, sysRatio);
-                radioPlayer.setVolumeMappingEnabled(false);
-                radioPlayer.setMaxGain(1.0f);
-                radioPlayer.setVolume(alarmAppGain * 100f);
+                radioPlayer.setVolumeLinear(alarmAppGain);
             };
             alarmFadeTasks.add(step);
             handler.postDelayed(step, stepInterval * i);
@@ -1789,12 +1770,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         alarmFadeApplied = false;
         cancelAlarmFade();
 
-        // 恢复音量映射开关
-        boolean mappingEnabled = sharedPref != null && sharedPref.getBoolean("enable_volume_mapping", true);
-        if (radioPlayer != null) {
-            radioPlayer.setVolumeMappingEnabled(mappingEnabled);
-        }
-
         // 恢复闹钟响铃前的系统媒体音量（0 也是合法档位，必须用 >= 0 判断）
         // 场景：起始 0% → 目标 100%，用户停止后绝不能保持 100%，必须回到响铃前档位
         if (volumeToRestore >= 0 && audioManager != null) {
@@ -1814,10 +1789,10 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             Log.w(TAG, "Alarm stopped but no saved system volume to restore");
         }
 
-        // 重新计算 maxGain（恢复正常的音量映射补偿），并把应用层音量复位为满音量：
-        // 渐增期间 lastVolume 是渐增增益（如 94），若不复位，闹钟结束后普通播放会一直偏小。
+        // 把应用层音量复位为满音量：
+        // 渐增期间用的是 setVolumeLinear，不写 lastVolume，这里显式复位到满音量，
+        // 避免闹钟结束后普通播放停在闹钟结束时的增益上。
         alarmAppGain = 1.0f;
-        updateVolumeGain();
         if (radioPlayer != null) {
             radioPlayer.setVolume(FULL_VOLUME);
         }
@@ -1855,9 +1830,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         // 不重启渐增（避免音量被重置回起点）。
         if (useAlarmFade && alarmFadeApplied) {
             if (radioPlayer != null) {
-                radioPlayer.setVolumeMappingEnabled(false);
-                radioPlayer.setMaxGain(1.0f);
-                radioPlayer.setVolume(alarmAppGain * 100f);
+                radioPlayer.setVolumeLinear(alarmAppGain);
             }
             return;
         }
@@ -1871,7 +1844,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 //（起始增益由 startAlarmVolumeOverride 内部立即设置，无需在此置满）
                 startAlarmVolumeOverride();
             } else {
-                Runnable fadeInTask = () -> fadeInVolumeLinearGain(player, 300);
+                // 普通播放：从静音渐入到当前滑杆音量。
+                // 以前需要"临时改成线性域再反解回来"，因为旧指数曲线在低端极陡
+                // （第一步就从 0 跳到 55% 增益）会产生爆音；新曲线按 dB 线性分布，
+                // 第一步只有约 2.6% 增益，直接按音量步进就已经足够平滑。
+                Runnable fadeInTask = () -> fadeInVolume(player, 0f, player.getLastVolume(), 300);
                 pendingFadeInTasks.add(fadeInTask);
                 handler.postDelayed(fadeInTask, 50);
             }
@@ -2035,116 +2012,12 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             handler.removeCallbacks(task);
         }
         pendingFadeInTasks.clear();
-        restoreLinearFadeInState();
     }
 
-    /**
-     * 增益线性渐入（从 0 到稳态增益）。
-     * <p>
-     * 普通 fadeInVolume 在 volume 域线性步进，经指数映射 gain = maxGain×2^(2r-1) 后
-     * 低音量段斜率极陡：前两步（40ms）增益即从 0 跳到 27%→60%，叠加 Android 音频栈
-     * 对音量变化的瞬时应用（无 ramp），形成启动瞬间的爆音。
-     * <p>
-     * 此方法在渐入期间临时关闭音量映射并把 maxGain 固定为"volume=100 的稳态增益"
-     * （再经 ExoPlayer constrainValue(0,1) 限幅），使 volume 0→100 的线性步进等价于
-     * 增益 0→稳态 的线性步进（首步 ≈6.7%）；末步恢复真实 maxGain 与映射开关后
-     * volume=100 的增益与稳态完全一致，首尾均无跳变。
-     * 稳态增益按映射开关分支计算：
-     * - 映射开启（指数域）：gain = maxGain×2^(2×1-1) = 2×maxGain
-     * - 映射关闭（线性域）：gain = maxGain×1 = maxGain
-     * （当前 updateVolumeGain 在映射关闭时恒设 maxGain=1.0，两分支结果相同，
-     * 但显式分支可避免依赖该隐式耦合）
-     * <p>
-     * 被中断时由 {@link #restoreLinearFadeInState()} 按“当前增益不变”反解等效
-     * volume 切回正常映射域。
-     */
-    private void fadeInVolumeLinearGain(final RadioPlayer player, final int durationMs) {
-        // 先取消上一次渐入（含线性渐入临时状态的对齐恢复）。
-        // 注意必须先于 setVolume(0f) 执行：restore 依赖 lastVolume 反解，置零会污染反解输入。
-        cancelPendingFadeIn();
-
-        final int steps = 15;
-        final long stepInterval = Math.max(1, durationMs / steps);
-
-        final float realMaxGain = player.getMaxGain();
-        final boolean mappingEnabled = sharedPref != null && sharedPref.getBoolean("enable_volume_mapping", true);
-        // 稳态增益：volume=100 在各自映射域下的增益，再经 ExoPlayer constrainValue(0,1) 限幅
-        final float steadyGain = mappingEnabled
-                ? Math.min(2f * realMaxGain, 1f)
-                : Math.min(realMaxGain, 1f);
-
-        fadeInSavedMaxGain = realMaxGain;
-        fadeInSavedMappingEnabled = mappingEnabled;
-        fadeInSteadyGain = steadyGain;
-
-        player.setVolumeMappingEnabled(false);
-        player.setMaxGain(steadyGain);
-        player.setVolume(0f);
-
-        for (int i = 1; i <= steps; i++) {
-            final float volume = 100f * i / steps;
-            final int stepIndex = i;
-            Runnable task = () -> {
-                player.setVolume(volume);
-                if (stepIndex == steps) {
-                    // 末步：恢复真实 maxGain 与映射开关。恢复后 volume=100 的稳态增益
-                    // 与末步线性增益一致，无跳变。随后 updateVolumeGain() 按当前系统
-                    // 音量重算 maxGain，对齐渐入期间用户按音量键造成的变更；若重算
-                    // 改变了 maxGain，需再设一次 FULL_VOLUME 使实际输出增益跟随
-                    // （updateVolumeGain 只写 maxGain 字段，不触发 setVolume）。
-                    player.setMaxGain(fadeInSavedMaxGain);
-                    player.setVolumeMappingEnabled(fadeInSavedMappingEnabled);
-                    player.setVolume(FULL_VOLUME);
-                    updateVolumeGain();
-                    player.setVolume(FULL_VOLUME);
-                    fadeInSavedMaxGain = -1f;
-                }
-            };
-            pendingFadeInTasks.add(task);
-            handler.postDelayed(task, stepInterval * i);
-        }
-    }
-
-    /**
-     * 线性渐入被中断（缓冲抖动/换台/暂停/焦点变化）时，以当前实际增益无缝切回
-     * 正常映射域。直接恢复 maxGain/映射开关而不重设 volume 会造成增益跳变
-     * （同一 volume 值在两个域中的增益含义不同），这里按“增益不变”反解等效 volume。
-     */
-    private void restoreLinearFadeInState() {
-        if (fadeInSavedMaxGain <= 0f || radioPlayer == null) {
-            fadeInSavedMaxGain = -1f;
-            return;
-        }
-
-        // 线性域当前增益：volume/100 × steadyGain
-        float curGain = radioPlayer.getLastVolume() / 100f * fadeInSteadyGain;
-
-        // 先按当前系统音量重算真实 maxGain——渐入期间用户可能按了音量键，
-        // 开始时的快照（fadeInSavedMaxGain）已过时；再基于重算值反解等效
-        // volume，保证反解结果与恢复后的增益域一致、无跳变。
-        // （闹钟渐增期间不走线性渐入，此处 alarmVolumeOverride 必为 false，
-        // updateVolumeGain 的闹钟分支不会干扰）
-        updateVolumeGain();
-        float realMaxGain = radioPlayer.getMaxGain();
-        boolean mappingEnabled = fadeInSavedMappingEnabled;
-
-        radioPlayer.setMaxGain(realMaxGain);
-        radioPlayer.setVolumeMappingEnabled(mappingEnabled);
-
-        if (mappingEnabled && realMaxGain > 0f && curGain > 0f) {
-            // 指数映射：gain = maxGain×2^(2v-1) → v = (log2(gain/maxGain)+1)/2
-            // 低于曲线下限 0.5×maxGain 的增益无法表达，钳到 0（向下小跳变，多发生在
-            // 即将静音的场景，随后通常紧跟显式 setVolume(0)）
-            float v = 50f * (float) (Math.log(curGain / realMaxGain) / Math.log(2) + 1f);
-            radioPlayer.setVolume(Math.max(0f, Math.min(100f, v)));
-        } else {
-            // 线性映射：gain = maxGain×ratio → ratio = gain/maxGain
-            radioPlayer.setVolume(realMaxGain > 0f
-                    ? Math.max(0f, Math.min(100f, curGain / realMaxGain * 100f)) : 0f);
-        }
-
-        fadeInSavedMaxGain = -1f;
-    }
+    // 旧的"线性域渐入 + 反解恢复"整段已删除：那是为旧指数曲线服务的——
+    // 曲线以 50% 为对称点、低端极陡，volume 首步就从 0 跳到 55% 增益会爆音，
+    // 只能临时切到线性域再按"增益不变"反解回来。新曲线按 dB 线性分布，
+    // 首步只有约 2.6% 增益，普通 fadeInVolume 本身就足够平滑，无需再切换域。
 
     private void releaseServiceEqualizer() {
         if (serviceEqualizer != null) {
@@ -2812,60 +2685,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         });
     }
 
-    // ============ 音量曲线补偿 ============
-    // 监听系统音量变化，动态调整播放器最大增益
-    // 解决：安静环境最小音量仍太大、嘈杂环境最大音量仍太小
-
-    /**
-     * 根据系统音量计算播放器最大增益。
-     *
-     * 补偿曲线（分段线性）：
-     * - 系统音量 0%-35%：maxGain 从 0.5 线性升至 1.0（低音量降低 1 倍）
-     * - 系统音量 35%-65%：maxGain = 1.0（不调整）
-     * - 系统音量 65%-100%：maxGain 从 1.0 线性升至 2.0（嘈杂环境提升音量）
-     *
-     * 效果：
-     * - 系统音量 0%：maxGain=0.5（降低 1 倍）
-     * - 系统音量 35%：maxGain=1.0（正常）
-     * - 系统音量 65%：maxGain=1.0（不变）
-     * - 系统音量 100%：maxGain=2.0（提升 1 倍）
-     */
-    private void updateVolumeGain() {
-        // 闹钟播放期间使用固定的 maxGain=1.0，音量由系统音量控制
-        if (alarmVolumeOverride) {
-            if (radioPlayer != null) {
-                radioPlayer.setMaxGain(1.0f);
-            }
-            return;
-        }
-
-        int maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        int curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
-        if (maxVol <= 0) return;
-
-        float maxGain;
-        boolean volumeMappingEnabled = sharedPref != null && sharedPref.getBoolean("enable_volume_mapping", true);
-        if (volumeMappingEnabled) {
-            float ratio = (float) curVol / maxVol;  // 0.0 ~ 1.0
-            if (ratio < 0.35f) {
-                // 低音量端：降低 1 倍，从 0.5 线性升至 1.0
-                maxGain = 0.5f + 0.5f * (ratio / 0.35f);
-            } else if (ratio <= 0.65f) {
-                // 中等音量：不调整
-                maxGain = 1.0f;
-            } else {
-                // 高音量端：1.0 → 2.0 的线性映射
-                maxGain = 1.0f + 1.0f * ((ratio - 0.65f) / 0.35f);
-            }
-        } else {
-            // 关闭双层音量映射时使用原始线性控制，保持 maxGain 为 1.0
-            maxGain = 1.0f;
-        }
-
-        if (radioPlayer != null) {
-            radioPlayer.setMaxGain(maxGain);
-        }
-    }
+    // ============ 音量归零自动暂停 ============
 
     private void registerVolumeChangeReceiver() {
         if (volumeChangeReceiver != null) return;
@@ -2873,7 +2693,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         volumeChangeReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                updateVolumeGain();
                 checkHeadsetZeroVolumePause();
             }
         };

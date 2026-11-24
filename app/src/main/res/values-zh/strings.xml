@@ -251,9 +251,6 @@
     <string name="settings_play_external_desc_on">使用外部播放器播放电台</string>
     <string name="settings_play_external_desc_off">使用睿卓播放电台</string>
     <string name="settings_equalizer">均衡器</string>
-    <string name="settings_enable_volume_mapping">音量映射增强</string>
-    <string name="settings_enable_volume_mapping_summary_on">开启：根据系统音量自动优化低/高音量，听感更均匀</string>
-    <string name="settings_enable_volume_mapping_summary_off">关闭：使用原始线性音量控制</string>
 
     <string name="settings_connectivity">连接</string>
     <string name="settings_connect_timeout">连接超时</string>

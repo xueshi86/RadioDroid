@@ -876,9 +876,6 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="settings_close_when_noisy">Fermer l\'app au débranchement du casque filaire</string>
     <string name="settings_close_when_noisy_summary">Fermer automatiquement l\'application lorsque le casque filaire est débranché (nécessite la pause à la déconnexion)</string>
     <string name="settings_disable_battery_optimization">Optimisation de la batterie</string>
-    <string name="settings_enable_volume_mapping">Amplification par mappage du volume</string>
-    <string name="settings_enable_volume_mapping_summary_off">Désactivé : contrôle linéaire simple du volume</string>
-    <string name="settings_enable_volume_mapping_summary_on">Activé : optimiser automatiquement les volumes faibles et élevés selon le volume système</string>
     <string name="settings_ignore_battery_optimization_summary_off">L\'optimisation de la batterie est active, RadioDroid ne pourra pas regagner le premier plan après une perte de focus s\'il est en arrière-plan.</string>
     <string name="settings_ignore_battery_optimization_summary_on">L\'optimisation de la batterie est ignorée, RadioDroid devrait toujours pouvoir regagner le premier plan après une perte de focus.</string>
     <string name="settings_local_database_status">État de la base de données locale</string>
