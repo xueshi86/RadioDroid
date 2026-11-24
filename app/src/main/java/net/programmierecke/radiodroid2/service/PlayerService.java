@@ -79,7 +79,6 @@ import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessGainController;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessMonitor;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessSessionCache;
-import net.programmierecke.radiodroid2.players.loudness.LoudnessTrimStore;
 import net.programmierecke.radiodroid2.playlist.PlaylistParser;
 import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
@@ -293,8 +292,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private final LoudnessGainController loudnessController = new LoudnessGainController();
     /** 本次运行内的测量记忆（不落盘）。 */
     private final LoudnessSessionCache loudnessSession = new LoudnessSessionCache();
-    /** 本台微调：与设置界面共用同一个进程内对象，变更即时回调（见 onCreate 注册）。 */
-    private final LoudnessTrimStore loudnessTrims = LoudnessTrimStore.shared;
     private boolean loudnessLevelingEnabled = false;
     private long lastLoudnessTickMs = 0L;
     /** 上一台实际生效的增益（dB，含微调）；NaN 表示本次运行还没播过带均衡的电台。 */
@@ -719,14 +716,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         radioPlayer.setPlayerListener(this);
         loudnessLevelingEnabled = sharedPref.getBoolean("settings_loudness_leveling", false);
         purgeLegacyLoudnessProfiles();
-        // 界面改微调后立即下发，不必等 250ms 的响度轮询；回调切回本服务线程执行
-        loudnessTrims.setListener(() -> handler.post(() -> {
-            Log.i("PlayerService", "Loudness trim: uuid="
-                    + (currentStation == null ? "-" : currentStation.StationUuid)
-                    + ", trim=" + loudnessTrims.get(currentStation == null ? null : currentStation.StationUuid)
-                    + "dB, gain=" + effectiveLoudnessGainDb() + "dB");
-            applyLoudnessGainToPlayer();
-        }));
 
         preferenceChangeListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
             @Override
@@ -1132,12 +1121,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         return LoudnessGainController.clampGainDb(lastAppliedLoudnessGainDb);
     }
 
-    /** 当前电台的有效增益（dB）：实测基准 + 本台微调，限幅在 [-12, 0]。 */
-    private double effectiveLoudnessGainDb() {
-        final double trim = currentStation == null ? 0.0 : loudnessTrims.get(currentStation.StationUuid);
-        return LoudnessGainController.effectiveGainDb(loudnessController.getCurrentGainDb(), trim);
-    }
-
     /**
      * 把当前决策出的响度系数下发给音频处理器（关闭或闹钟播放时固定为 1.0）。
      *
@@ -1146,7 +1129,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
      */
     private void applyLoudnessGainToPlayer() {
         final boolean active = loudnessLevelingEnabled && !currentIsAlarm && currentStation != null;
-        final double effective = active ? effectiveLoudnessGainDb() : 0.0;
+        final double effective = active ? loudnessController.getCurrentGainDb() : 0.0;
         if (active) {
             lastAppliedLoudnessGainDb = effective;
         }

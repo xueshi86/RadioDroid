@@ -728,14 +728,9 @@ The app will automatically restart to load the new database.</string>
     <string name="station_switch_show_all">Show all</string>
     <string name="station_switch_empty">No stations</string>
     <string name="settings_loudness_leveling_title">Loudness leveling</string>
-    <string name="settings_loudness_leveling_summary">Turns down stations that measure louder than the target (attenuation only, up to -12 dB), so switching stations keeps a similar volume. Each station is calibrated in about a second after it starts, and the next station starts from the previous one\'s actual gain to avoid a jump; measurements are kept in memory only and are redone after the app restarts. Use the player menu to fine-tune the current station by ±6 dB.</string>
+    <string name="settings_loudness_leveling_summary">Aligns stations to a common loudness: louder stations are turned down (up to -12 dB) and quieter ones lifted (up to +6 dB, limited by peak headroom so nothing clips), so switching stations keeps a similar volume. Each station is calibrated in about a second after it starts, and the next station starts from the previous one\'s actual gain. Measurements are kept in memory only and are redone after the app restarts.</string>
     <string name="settings_loudness_leveling_summary_conflict">Audio offload was switched off for this: the two are mutually exclusive, because measurement has to run inside the decode chain.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on (measurement must run inside the decode chain).</string>
-    <string name="action_loudness_trim">Loudness trim</string>
-    <string name="loudness_trim_title">Trim this station</string>
-    <string name="loudness_trim_value">%1$s dB</string>
-    <string name="loudness_trim_hint">Only applies to the current station: it can make it quieter or cancel part of the automatic attenuation, never louder than the original signal. The trim is not saved and resets when the app restarts.</string>
-    <string name="loudness_trim_reset">Reset</string>
     <string name="about_fork_description">Fork RadioDroid by xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_label_alarm">Alarm</string>

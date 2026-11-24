@@ -985,12 +985,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="station_switch_show_all">Mostrar todo</string>
     <string name="station_switch_empty">No hay emisoras</string>
     <string name="settings_loudness_leveling_title">Nivelación de sonoridad</string>
-    <string name="settings_loudness_leveling_summary">Atenúa las emisoras que suenan más fuerte que el nivel objetivo (solo atenuación, hasta -12 dB), para que al cambiar de emisora el volumen sea parecido. Cada emisora se calibra en aproximadamente un segundo tras empezar, y la siguiente parte de la ganancia real de la anterior para evitar saltos; las mediciones solo se guardan en memoria y se repiten al reiniciar la aplicación. En el menú del reproductor puedes ajustar la emisora actual en ±6 dB.</string>
+    <string name="settings_loudness_leveling_summary">Iguala las emisoras a una sonoridad común: las más fuertes se atenúan (hasta -12 dB) y las más flojas se elevan (hasta +6 dB, limitado por el margen de picos para no saturar). Cada emisora se calibra en torno a un segundo tras empezar y la siguiente parte de la ganancia real de la anterior. Las mediciones solo se guardan en memoria y se rehacen al reiniciar.</string>
     <string name="settings_loudness_leveling_summary_conflict">La descarga de audio se desactivó por esto: son mutuamente excluyentes, porque la medición debe ejecutarse dentro de la cadena de decodificación.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa (la medición debe ejecutarse dentro de la cadena de decodificación).</string>
-    <string name="action_loudness_trim">Ajuste de sonoridad</string>
-    <string name="loudness_trim_title">Ajuste de esta emisora</string>
-    <string name="loudness_trim_value">%1$s dB</string>
-    <string name="loudness_trim_hint">Solo afecta a la emisora actual: puede hacerla más silenciosa o anular parte de la atenuación automática, nunca más fuerte que la señal original. El ajuste no se guarda y se restablece al reiniciar la aplicación.</string>
-    <string name="loudness_trim_reset">Restablecer</string>
 </resources>

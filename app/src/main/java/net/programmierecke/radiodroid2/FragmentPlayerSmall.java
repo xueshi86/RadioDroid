@@ -16,11 +16,8 @@ import androidx.fragment.app.Fragment;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.slider.Slider;
 
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
-import net.programmierecke.radiodroid2.players.loudness.LoudnessGainController;
-import net.programmierecke.radiodroid2.players.loudness.LoudnessTrimStore;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.service.ConnectivityChecker;
 import net.programmierecke.radiodroid2.service.PauseReason;
@@ -31,7 +28,6 @@ import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.StationActions;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 
-import java.util.Locale;
 
 public class FragmentPlayerSmall extends Fragment {
     private TrackHistoryRepository trackHistoryRepository;
@@ -487,11 +483,6 @@ public class FragmentPlayerSmall extends Fragment {
     private void showPlayerMenu(@NonNull final DataRadioStation currentStation, final boolean stationIsInFavourites) {
         final PopupMenu dropDownMenu = new PopupMenu(getContext(), buttonMore);
         dropDownMenu.getMenuInflater().inflate(R.menu.menu_player, dropDownMenu.getMenu());
-        // 响度微调只在响度均衡开启时有意义：关闭时置灰，避免点了没反应
-        final MenuItem trimItem = dropDownMenu.getMenu().findItem(R.id.action_loudness_trim);
-        if (trimItem != null) {
-            trimItem.setEnabled(isLoudnessLevelingEnabled());
-        }
         dropDownMenu.setOnMenuItemClickListener(menuItem -> {
             int itemId = menuItem.getItemId();
             if (itemId == R.id.action_homepage) {
@@ -502,67 +493,12 @@ public class FragmentPlayerSmall extends Fragment {
                 StationActions.setAsAlarm(requireActivity(), currentStation);
             } else if (itemId == R.id.action_delete_stream_history) {
                 trackHistoryRepository.deleteHistory();
-            } else if (itemId == R.id.action_loudness_trim) {
-                showLoudnessTrimDialog(currentStation.StationUuid);
             }
 
             return true;
         });
 
         dropDownMenu.show();
-    }
-
-    private boolean isLoudnessLevelingEnabled() {
-        Context ctx = getContext();
-        if (ctx == null) {
-            return false;
-        }
-        return PreferenceManager.getDefaultSharedPreferences(ctx.getApplicationContext())
-                .getBoolean("settings_loudness_leveling", false);
-    }
-
-    /**
-     * 本台响度微调对话框。
-     *
-     * 微调值由播放服务保存在内存里（不落盘），因此每次打开都按服务里的当前值初始化滑块；
-     * 拖动只更新数字，点「确定」才下发，避免拖动过程中反复跨进程调用。
-     */
-    private void showLoudnessTrimDialog(String stationUuid) {
-        final Context ctx = getContext();
-        if (ctx == null) {
-            return;
-        }
-
-        final View content = LayoutInflater.from(ctx).inflate(R.layout.dialog_loudness_trim, null);
-        final TextView valueView = content.findViewById(R.id.textViewTrimValue);
-        final Slider slider = content.findViewById(R.id.sliderTrim);
-
-        final float maxTrim = (float) LoudnessGainController.MAX_TRIM_DB;
-        final String uuid = stationUuid;
-        final float current = Math.max(-maxTrim,
-                Math.min(maxTrim, LoudnessTrimStore.shared.get(uuid)));
-        slider.setValue(current);
-        valueView.setText(formatTrimDb(ctx, current));
-        slider.addOnChangeListener((s, value, fromUser) -> valueView.setText(formatTrimDb(ctx, value)));
-
-        // 与全局一致：跟随深浅主题的对话框样式（见 Utils.getAlertDialogThemeResId）
-        new AlertDialog.Builder(ctx, Utils.getAlertDialogThemeResId(ctx))
-                .setTitle(R.string.loudness_trim_title)
-                .setView(content)
-                .setPositiveButton(R.string.action_ok, (dialog, which) ->
-                        LoudnessTrimStore.shared.set(uuid, slider.getValue()))
-                .setNeutralButton(R.string.loudness_trim_reset, (dialog, which) ->
-                        LoudnessTrimStore.shared.set(uuid, 0f))
-                .setNegativeButton(R.string.action_cancel, null)
-                .show();
-    }
-
-    /** 把 dB 值格式化成带符号的文本（0 不显示符号）。 */
-    private String formatTrimDb(Context ctx, float db) {
-        final String value = Math.abs(db) < 0.05f
-                ? "0"
-                : String.format(Locale.getDefault(), "%+.1f", db);
-        return ctx.getString(R.string.loudness_trim_value, value);
     }
 
     class LifecycleCallbacks implements Application.ActivityLifecycleCallbacks {

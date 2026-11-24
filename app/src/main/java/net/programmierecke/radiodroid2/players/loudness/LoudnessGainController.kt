@@ -67,13 +67,6 @@ class LoudnessGainController(
          */
         const val INITIAL_GAIN_DB = -4.0
 
-        /**
-         * 本台手动微调的上限（dB，两个方向各 6dB）。
-         * 微调叠加在实测增益上，最终仍受 [clampGainDb] 约束（不低于 -12dB、不高于 0dB），
-         * 因此永远不会放大到超过原始信号——避免削波。
-         */
-        const val MAX_TRIM_DB = 6.0
-
         /** 判定「已到目标」的容差（dB），用于结束快速校准阶段。 */
         private const val CALIBRATION_EPSILON_DB = 0.05
 
@@ -96,22 +89,6 @@ class LoudnessGainController(
             maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
             maxLiftDb: Double = MAX_LIFT_DB,
         ): Double = if (!db.isFinite()) 0.0 else db.coerceIn(-maxAttenuationDb, maxLiftDb)
-
-        /**
-         * 实测基准增益 + 本台微调 → 实际下发的增益。
-         *
-         * 微调量先限幅到 ±[MAX_TRIM_DB]，叠加后再限幅到 [-12, +6]。
-         */
-        @JvmStatic
-        @JvmOverloads
-        fun effectiveGainDb(
-            baseGainDb: Double,
-            trimDb: Double,
-            maxAttenuationDb: Double = DEFAULT_MAX_ATTENUATION_DB,
-        ): Double {
-            val trim = if (trimDb.isFinite()) trimDb.coerceIn(-MAX_TRIM_DB, MAX_TRIM_DB) else 0.0
-            return clampGainDb(baseGainDb + trim, maxAttenuationDb)
-        }
     }
 
     /** 当前生效的增益（dB）。 */
