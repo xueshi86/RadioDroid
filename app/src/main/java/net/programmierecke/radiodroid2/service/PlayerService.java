@@ -1851,11 +1851,15 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 //（起始增益由 startAlarmVolumeOverride 内部立即设置，无需在此置满）
                 startAlarmVolumeOverride();
             } else {
-                // 普通播放：从静音渐入到当前滑杆音量。
+                // 普通播放：从静音渐入到满音量档。
                 // 以前需要"临时改成线性域再反解回来"，因为旧指数曲线在低端极陡
                 // （第一步就从 0 跳到 55% 增益）会产生爆音；新曲线按 dB 线性分布，
                 // 第一步只有约 2.6% 增益，直接按音量步进就已经足够平滑。
-                Runnable fadeInTask = () -> fadeInVolume(player, 0f, player.getLastVolume(), 300);
+                //
+                // 终态必须用常量 FULL_VOLUME，**不能回头去读播放器当前音量**：
+                // 上面第 1831 行刚执行过 setVolume(0f) 做消爆音，播放器记的音量已是 0，
+                // 取它当目标等于"从 0 渐入到 0"——所有电台永久静音（v1.15 阶段 1 的回归）。
+                Runnable fadeInTask = () -> fadeInVolume(player, 0f, FULL_VOLUME, 300);
                 pendingFadeInTasks.add(fadeInTask);
                 handler.postDelayed(fadeInTask, 50);
             }
@@ -2006,8 +2010,16 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         for (int i = 1; i <= steps; i++) {
             final float volume = fromVolume + volumeStep * i;
+            final boolean isLastStep = (i == steps);
             Runnable task = () -> {
                 player.setVolume(volume);
+                if (isLastStep) {
+                    // 诊断：渐入终态。若这里 volume=0 或 gain=0，说明终端静音了——
+                    // "播放状态 PLAYING 但没有声音"先看这条，再查音频处理器
+                    Log.i("PlayerService", "Volume fade done: volume=" + volume
+                            + ", gain=" + net.programmierecke.radiodroid2.players.VolumeCurve.gainForVolume(volume)
+                            + ", from=" + fromVolume + ", to=" + toVolume);
+                }
             };
             pendingFadeInTasks.add(task);
             handler.postDelayed(task, stepInterval * i);

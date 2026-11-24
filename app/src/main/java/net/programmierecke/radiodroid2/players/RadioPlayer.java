@@ -229,14 +229,6 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
         return VolumeCurve.gainForVolume(volume);
     }
 
-    /**
-     * 最近一次 setVolume 传入的应用层音量（0~100）。
-     * 用在线性渐入被中断时恢复目标值。
-     */
-    public float getLastVolume() {
-        return lastVolume;
-    }
-
     @Override
     public boolean canRecord() {
         return currentPlayer.canRecord();
