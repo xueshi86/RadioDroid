@@ -40,8 +40,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -271,7 +269,7 @@ public class StreamRelayServer {
             long written = 0;
             long lastReportTime = startTime;
             long lastReportBytes = 0;
-            while (running && current.active && (read = current.pcmIn.read(buffer)) != -1) {
+            while (running && current.active && (read = current.pcmBuffer.read(buffer, 0, buffer.length)) != -1) {
                 out.write(buffer, 0, read);
                 out.flush();
                 written += read;
@@ -313,15 +311,13 @@ public class StreamRelayServer {
         int target = Math.min(bytesPerSecond * 2, 512 * 1024);
         long deadline = SystemClock.elapsedRealtime() + 5000;
         try {
-            while (running && current.active && current.pcmIn.available() < target
+            while (running && current.active && current.pcmBuffer.available() < target
                     && SystemClock.elapsedRealtime() < deadline
                     && current.failure == null) {
                 Thread.sleep(50);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        } catch (IOException e) {
-            Log.w(TAG, "Unable to prefill relay buffer", e);
         }
     }
 
@@ -491,8 +487,7 @@ public class StreamRelayServer {
     private final class Session implements PcmTeeAudioSink.PcmFormatListener {
         private final Socket socket;
         private final String upstreamUrl;
-        private final PipedOutputStream pcmOut;
-        private final PipedInputStream pcmIn;
+        private final PcmBuffer pcmBuffer = new PcmBuffer(512 * 1024);
         private final CountDownLatch formatLatch = new CountDownLatch(1);
 
         private volatile boolean active = true;
@@ -508,8 +503,6 @@ public class StreamRelayServer {
         Session(@NonNull Socket socket, @NonNull String upstreamUrl) throws IOException {
             this.socket = socket;
             this.upstreamUrl = upstreamUrl;
-            this.pcmOut = new PipedOutputStream();
-            this.pcmIn = new PipedInputStream(pcmOut, 512 * 1024);
         }
 
         void startPlayback() {
@@ -521,7 +514,18 @@ public class StreamRelayServer {
                     DefaultAudioSink defaultSink = new DefaultAudioSink.Builder(context).build();
                     defaultSink.setVolume(0f);
 
-                    PcmTeeAudioSink teeSink = new PcmTeeAudioSink(defaultSink, pcmOut, this);
+                    PcmTeeAudioSink teeSink = new PcmTeeAudioSink(defaultSink,
+                            new OutputStream() {
+                                @Override
+                                public void write(int b) {
+                                    pcmBuffer.write(new byte[]{(byte) b}, 0, 1);
+                                }
+
+                                @Override
+                                public void write(@NonNull byte[] b, int off, int len) {
+                                    pcmBuffer.write(b, off, len);
+                                }
+                            }, this);
                     RenderersFactory renderersFactory = (eventHandler, videoListener,
                                                         audioListener, textOutput,
                                                         metadataOutput) ->
@@ -609,6 +613,7 @@ public class StreamRelayServer {
             }
             this.sampleRate = sampleRate;
             this.channelCount = channelCount;
+            pcmBuffer.setFrameSize(channelCount * 2);
             formatLatch.countDown();
         }
 
@@ -623,14 +628,7 @@ public class StreamRelayServer {
                 socket.close();
             } catch (IOException ignored) {
             }
-            try {
-                pcmIn.close();
-            } catch (IOException ignored) {
-            }
-            try {
-                pcmOut.close();
-            } catch (IOException ignored) {
-            }
+            pcmBuffer.close();
             mainHandler.post(() -> {
                 ExoPlayer currentPlayer = player;
                 player = null;

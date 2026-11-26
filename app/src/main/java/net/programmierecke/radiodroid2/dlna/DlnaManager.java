@@ -3,6 +3,7 @@ package net.programmierecke.radiodroid2.dlna;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -46,15 +47,19 @@ public class DlnaManager {
     private final List<DlnaDevice> devices = new CopyOnWriteArrayList<>();
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** 状态轮询单独一条线程，避免 SOAP 超时拖慢播放/停止操作 */
+    private final ExecutorService pollExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private int discoveryReferences;
+    private boolean pollingTransport;
 
     private volatile DlnaDevice currentDevice;
     private volatile DataRadioStation currentStation;
     private volatile boolean playing;
     private volatile boolean paused;
     private volatile StreamRelayServer relay;
+    private volatile long playRequestedAt;
     /** 本次播放的回调，中继在启动阶段失败时用它回报错误。 */
     @Nullable
     private volatile PlaybackCallback activeCallback;
@@ -102,6 +107,7 @@ public class DlnaManager {
                     }
                 }
             });
+            updateTransportPolling();
         }
     }
 
@@ -112,6 +118,82 @@ public class DlnaManager {
         if (discoveryReferences == 0) {
             Log.d(TAG, "Stopping DLNA discovery");
             discovery.stop();
+            updateTransportPolling();
+        }
+    }
+
+    /**
+     * 面板打开期间、以及存在活动投放设备期间都要轮询：音箱端也可能被遥控器/语音停掉，
+     * 界面与中继都必须跟随设备的真实状态。
+     */
+    private synchronized void updateTransportPolling() {
+        boolean shouldPoll = discoveryReferences > 0 || currentDevice != null;
+        if (shouldPoll && !pollingTransport) {
+            pollingTransport = true;
+            mainHandler.removeCallbacks(transportPoll);
+            mainHandler.post(transportPoll);
+        } else if (!shouldPoll && pollingTransport) {
+            pollingTransport = false;
+            mainHandler.removeCallbacks(transportPoll);
+        }
+    }
+
+    /**
+     * 轮询音箱的真实传输状态。
+     */
+    private final Runnable transportPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!pollingTransport) {
+                return;
+            }
+            DlnaDevice device = currentDevice;
+            if (device != null) {
+                pollExecutor.execute(() -> refreshTransportState(device));
+            }
+            mainHandler.postDelayed(this, 2000);
+        }
+    };
+
+    private void refreshTransportState(@NonNull DlnaDevice device) {
+        String state;
+        try {
+            state = soapClient.getTransportState(device);
+        } catch (IOException e) {
+            return;
+        }
+        device.transportState = state;
+
+        if ("PLAYING".equalsIgnoreCase(state) || "TRANSITIONING".equalsIgnoreCase(state)) {
+            if (!playing || paused) {
+                playing = true;
+                paused = false;
+                notifyPlaybackStateChanged();
+            }
+        } else if (state != null && state.toUpperCase(Locale.US).startsWith("PAUSED")) {
+            if (playing || !paused) {
+                playing = false;
+                paused = true;
+                notifyPlaybackStateChanged();
+            }
+        } else {
+            // 刚下发播放时渲染器可能还停留在 STOPPED，给它几秒切换时间
+            if (SystemClock.elapsedRealtime() - playRequestedAt < 6000) {
+                return;
+            }
+            if (playing) {
+                // 播放中被动停止（音箱按键/语音关机等）：收掉中继并清空会话，界面回到“未投放”
+                playing = false;
+                paused = false;
+                stopRelay();
+                currentDevice = null;
+                currentStation = null;
+                notifyPlaybackStateChanged();
+                updateTransportPolling();
+            } else if (paused) {
+                // 是我们自己暂停的（部分设备暂停后上报 STOPPED），保留状态等待用户点播放
+                Log.d(TAG, "Device reported " + state + " while paused, keep paused state");
+            }
         }
     }
 
@@ -189,13 +271,21 @@ public class DlnaManager {
             try {
                 Log.i(TAG, "Playing " + station.Name + " on " + device.getDisplayName()
                         + ", url=" + url + ", target=" + targetUrl);
+                // 部分渲染器在暂停/播放状态下直接换 URI 会忽略随后的 Play，先 Stop 一次保证状态干净
+                try {
+                    soapClient.stop(device);
+                } catch (IOException e) {
+                    Log.w(TAG, "Unable to stop before switching station", e);
+                }
                 soapClient.setAvTransportUri(device, targetUrl, station.Name);
                 soapClient.play(device);
+                playRequestedAt = SystemClock.elapsedRealtime();
                 device.transportState = "PLAYING";
                 currentDevice = device;
                 currentStation = station;
                 playing = true;
                 paused = false;
+                updateTransportPolling();
                 // 保留 activeCallback：中继在播放中失败（上游断开/格式异常）时还要用它提示用户
                 mainHandler.post(callback::onStarted);
                 notifyPlaybackStateChanged();
@@ -322,6 +412,7 @@ public class DlnaManager {
         activeCallback = null;
         stopRelay();
         notifyPlaybackStateChanged();
+        updateTransportPolling();
         if (device == null) {
             return;
         }

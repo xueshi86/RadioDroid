@@ -385,23 +385,26 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         holder.textViewTitle.setText(device.getDisplayName());
 
         DataRadioStation dlnaStation = dlnaManager.getCurrentStation();
-        if (isCurrentDevice && !isCurrentStation && dlnaStation != null) {
+        boolean devicePlaying = isCurrentDevice && dlnaManager.isPlaying();
+        boolean sameStation = stationToPlay == null || isCurrentStation;
+
+        // 音箱正在放“别的电台”时，给出提示但按钮仍是播放三角：点它把当前电台投过去覆盖
+        if (devicePlaying && !isCurrentStation && dlnaStation != null) {
             holder.textViewSubtitle.setVisibility(View.VISIBLE);
             holder.textViewSubtitle.setText(context.getString(R.string.dlna_now_playing, dlnaStation.Name));
         }
 
-        // 音箱正在放“别的电台”时，按钮应是把回声箱切到当前电台，而不是暂停
-        boolean controllingThisStation = isCurrentDevice && (stationToPlay == null || isCurrentStation);
-
-        if (controllingThisStation && dlnaManager.isPlaying()) {
+        if (devicePlaying && sameStation) {
+            // 音箱放的就是当前电台：显示暂停，点击停止
             setAction(holder, R.drawable.ic_pause_24dp, R.string.detail_pause);
             holder.btnPlay.setOnClickListener(view -> dlnaManager.pause());
             holder.itemView.setOnClickListener(view -> dlnaManager.pause());
-        } else if (controllingThisStation && dlnaManager.isPaused()) {
+        } else if (isCurrentDevice && dlnaManager.isPaused() && sameStation) {
             setAction(holder, R.drawable.ic_play_arrow_24dp, R.string.detail_play);
             holder.btnPlay.setOnClickListener(view -> dlnaManager.resume());
             holder.itemView.setOnClickListener(view -> dlnaManager.resume());
         } else {
+            // 音箱空闲/已停止，或正在放别的电台：显示播放，点击把当前电台投过去
             setAction(holder, R.drawable.ic_play_arrow_24dp, R.string.detail_play);
             Runnable action = () -> {
                 DataRadioStation station = resolveStationToPlay();
