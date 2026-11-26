@@ -390,6 +390,16 @@
     <string name="icon_click_trend_stable">Popularity stable</string>
 
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">Play on device</string>
+    <string name="cast_session_row_title">Casting</string>
+    <string name="dlna_play_failed">Unable to play on this speaker</string>
+    <string name="dlna_relay_notification_title">Casting to speaker</string>
+    <string name="dlna_now_playing">Now playing: %1$s</string>
+    <string name="player_selector_section_cast">Cast devices</string>
+    <string name="player_selector_section_dlna">DLNA devices</string>
+    <string name="player_selector_section_mpd">MPD servers</string>
+    <string name="mpd_volume_up">Volume up</string>
+    <string name="mpd_volume_down">Volume down</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -902,7 +912,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_report_click_counts_off">Plays are not reported, local click count still works</string>
     <string name="settings_report_click_counts_on">Report station plays to radio-browser community (keeps click ranking fresh)</string>
     <string name="settings_toolbar_buttons_category">Toolbar buttons</string>
-    <string name="settings_toolbar_show_cast">Cast</string>
+    <string name="settings_toolbar_show_cast">Play on device</string>
     <string name="settings_toolbar_show_random_play">Random play</string>
     <string name="settings_toolbar_show_search">Search</string>
     <string name="settings_toolbar_show_sleep_timer">Sleep timer</string>

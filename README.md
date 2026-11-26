@@ -250,7 +250,9 @@
 - 播放时自动解析流内嵌的 ICY 元数据（歌曲名/艺术家），用于曲目历史记录
 - 支持通过 LastFM API 补充曲目封面等元数据
 
-同时支持：外部播放器调用、MPD（Music Player Daemon）协议、Chromecast 投屏（仅 Play 版）。
+同时支持：外部播放器调用、MPD（Music Player Daemon）协议、DLNA 音箱（局域网自动发现，play/free 版均可用）、Chromecast 投屏（仅 Play 版）。
+
+DLNA 推送优先使用电台的直链地址（HTTP MP3 等）。HTTPS、HLS 与 AAC/AAC+ 电台会先经本机「解码中继」转成 HTTP WAV 再推送给音箱，因此这类电台也能在只支持 HTTP MP3/WAV 的 DLNA 渲染器上播放（需要手机与音箱处于同一局域网，播放期间手机保持静音）。中继期间会保持一个前台服务并在通知栏显示当前投放的电台，因此应用可以退到后台、锁屏后继续投放。若上游电台无法解码，应用会停止音箱播放并提示投放失败。实测小爱音箱收到 HTTPS 流会卡死其 UPnP 服务，因此不再直推 HTTPS 地址。
 
 #### 播放性能优化（硬件解码 / 音频卸载）
 
@@ -630,7 +632,9 @@ Dual-engine playback:
 - Live ICY metadata extraction (song/artist) for track history
 - LastFM API for supplementary track artwork
 
-Also supports: external player, MPD protocol, Chromecast (Play variant only).
+Also supports: external player, MPD protocol, DLNA speakers (automatic LAN discovery, available in both play and free variants), Chromecast (Play variant only).
+
+DLNA playback prefers the station's direct stream URL (HTTP MP3, etc.). HTTPS, HLS and AAC/AAC+ stations are first decoded by an on-device relay and pushed as HTTP WAV, so they also play on DLNA renderers that only support HTTP MP3/WAV (the phone and speaker must be on the same LAN; the phone stays silent during relay). A foreground service with a notification keeps the relay running, so playback continues when the app is in the background or the screen is locked. If the upstream station cannot be decoded, the app stops the speaker and reports the failure. HTTPS streams are no longer pushed directly because some speakers (Xiaomi speakers have been observed to hang) freeze their UPnP service on HTTPS.
 
 #### Playback Performance Optimizations (Hardware Decoding / Audio Offload)
 

@@ -176,7 +176,7 @@
     <string name="settings_toolbar_show_sleep_timer">定时关闭</string>
     <string name="settings_toolbar_show_random_play">随机播放</string>
     <string name="settings_toolbar_show_toggle_view">切换视图</string>
-    <string name="settings_toolbar_show_cast">投屏</string>
+    <string name="settings_toolbar_show_cast">播放到设备</string>
 
     <string name="settings_interaction">交互</string>
     <string name="settings_single_use_tags">显示不常用标签</string>
@@ -467,6 +467,16 @@
     <string name="icon_click_trend_stable">人气稳定</string>
 
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">播放到设备</string>
+    <string name="cast_session_row_title">正在投屏</string>
+    <string name="dlna_play_failed">无法在该音箱上播放</string>
+    <string name="dlna_relay_notification_title">正在投放到音箱</string>
+    <string name="dlna_now_playing">正在播放：%1$s</string>
+    <string name="player_selector_section_cast">Cast 设备</string>
+    <string name="player_selector_section_dlna">DLNA 设备</string>
+    <string name="player_selector_section_mpd">MPD 服务器</string>
+    <string name="mpd_volume_up">增大音量</string>
+    <string name="mpd_volume_down">减小音量</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">睿卓收音机</string>
 

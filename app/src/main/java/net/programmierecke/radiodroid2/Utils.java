@@ -404,7 +404,7 @@ public class Utils {
         return restored;
     }
 
-    public static void showMpdServersDialog(final RadioDroidApp radioDroidApp, final FragmentManager fragmentManager, @Nullable final DataRadioStation station) {
+    public static void showPlayDevicesDialog(final RadioDroidApp radioDroidApp, final FragmentManager fragmentManager, @Nullable final DataRadioStation station) {
         Fragment oldFragment = fragmentManager.findFragmentByTag(PlayerSelectorDialog.FRAGMENT_TAG);
         if (oldFragment != null && oldFragment.isVisible()) {
             return;
@@ -417,7 +417,7 @@ public class Utils {
     public static void showPlaySelection(final RadioDroidApp radioDroidApp, final DataRadioStation station, final FragmentManager fragmentManager) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(radioDroidApp);
         if (prefs.getBoolean("play_external", false)) {
-            showMpdServersDialog(radioDroidApp, fragmentManager, station);
+            showPlayDevicesDialog(radioDroidApp, fragmentManager, station);
         } else {
             play(radioDroidApp, station);
         }

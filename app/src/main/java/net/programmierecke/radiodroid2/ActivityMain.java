@@ -819,12 +819,9 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         }
  */
 
-        ((RadioDroidApp) getApplication()).getCastHandler().getRouteItem(getApplicationContext(), menu);
-
         if (menuItemCast != null) {
-            boolean showCast = radioDroidApp.hasCastSupport()
-                    && sharedPref.getBoolean("toolbar_show_cast", true);
-            menuItemCast.setVisible(showCast);
+            // DLNA 在 play/free 两个 flavor 都可用，因此不再依赖 Cast SDK 是否可用
+            menuItemCast.setVisible(sharedPref.getBoolean("toolbar_show_cast", true));
         }
 
         return true;
@@ -841,10 +838,8 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
         menuItemRandomPlay.setVisible(selectedMenuItem == R.id.nav_item_stations && sharedPref.getBoolean("toolbar_show_random_play", true));
         if (menuItemCast != null) {
-            RadioDroidApp app = (RadioDroidApp) getApplication();
-            boolean showCast = app.hasCastSupport()
-                    && sharedPref.getBoolean("toolbar_show_cast", true);
-            menuItemCast.setVisible(showCast);
+            // DLNA 在 play/free 两个 flavor 都可用，因此不再依赖 Cast SDK 是否可用
+            menuItemCast.setVisible(sharedPref.getBoolean("toolbar_show_cast", true));
         }
 
         return super.onPrepareOptionsMenu(menu);
@@ -1125,6 +1120,9 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             return true;
         } else if (itemId == R.id.action_mpd) {
             selectMPDServer();
+            return true;
+        } else if (itemId == R.id.media_route_menu_item) {
+            Utils.showPlayDevicesDialog((RadioDroidApp) getApplication(), getSupportFragmentManager(), null);
             return true;
         } else if (itemId == R.id.action_delete) {
                 if (selectedMenuItem == R.id.nav_item_history) {
@@ -1779,7 +1777,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
     private void selectMPDServer() {
         RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
-        Utils.showMpdServersDialog(radioDroidApp, getSupportFragmentManager(), null);
+        Utils.showPlayDevicesDialog(radioDroidApp, getSupportFragmentManager(), null);
     }
 
     public final Toolbar getToolbar() {

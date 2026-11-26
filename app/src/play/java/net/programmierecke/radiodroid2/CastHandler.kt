@@ -7,7 +7,10 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.core.view.MenuItemCompat
 import androidx.mediarouter.app.MediaRouteActionProvider
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
 import androidx.preference.PreferenceManager
+import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -16,6 +19,7 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.images.WebImage
 import net.programmierecke.radiodroid2.cast.CastAwareActivity
+import net.programmierecke.radiodroid2.cast.CastRoute
 import net.programmierecke.radiodroid2.service.PauseReason
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil
 
@@ -60,11 +64,14 @@ private object CastUnavailable : CastState() {
     }
 }
 
+private class PendingCast(val title: String, val url: String, val iconUrl: String?)
+
 private class CastAvailable(val castContext: CastContext,
                             val sessionManager: SessionManager,
                             val sessionManagerListener: SessionManagerListener<Session>,
                             var castSession: CastSession?) : CastState() {
     private var activity: CastAwareActivity? = null
+    var pendingCast: PendingCast? = null
 
     override fun setActivity(activity: CastAwareActivity?) {
         this.activity = activity
@@ -85,10 +92,18 @@ private class CastAvailable(val castContext: CastContext,
 
         invalidateOptions()
 
-        if (PlayerServiceUtil.isPlaying()) {
+        val pending = pendingCast
+        pendingCast = null
+
+        if (pending != null) {
+            if (PlayerServiceUtil.isPlaying()) {
+                PlayerServiceUtil.pause(PauseReason.USER)
+            }
+            play(pending.title, pending.url, pending.iconUrl)
+        } else if (PlayerServiceUtil.isPlaying()) {
             PlayerServiceUtil.pause(PauseReason.USER)
 
-            val station = PlayerServiceUtil.getCurrentStation()!!
+            val station = PlayerServiceUtil.getCurrentStation() ?: return
             play(station.Name, station.playableUrl, station.IconUrl)
         }
     }
@@ -136,6 +151,10 @@ public class CastHandler {
 
     private var castState: CastState = CastUnavailable
 
+    private var appContext: Context? = null
+
+    private var routeDiscoveryCallback: MediaRouter.Callback? = null
+
     val isReal: Boolean
         get() = true
 
@@ -146,6 +165,8 @@ public class CastHandler {
         get() = (castState as? CastAvailable)?.castSession != null
 
     fun onCreate(context: Context) {
+        appContext = context.applicationContext
+
         if (castState is CastAvailable) {
             Log.i(TAG, "Cast already initialized, skipping.")
             return
@@ -227,6 +248,72 @@ public class CastHandler {
         castState.play(title, url, iconurl)
     }
 
+    private fun buildCastSelector(ctx: Context): MediaRouteSelector {
+        return MediaRouteSelector.Builder()
+                .addControlCategory(CastMediaControlIntent.categoryForCast(ctx.getString(R.string.app_id)))
+                .build()
+    }
+
+    /**
+     * 统一设备面板打开时启动 Cast 路由发现（否则 getRoutes() 不会主动扫描）。
+     */
+    fun startCastDiscovery() {
+        val ctx = appContext ?: return
+        if (castState !is CastAvailable || routeDiscoveryCallback != null) {
+            return
+        }
+        val callback = object : MediaRouter.Callback() {
+            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) {
+                super.onRouteAdded(router, route)
+            }
+        }
+        routeDiscoveryCallback = callback
+        MediaRouter.getInstance(ctx).addCallback(buildCastSelector(ctx), callback,
+                MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+    }
+
+    fun stopCastDiscovery() {
+        val ctx = appContext ?: return
+        val callback = routeDiscoveryCallback ?: return
+        routeDiscoveryCallback = null
+        MediaRouter.getInstance(ctx).removeCallback(callback)
+    }
+
+    /**
+     * 统一设备面板用：当前网络中可用的 Cast 设备。
+     */
+    fun getAvailableCastRoutes(): List<CastRoute> {
+        val ctx = appContext ?: return emptyList()
+        if (castState !is CastAvailable) {
+            return emptyList()
+        }
+        return MediaRouter.getInstance(ctx).routes
+                .filter { it.matchesSelector(buildCastSelector(ctx)) && it.isEnabled && !it.isDefault }
+                .map { CastRoute(it.id, it.name.toString()) }
+    }
+
+    /**
+     * 选中指定 Cast 路由并播放给定流地址；会话建立后由 pendingCast 触发实际加载。
+     */
+    fun playOnRoute(routeId: String, title: String, url: String, iconUrl: String?): Boolean {
+        val state = castState as? CastAvailable ?: return false
+        if (state.castSession != null) {
+            playRemote(title, url, iconUrl)
+            return true
+        }
+        val ctx = appContext ?: return false
+        val route = MediaRouter.getInstance(ctx).routes.firstOrNull { it.id == routeId } ?: return false
+        state.pendingCast = PendingCast(title, url, iconUrl)
+        MediaRouter.getInstance(ctx).selectRoute(route)
+        return true
+    }
+
+    fun stopCasting() {
+        val state = castState as? CastAvailable ?: return
+        state.pendingCast = null
+        state.sessionManager.endCurrentSession(true)
+    }
+
     inner class SessionManagerListenerImpl : SessionManagerListener<Session> {
         override fun onSessionStarting(session: Session) {
             Log.i(TAG, "onSessionStarting")
@@ -240,6 +327,7 @@ public class CastHandler {
 
         override fun onSessionStartFailed(session: Session, i: Int) {
             Log.i(TAG, "onSessionStartFailed")
+            (castState as? CastAvailable)?.pendingCast = null
         }
 
         override fun onSessionEnding(session: Session) {

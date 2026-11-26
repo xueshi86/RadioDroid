@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「播放到设备」中的分组标题：小号加粗、三级文字色，用于区分 Cast / DLNA / MPD 设备。 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/space_xl"
+    android:paddingLeft="@dimen/space_xl"
+    android:paddingTop="@dimen/space_lg"
+    android:paddingEnd="@dimen/space_xl"
+    android:paddingRight="@dimen/space_xl"
+    android:paddingBottom="@dimen/space_xs"
+    android:textAppearance="@style/TextAppearance.RadioDroid.Label"
+    tools:text="DLNA 设备" />

@@ -16,6 +16,7 @@ import com.squareup.picasso.Picasso;
 
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
+import net.programmierecke.radiodroid2.dlna.DlnaManager;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.lyrics.LyricsRepository;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
@@ -60,6 +61,8 @@ public class RadioDroidApp extends MultiDexApplication {
     private MPDClient mpdClient;
 
     private CastHandler castHandler;
+
+    private DlnaManager dlnaManager;
 
     private TrackMetadataSearcher trackMetadataSearcher;
 
@@ -141,6 +144,8 @@ public class RadioDroidApp extends MultiDexApplication {
         mpdClient = new MPDClient(this);
 
         castHandler = new CastHandler();
+
+        dlnaManager = new DlnaManager(this);
 
         trackMetadataSearcher = new TrackMetadataSearcher(httpClient);
 
@@ -295,6 +300,10 @@ public class RadioDroidApp extends MultiDexApplication {
 
     public CastHandler getCastHandler() {
         return castHandler;
+    }
+
+    public DlnaManager getDlnaManager() {
+        return dlnaManager;
     }
 
     /**

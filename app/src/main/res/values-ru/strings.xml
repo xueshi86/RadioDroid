@@ -253,7 +253,7 @@
     <string name="settings_toolbar_show_sleep_timer">Таймер сна</string>
     <string name="settings_toolbar_show_random_play">Случайное воспроизведение</string>
     <string name="settings_toolbar_show_toggle_view">Переключить вид</string>
-    <string name="settings_toolbar_show_cast">Трансляция</string>
+    <string name="settings_toolbar_show_cast">Воспроизвести на устройстве</string>
 
     <string name="settings_interaction">Взаимодействие</string>
     <string name="settings_single_use_tags">Показывать редко используемые теги</string>
@@ -502,6 +502,16 @@
     <string name="icon_click_trend_stable">Популярность стабильна</string>
 
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">Воспроизвести на устройстве</string>
+    <string name="cast_session_row_title">Трансляция</string>
+    <string name="dlna_play_failed">Не удалось воспроизвести на этой колонке</string>
+    <string name="dlna_relay_notification_title">Трансляция на колонку</string>
+    <string name="dlna_now_playing">Сейчас играет: %1$s</string>
+    <string name="player_selector_section_cast">Устройства Cast</string>
+    <string name="player_selector_section_dlna">Устройства DLNA</string>
+    <string name="player_selector_section_mpd">Серверы MPD</string>
+    <string name="mpd_volume_up">Увеличить громкость</string>
+    <string name="mpd_volume_down">Уменьшить громкость</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 

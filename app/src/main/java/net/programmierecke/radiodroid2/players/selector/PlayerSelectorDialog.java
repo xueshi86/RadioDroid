@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,7 +20,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.LiveData;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -26,10 +28,13 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
+import net.programmierecke.radiodroid2.dlna.DlnaDevice;
+import net.programmierecke.radiodroid2.dlna.DlnaManager;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.players.mpd.MPDServerData;
 import net.programmierecke.radiodroid2.players.mpd.MPDServersRepository;
 import net.programmierecke.radiodroid2.service.PlayerService;
+import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.util.List;
@@ -44,7 +49,28 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
     private static final String ARG_STATION_TO_PLAY = "arg_station_to_play";
 
     private MPDClient mpdClient;
+    private DlnaManager dlnaManager;
     private DataRadioStation stationToPlay;
+
+    private final DlnaManager.Listener dlnaListener = new DlnaManager.Listener() {        @Override
+        public void onDevicesChanged(List<DlnaDevice> devices) {
+            if (playerSelectorAdapter != null) {
+                playerSelectorAdapter.setDlnaDevices(devices);
+            }
+        }
+
+        @Override
+        public void onDiscoveryFinished() {
+            refreshRemoteDevices();
+        }
+
+        @Override
+        public void onPlaybackStateChanged() {
+            if (playerSelectorAdapter != null) {
+                playerSelectorAdapter.notifyDataSetChanged();
+            }
+        }
+    };
 
     private BroadcastReceiver updateUIReceiver;
 
@@ -86,12 +112,24 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
 
         RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
         mpdClient = radioDroidApp.getMpdClient();
+        dlnaManager = radioDroidApp.getDlnaManager();
         stationToPlay = getArguments() != null ? CompatUtils.getParcelable(getArguments(), ARG_STATION_TO_PLAY, DataRadioStation.class) : null;
+        if (stationToPlay == null) {
+            stationToPlay = PlayerServiceUtil.getCurrentStation();
+        }
         serversRepository = mpdClient.getMpdServersRepository();
 
         recyclerViewServers = view.findViewById(R.id.recyclerViewMPDServers);
-        GridLayoutManager llm = new GridLayoutManager(getContext(), 2, RecyclerView.VERTICAL, false);
+        LinearLayoutManager llm = new LinearLayoutManager(getContext(), RecyclerView.VERTICAL, false);
         recyclerViewServers.setLayoutManager(llm);
+
+        android.widget.TextView stationNameView = view.findViewById(R.id.textViewPlayerSelectorStation);
+        if (stationToPlay != null && stationToPlay.Name != null && !stationToPlay.Name.isEmpty()) {
+            stationNameView.setText(stationToPlay.Name);
+            stationNameView.setVisibility(View.VISIBLE);
+        } else {
+            stationNameView.setVisibility(View.GONE);
+        }
 
         playerSelectorAdapter = new PlayerSelectorAdapter(requireContext(), stationToPlay);
         playerSelectorAdapter.setActionListener(new PlayerSelectorAdapter.ActionListener() {
@@ -106,6 +144,7 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
             }
         });
         recyclerViewServers.setAdapter(playerSelectorAdapter);
+        refreshRemoteDevices();
 
         btnEnableMPD = view.findViewById(R.id.btnEnableMPD);
         btnAddMPDServer = view.findViewById(R.id.btnAddMPDServer);
@@ -155,6 +194,13 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
         filter.addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE);
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter);
 
+        dlnaManager.addListener(dlnaListener);
+        dlnaManager.beginDiscovery();
+        refreshRemoteDevices();
+
+        ((RadioDroidApp) requireActivity().getApplication()).getCastHandler().startCastDiscovery();
+        castRefreshHandler.postDelayed(castRefreshRunnable, 2000);
+
         updateEnableMpdButton();
     }
 
@@ -164,13 +210,41 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
 
         mpdClient.disableAutoUpdate();
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver);
+
+        dlnaManager.removeListener(dlnaListener);
+        dlnaManager.endDiscovery();
+
+        ((RadioDroidApp) requireActivity().getApplication()).getCastHandler().stopCastDiscovery();
+        castRefreshHandler.removeCallbacks(castRefreshRunnable);
     }
+
+    private void refreshRemoteDevices() {
+        if (playerSelectorAdapter == null) {
+            return;
+        }
+        RadioDroidApp app = (RadioDroidApp) requireActivity().getApplication();
+        playerSelectorAdapter.setDlnaDevices(dlnaManager.getDevices());
+        playerSelectorAdapter.setCastRoutes(app.getCastHandler().getAvailableCastRoutes());
+    }
+
+    private final Handler castRefreshHandler = new Handler(Looper.getMainLooper());
+    private final Runnable castRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            refreshRemoteDevices();
+            castRefreshHandler.postDelayed(this, 2000);
+        }
+    };
 
     private void updateEnableMpdButton() {
         if (mpdClient.isMpdEnabled()) {
             btnEnableMPD.setText(R.string.action_disable_mpd);
         } else {
             btnEnableMPD.setText(R.string.action_enable_mpd);
+        }
+
+        if (playerSelectorAdapter != null) {
+            playerSelectorAdapter.refreshSections();
         }
     }
 

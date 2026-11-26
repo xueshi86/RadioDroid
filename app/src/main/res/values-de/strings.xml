@@ -748,6 +748,16 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="language_system">Systemstandard</string>
     <string name="last_update">Letzte Aktualisierung: %1$s, Senderanzahl: %2$d</string>
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">Auf Gerät wiedergeben</string>
+    <string name="cast_session_row_title">Wird übertragen</string>
+    <string name="dlna_play_failed">Wiedergabe auf diesem Lautsprecher nicht möglich</string>
+    <string name="dlna_relay_notification_title">Wiedergabe auf Lautsprecher</string>
+    <string name="dlna_now_playing">Wird abgespielt: %1$s</string>
+    <string name="player_selector_section_cast">Cast-Geräte</string>
+    <string name="player_selector_section_dlna">DLNA-Geräte</string>
+    <string name="player_selector_section_mpd">MPD-Server</string>
+    <string name="mpd_volume_up">Lautstärke erhöhen</string>
+    <string name="mpd_volume_down">Lautstärke verringern</string>
     <string name="mpd_no_connection">Keine Verbindung</string>
     <string name="multi_search_all">Alle</string>
     <string name="multi_search_collapse_filters">Filter einklappen</string>
@@ -863,7 +873,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_record_name_formatting_default_display">station_artist_track_\u200bdate_\u200btime</string>
     <string name="settings_sleep_timer_desc_not_set">Zum Festlegen des Sleep-Timers tippen</string>
     <string name="settings_toolbar_buttons_category">Symbolleisten-Schaltflächen</string>
-    <string name="settings_toolbar_show_cast">Übertragen</string>
+    <string name="settings_toolbar_show_cast">Auf Gerät wiedergeben</string>
     <string name="settings_toolbar_show_random_play">Zufällige Wiedergabe</string>
     <string name="settings_toolbar_show_search">Suche</string>
     <string name="settings_toolbar_show_sleep_timer">Sleep-Timer</string>

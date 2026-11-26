@@ -306,6 +306,16 @@
     <string name="icon_click_trend_stable">Popolarità stabile</string>
 
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">Riproduci sul dispositivo</string>
+    <string name="cast_session_row_title">Trasmissione in corso</string>
+    <string name="dlna_play_failed">Impossibile riprodurre su questo altoparlante</string>
+    <string name="dlna_relay_notification_title">Trasmissione all\'altoparlante</string>
+    <string name="dlna_now_playing">In riproduzione: %1$s</string>
+    <string name="player_selector_section_cast">Dispositivi Cast</string>
+    <string name="player_selector_section_dlna">Dispositivi DLNA</string>
+    <string name="player_selector_section_mpd">Server MPD</string>
+    <string name="mpd_volume_up">Alza il volume</string>
+    <string name="mpd_volume_down">Abbassa il volume</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -888,7 +898,7 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="settings_pause_on_wired_headset_zero_volume_summary_on">Attivato: pausa automatica quando il volume delle cuffie cablate raggiunge 0</string>
     <string name="settings_sleep_timer_desc_not_set">Tocca per impostare il timer di spegnimento</string>
     <string name="settings_toolbar_buttons_category">Pulsanti della barra degli strumenti</string>
-    <string name="settings_toolbar_show_cast">Trasmetti</string>
+    <string name="settings_toolbar_show_cast">Riproduci sul dispositivo</string>
     <string name="settings_toolbar_show_random_play">Riproduzione casuale</string>
     <string name="settings_toolbar_show_search">Ricerca</string>
     <string name="settings_toolbar_show_sleep_timer">Timer di spegnimento</string>

@@ -521,7 +521,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 @Override
                 public boolean onPreferenceClick(Preference preference) {
                     RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
-                    Utils.showMpdServersDialog(radioDroidApp, requireActivity().getSupportFragmentManager(), null);
+                    Utils.showPlayDevicesDialog(radioDroidApp, requireActivity().getSupportFragmentManager(), null);
                     return false;
                 }
             });

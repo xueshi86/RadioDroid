@@ -7,7 +7,10 @@ public enum PlayerType implements Parcelable {
     MPD_SERVER(0),
     RADIODROID(1),
     EXTERNAL(2),
-    CAST(3);
+    CAST(3),
+    CAST_DEVICE(4),
+    DLNA_DEVICE(5),
+    SECTION_HEADER(6);
 
     private final int value;
 

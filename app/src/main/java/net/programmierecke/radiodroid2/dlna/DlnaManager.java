@@ -1,0 +1,369 @@
+package net.programmierecke.radiodroid2.dlna;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import net.programmierecke.radiodroid2.station.DataRadioStation;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * DLNA 设备发现与播放控制。
+ * <p>
+ * 发现按引用计数启停：应用内面板打开时开始，关闭时结束；后续系统媒体输出面板也会复用它。
+ */
+public class DlnaManager {
+    private static final String TAG = "DlnaManager";
+
+    public interface Listener {
+        void onDevicesChanged(List<DlnaDevice> devices);
+
+        void onDiscoveryFinished();
+
+        void onPlaybackStateChanged();
+    }
+
+    public interface PlaybackCallback {
+        void onStarted();
+
+        void onError(String message);
+    }
+
+    private final Context context;
+    private final SsdpDiscovery discovery;
+    private final DlnaSoapClient soapClient = new DlnaSoapClient();
+    private final List<DlnaDevice> devices = new CopyOnWriteArrayList<>();
+    private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private int discoveryReferences;
+
+    private volatile DlnaDevice currentDevice;
+    private volatile DataRadioStation currentStation;
+    private volatile boolean playing;
+    private volatile boolean paused;
+    private volatile StreamRelayServer relay;
+    /** 本次播放的回调，中继在启动阶段失败时用它回报错误。 */
+    @Nullable
+    private volatile PlaybackCallback activeCallback;
+
+    public DlnaManager(Context context) {
+        this.context = context.getApplicationContext();
+        this.discovery = new SsdpDiscovery(this.context);
+    }
+
+    public void addListener(@NonNull Listener listener) {
+        if (!listeners.contains(listener)) {
+            listeners.add(listener);
+        }
+    }
+
+    public void removeListener(@NonNull Listener listener) {
+        listeners.remove(listener);
+    }
+
+    public synchronized void beginDiscovery() {
+        discoveryReferences++;
+        if (discoveryReferences == 1) {
+            Log.d(TAG, "Starting DLNA discovery");
+            discovery.start(new SsdpDiscovery.Listener() {
+                @Override
+                public void onDeviceFound(DlnaDevice device) {
+                    boolean replaced = false;
+                    for (int i = 0; i < devices.size(); i++) {
+                        if (devices.get(i).udn.equals(device.udn)) {
+                            devices.set(i, device);
+                            replaced = true;
+                            break;
+                        }
+                    }
+                    if (!replaced) {
+                        devices.add(device);
+                    }
+                    notifyDevicesChanged();
+                }
+
+                @Override
+                public void onFinished() {
+                    for (Listener listener : listeners) {
+                        listener.onDiscoveryFinished();
+                    }
+                }
+            });
+        }
+    }
+
+    public synchronized void endDiscovery() {
+        if (discoveryReferences > 0) {
+            discoveryReferences--;
+        }
+        if (discoveryReferences == 0) {
+            Log.d(TAG, "Stopping DLNA discovery");
+            discovery.stop();
+        }
+    }
+
+    @NonNull
+    public List<DlnaDevice> getDevices() {
+        return new ArrayList<>(devices);
+    }
+
+    public boolean isDiscovering() {
+        return discovery.isRunning();
+    }
+
+    @Nullable
+    public DlnaDevice getCurrentDevice() {
+        return currentDevice;
+    }
+
+    public boolean isPlaying() {
+        return playing;
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public boolean isCurrentDevice(@NonNull DlnaDevice device) {
+        DlnaDevice current = currentDevice;
+        return current != null && current.udn.equals(device.udn);
+    }
+
+    /**
+     * 当前 DLNA 会话是否正在播放指定电台。用于区分“同一电台的暂停/继续”
+     * 与“把音箱切换到另一个电台”。
+     */
+    public boolean isCurrentStation(@Nullable DataRadioStation station) {
+        DataRadioStation current = currentStation;
+        if (current == null || station == null) {
+            return false;
+        }
+        if (!current.StationUuid.isEmpty() && !station.StationUuid.isEmpty()) {
+            return current.StationUuid.equals(station.StationUuid);
+        }
+        return current.Name != null && current.Name.equals(station.Name)
+                && current.StreamUrl != null && current.StreamUrl.equals(station.StreamUrl);
+    }
+
+    @Nullable
+    public DataRadioStation getCurrentStation() {
+        return currentStation;
+    }
+
+    public void play(@NonNull DataRadioStation station, @NonNull String url,
+                     @NonNull DlnaDevice device, @NonNull PlaybackCallback callback) {
+        executor.execute(() -> {
+            String targetUrl = url;
+            activeCallback = callback;
+            if (needsRelay(station, url)) {
+                stopRelay();
+                StreamRelayServer newRelay = new StreamRelayServer(context);
+                newRelay.setListener(message -> handleRelayFailure(newRelay, message));
+                try {
+                    targetUrl = newRelay.start(url, station.Name);
+                    relay = newRelay;
+                } catch (IOException e) {
+                    newRelay.stop();
+                    activeCallback = null;
+                    Log.e(TAG, "Unable to start DLNA relay", e);
+                    mainHandler.post(() -> callback.onError(e.getMessage()));
+                    return;
+                }
+            } else {
+                stopRelay();
+            }
+
+            try {
+                Log.i(TAG, "Playing " + station.Name + " on " + device.getDisplayName()
+                        + ", url=" + url + ", target=" + targetUrl);
+                soapClient.setAvTransportUri(device, targetUrl, station.Name);
+                soapClient.play(device);
+                device.transportState = "PLAYING";
+                currentDevice = device;
+                currentStation = station;
+                playing = true;
+                paused = false;
+                // 保留 activeCallback：中继在播放中失败（上游断开/格式异常）时还要用它提示用户
+                mainHandler.post(callback::onStarted);
+                notifyPlaybackStateChanged();
+            } catch (IOException e) {
+                stopRelay();
+                activeCallback = null;
+                Log.w(TAG, "Unable to play on " + device.getDisplayName(), e);
+                mainHandler.post(() -> callback.onError(e.getMessage()));
+            }
+        });
+    }
+
+    /**
+     * 中继无法解码上游流（例如电台本身无响应）。回滚 DLNA 状态、让音箱停下，
+     * 并通过本次播放的回调提示用户，而不是让音箱停在“播放中”却无声。
+     */
+    private void handleRelayFailure(@NonNull StreamRelayServer source, @NonNull String message) {
+        if (relay != source) {
+            // 已经切到别的电台/设备，旧会话的失败忽略
+            return;
+        }
+        DlnaDevice device = currentDevice;
+        PlaybackCallback callback = activeCallback;
+
+        relay = null;
+        currentDevice = null;
+        currentStation = null;
+        playing = false;
+        paused = false;
+        activeCallback = null;
+        notifyPlaybackStateChanged();
+
+        if (device != null) {
+            executor.execute(() -> {
+                try {
+                    soapClient.stop(device);
+                    device.transportState = "STOPPED";
+                } catch (IOException e) {
+                    Log.w(TAG, "Unable to stop DLNA device after relay failure", e);
+                }
+            });
+        }
+
+        if (callback != null) {
+            callback.onError(message);
+        }
+    }
+
+    /**
+     * HTTPS、AAC/AAC+、HLS 等音箱无法直接处理的流，通过本机中继解码为 WAV 再推送。
+     */
+    private boolean needsRelay(@NonNull DataRadioStation station, @NonNull String url) {
+        String lowerUrl = url.toLowerCase(Locale.US);
+        if (lowerUrl.startsWith("https://")) {
+            return true;
+        }
+        if (station.Hls || lowerUrl.contains(".m3u8")) {
+            return true;
+        }
+        String codec = station.Codec == null ? "" : station.Codec.toUpperCase(Locale.US);
+        return codec.contains("AAC") || codec.contains("OPUS") || codec.contains("VORBIS");
+    }
+
+    private void stopRelay() {
+        StreamRelayServer currentRelay = relay;
+        relay = null;
+        if (currentRelay != null) {
+            // 主动停止时不应再回报“中继失败”
+            currentRelay.setListener(null);
+            currentRelay.stop();
+        }
+    }
+
+    public void pause() {
+        DlnaDevice device = currentDevice;
+        if (device == null) {
+            return;
+        }
+        StreamRelayServer currentRelay = relay;
+        if (currentRelay != null) {
+            currentRelay.pause();
+        }
+        executor.execute(() -> {
+            try {
+                soapClient.pause(device);
+                device.transportState = "PAUSED_PLAYBACK";
+                playing = false;
+                paused = true;
+                notifyPlaybackStateChanged();
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to pause DLNA playback", e);
+            }
+        });
+    }
+
+    public void resume() {
+        DlnaDevice device = currentDevice;
+        if (device == null) {
+            return;
+        }
+        StreamRelayServer currentRelay = relay;
+        if (currentRelay != null) {
+            currentRelay.resume();
+        }
+        executor.execute(() -> {
+            try {
+                soapClient.play(device);
+                device.transportState = "PLAYING";
+                playing = true;
+                paused = false;
+                notifyPlaybackStateChanged();
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to resume DLNA playback", e);
+            }
+        });
+    }
+
+    public void stop() {
+        DlnaDevice device = currentDevice;
+        currentDevice = null;
+        currentStation = null;
+        playing = false;
+        paused = false;
+        activeCallback = null;
+        stopRelay();
+        notifyPlaybackStateChanged();
+        if (device == null) {
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                soapClient.stop(device);
+                device.transportState = "STOPPED";
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to stop DLNA playback", e);
+            }
+        });
+    }
+
+    public void setVolume(int volume) {
+        DlnaDevice device = currentDevice;
+        if (device == null) {
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                soapClient.setVolume(device, volume);
+                device.volume = volume;
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to set DLNA volume", e);
+            }
+        });
+    }
+
+    private void notifyDevicesChanged() {
+        List<DlnaDevice> snapshot = new ArrayList<>(devices);
+        mainHandler.post(() -> {
+            for (Listener listener : listeners) {
+                listener.onDevicesChanged(snapshot);
+            }
+        });
+    }
+
+    private void notifyPlaybackStateChanged() {
+        mainHandler.post(() -> {
+            for (Listener listener : listeners) {
+                listener.onPlaybackStateChanged();
+            }
+        });
+    }
+}

@@ -308,6 +308,16 @@
     <string name="icon_click_trend_stable">Popularité stable</string>
 
     <string name="media_route_menu_title">GoogleCast</string>
+    <string name="action_play_to_device">Lire sur un appareil</string>
+    <string name="cast_session_row_title">Diffusion en cours</string>
+    <string name="dlna_play_failed">Lecture impossible sur cette enceinte</string>
+    <string name="dlna_relay_notification_title">Diffusion sur l\'enceinte</string>
+    <string name="dlna_now_playing">Lecture en cours : %1$s</string>
+    <string name="player_selector_section_cast">Appareils Cast</string>
+    <string name="player_selector_section_dlna">Appareils DLNA</string>
+    <string name="player_selector_section_mpd">Serveurs MPD</string>
+    <string name="mpd_volume_up">Augmenter le volume</string>
+    <string name="mpd_volume_down">Diminuer le volume</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -890,7 +900,7 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="settings_pause_on_wired_headset_zero_volume_summary_on">Activé : pause automatique quand le volume du casque filaire atteint 0</string>
     <string name="settings_sleep_timer_desc_not_set">Touchez pour régler le minuteur de veille</string>
     <string name="settings_toolbar_buttons_category">Boutons de la barre d\'outils</string>
-    <string name="settings_toolbar_show_cast">Diffuser</string>
+    <string name="settings_toolbar_show_cast">Lire sur un appareil</string>
     <string name="settings_toolbar_show_random_play">Lecture aléatoire</string>
     <string name="settings_toolbar_show_search">Recherche</string>
     <string name="settings_toolbar_show_sleep_timer">Minuteur de veille</string>

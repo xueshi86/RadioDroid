@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -21,14 +22,20 @@ import net.programmierecke.radiodroid2.HistoryManager;
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
+import net.programmierecke.radiodroid2.cast.CastRoute;
+import net.programmierecke.radiodroid2.dlna.DlnaDevice;
+import net.programmierecke.radiodroid2.dlna.DlnaManager;
 import net.programmierecke.radiodroid2.playlist.PlaylistParser;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.players.mpd.MPDServerData;
 import net.programmierecke.radiodroid2.players.mpd.tasks.MPDPlayTask;
+import net.programmierecke.radiodroid2.service.PauseReason;
+import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.utils.BackgroundTask;
 
 import java.lang.ref.WeakReference;
+import java.util.Locale;
 
 /**
  * 解析电台真实流地址并播放。
@@ -89,6 +96,46 @@ public class PlayStationTask {
         RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
         CastHandler castHandler = radioDroidApp.getCastHandler();
         return new PlayStationTask(stationToPlay, ctx, url -> castHandler.playRemote(stationToPlay.Name, url, stationToPlay.IconUrl), null);
+    }
+
+    /**
+     * 在指定的 Cast 路由上播放；Cast 会话建立后由 CastHandler 加载该地址。
+     */
+    public static PlayStationTask playCASTOnRoute(DataRadioStation stationToPlay, Context ctx, CastRoute route) {
+        RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+        return new PlayStationTask(stationToPlay, ctx, url -> {
+            radioDroidApp.getDlnaManager().stop();
+            radioDroidApp.getCastHandler().playOnRoute(route.id, stationToPlay.Name, url, stationToPlay.IconUrl);
+        }, null);
+    }
+
+    /**
+     * 在 DLNA 渲染器上播放。发起时立即暂停本机播放，避免两台设备同时出声。
+     */
+    public static PlayStationTask playDLNA(DataRadioStation stationToPlay, Context ctx, DlnaDevice device) {
+        RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+        Context appContext = ctx.getApplicationContext();
+        return new PlayStationTask(stationToPlay, ctx, url -> {
+            radioDroidApp.getCastHandler().stopCasting();
+
+            // 无条件停本机：isPlaying() 在缓冲/切换瞬间可能为 false，不能作为是否暂停的依据
+            if (PlayerServiceUtil.isRecording()) {
+                PlayerServiceUtil.stopRecording();
+            }
+            PlayerServiceUtil.pause(PauseReason.USER);
+
+            Log.i("PlayStationTask", "DLNA playback url: " + url);
+            radioDroidApp.getDlnaManager().play(stationToPlay, url, device, new DlnaManager.PlaybackCallback() {
+                @Override
+                public void onStarted() {
+                }
+
+                @Override
+                public void onError(String message) {
+                    Toast.makeText(appContext, R.string.dlna_play_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, null);
     }
 
     /** 启动解析与播放（主线程调用；前置动作在调用线程立即执行，与原 onPreExecute 语义一致） */

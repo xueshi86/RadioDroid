@@ -1,50 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 「播放到设备」底部弹窗：标题 + 目标设备分区列表。
+     顶部保留 MPD 的启用 / 添加服务器文字按钮，设备行统一为紧凑样式（见 list_item_play_in.xml），
+     分区标题由 list_item_section_header.xml 渲染。 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnEnableMPD"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/action_enable_mpd"
-        android:textColor="?android:attr/textColorPrimary"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnAddMPDServer"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/action_add_mpd_server"
-        android:textColor="?android:attr/textColorPrimary"
-        app:layout_constraintStart_toEndOf="@id/btnEnableMPD"
-        app:layout_constraintTop_toTopOf="parent" />
+    android:layout_height="wrap_content">
 
     <View
-        android:id="@+id/divider1"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:background="?android:attr/dividerVertical"
+        android:id="@+id/viewDragHandle"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_marginTop="@dimen/space_sm"
+        android:alpha="0.35"
+        android:background="?attr/colorTextSecondary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnEnableMPD" />
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/textViewPlayerSelectorTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/space_xl"
+        android:paddingLeft="@dimen/space_xl"
+        android:paddingTop="@dimen/space_lg"
+        android:paddingEnd="@dimen/space_xl"
+        android:paddingRight="@dimen/space_xl"
+        android:text="@string/action_play_to_device"
+        android:textAppearance="@style/TextAppearance.RadioDroid.TitleLarge"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/viewDragHandle" />
+
+    <TextView
+        android:id="@+id/textViewPlayerSelectorStation"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingStart="@dimen/space_xl"
+        android:paddingLeft="@dimen/space_xl"
+        android:paddingEnd="@dimen/space_xl"
+        android:paddingRight="@dimen/space_xl"
+        android:textAppearance="@style/TextAppearance.RadioDroid.Caption"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/textViewPlayerSelectorTitle"
+        tools:text="AsiaFM 亚洲天空台"
+        tools:visibility="visible" />
+
+    <LinearLayout
+        android:id="@+id/rowMpdActions"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_md"
+        android:paddingLeft="@dimen/space_md"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingEnd="@dimen/space_md"
+        android:paddingRight="@dimen/space_md"
+        android:paddingBottom="@dimen/space_xs"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/textViewPlayerSelectorStation">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEnableMPD"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:text="@string/action_enable_mpd"
+            android:textColor="?attr/presetAccentColor" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddMPDServer"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_sm"
+            android:layout_marginLeft="@dimen/space_sm"
+            android:minHeight="44dp"
+            android:text="@string/action_add_mpd_server"
+            android:textColor="?attr/presetAccentColor" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/dividerActions"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/divider_thickness"
+        android:background="?attr/colorSeparator"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rowMpdActions" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewMPDServers"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:minHeight="100dp"
+        android:paddingTop="@dimen/space_xxs"
+        android:paddingBottom="@dimen/space_lg"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_max="480dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/divider1">
+        app:layout_constraintTop_toBottomOf="@id/dividerActions"
+        tools:listitem="@layout/list_item_play_in" />
 
-    </androidx.recyclerview.widget.RecyclerView>
 </androidx.constraintlayout.widget.ConstraintLayout>

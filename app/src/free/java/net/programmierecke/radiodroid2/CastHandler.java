@@ -5,6 +5,10 @@ import android.view.Menu;
 import android.view.MenuItem;
 
 import net.programmierecke.radiodroid2.cast.CastAwareActivity;
+import net.programmierecke.radiodroid2.cast.CastRoute;
+
+import java.util.Collections;
+import java.util.List;
 
 public class CastHandler {
 
@@ -41,6 +45,26 @@ public class CastHandler {
     }
 
     public void playRemote(String title, String url, String iconurl) {
+
+    }
+
+    public List<CastRoute> getAvailableCastRoutes() {
+        return Collections.emptyList();
+    }
+
+    public void startCastDiscovery() {
+
+    }
+
+    public void stopCastDiscovery() {
+
+    }
+
+    public boolean playOnRoute(String routeId, String title, String url, String iconUrl) {
+        return false;
+    }
+
+    public void stopCasting() {
 
     }
 }
