@@ -505,7 +505,9 @@
     <string name="action_play_to_device">Воспроизвести на устройстве</string>
     <string name="cast_session_row_title">Трансляция</string>
     <string name="dlna_play_failed">Не удалось воспроизвести на этой колонке</string>
-    <string name="dlna_relay_notification_title">Трансляция на колонку</string>
+    <string name="dlna_remote_playing">Воспроизведение на %1$s</string>
+    <string name="dlna_remote_paused">Пауза на %1$s</string>
+    <string name="dlna_recording_not_supported">Запись недоступна во время трансляции</string>
     <string name="dlna_now_playing">Сейчас играет: %1$s</string>
     <string name="player_selector_section_cast">Устройства Cast</string>
     <string name="player_selector_section_dlna">Устройства DLNA</string>

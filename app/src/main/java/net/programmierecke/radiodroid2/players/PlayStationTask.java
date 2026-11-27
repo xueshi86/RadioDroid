@@ -118,11 +118,14 @@ public class PlayStationTask {
         return new PlayStationTask(stationToPlay, ctx, url -> {
             radioDroidApp.getCastHandler().stopCasting();
 
-            // 无条件停本机：isPlaying() 在缓冲/切换瞬间可能为 false，不能作为是否暂停的依据
-            if (PlayerServiceUtil.isRecording()) {
-                PlayerServiceUtil.stopRecording();
+            // 已在投放模式时不要把音箱暂停掉——下面会直接换台
+            if (!PlayerServiceUtil.isRemoteDlnaPlayback()) {
+                // 无条件停本机：isPlaying() 在缓冲/切换瞬间可能为 false，不能作为是否暂停的依据
+                if (PlayerServiceUtil.isRecording()) {
+                    PlayerServiceUtil.stopRecording();
+                }
+                PlayerServiceUtil.pause(PauseReason.USER);
             }
-            PlayerServiceUtil.pause(PauseReason.USER);
 
             Log.i("PlayStationTask", "DLNA playback url: " + url);
             radioDroidApp.getDlnaManager().play(stationToPlay, url, device, new DlnaManager.PlaybackCallback() {

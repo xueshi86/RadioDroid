@@ -670,7 +670,9 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="action_play_to_device">Play on device</string>
     <string name="cast_session_row_title">Casting</string>
     <string name="dlna_play_failed">Unable to play on this speaker</string>
-    <string name="dlna_relay_notification_title">Casting to speaker</string>
+    <string name="dlna_remote_playing">Playing on %1$s</string>
+    <string name="dlna_remote_paused">Paused on %1$s</string>
+    <string name="dlna_recording_not_supported">Recording is not available while casting</string>
     <string name="dlna_now_playing">Now playing: %1$s</string>
     <string name="player_selector_section_cast">Cast devices</string>
     <string name="player_selector_section_dlna">DLNA devices</string>

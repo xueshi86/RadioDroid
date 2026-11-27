@@ -104,9 +104,14 @@
         </service>
 
         <service
-            android:name="net.programmierecke.radiodroid2.dlna.DlnaRelayService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:name="net.programmierecke.radiodroid2.dlna.DlnaRouteProviderService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:targetApi="r">
+            <intent-filter>
+                <action android:name="android.media.MediaRoute2ProviderService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name="net.programmierecke.radiodroid2.service.RadioDroidBrowserService"

@@ -9,6 +9,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.io.IOException;
@@ -168,12 +169,14 @@ public class DlnaManager {
             if (!playing || paused) {
                 playing = true;
                 paused = false;
+                PlayerServiceUtil.updateDlnaPlaybackState(true);
                 notifyPlaybackStateChanged();
             }
         } else if (state != null && state.toUpperCase(Locale.US).startsWith("PAUSED")) {
             if (playing || !paused) {
                 playing = false;
                 paused = true;
+                PlayerServiceUtil.updateDlnaPlaybackState(false);
                 notifyPlaybackStateChanged();
             }
         } else {
@@ -190,6 +193,7 @@ public class DlnaManager {
                 currentStation = null;
                 notifyPlaybackStateChanged();
                 updateTransportPolling();
+                PlayerServiceUtil.exitDlnaPlayback();
             } else if (paused) {
                 // 是我们自己暂停的（部分设备暂停后上报 STOPPED），保留状态等待用户点播放
                 Log.d(TAG, "Device reported " + state + " while paused, keep paused state");
@@ -255,7 +259,7 @@ public class DlnaManager {
                 StreamRelayServer newRelay = new StreamRelayServer(context);
                 newRelay.setListener(message -> handleRelayFailure(newRelay, message));
                 try {
-                    targetUrl = newRelay.start(url, station.Name);
+                    targetUrl = newRelay.start(url);
                     relay = newRelay;
                 } catch (IOException e) {
                     newRelay.stop();
@@ -286,6 +290,8 @@ public class DlnaManager {
                 playing = true;
                 paused = false;
                 updateTransportPolling();
+                // 通知栏/媒体会话切到“正在 <设备> 上播放”，播放控制路由回 DlnaManager
+                PlayerServiceUtil.enterDlnaPlayback(station, device.getDisplayName());
                 // 保留 activeCallback：中继在播放中失败（上游断开/格式异常）时还要用它提示用户
                 mainHandler.post(callback::onStarted);
                 notifyPlaybackStateChanged();
@@ -317,6 +323,7 @@ public class DlnaManager {
         paused = false;
         activeCallback = null;
         notifyPlaybackStateChanged();
+        PlayerServiceUtil.exitDlnaPlayback();
 
         if (device != null) {
             executor.execute(() -> {
@@ -374,6 +381,7 @@ public class DlnaManager {
                 device.transportState = "PAUSED_PLAYBACK";
                 playing = false;
                 paused = true;
+                PlayerServiceUtil.updateDlnaPlaybackState(false);
                 notifyPlaybackStateChanged();
             } catch (IOException e) {
                 Log.w(TAG, "Unable to pause DLNA playback", e);
@@ -396,6 +404,7 @@ public class DlnaManager {
                 device.transportState = "PLAYING";
                 playing = true;
                 paused = false;
+                PlayerServiceUtil.updateDlnaPlaybackState(true);
                 notifyPlaybackStateChanged();
             } catch (IOException e) {
                 Log.w(TAG, "Unable to resume DLNA playback", e);
@@ -413,6 +422,7 @@ public class DlnaManager {
         stopRelay();
         notifyPlaybackStateChanged();
         updateTransportPolling();
+        PlayerServiceUtil.exitDlnaPlayback();
         if (device == null) {
             return;
         }

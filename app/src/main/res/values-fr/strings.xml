@@ -311,7 +311,9 @@
     <string name="action_play_to_device">Lire sur un appareil</string>
     <string name="cast_session_row_title">Diffusion en cours</string>
     <string name="dlna_play_failed">Lecture impossible sur cette enceinte</string>
-    <string name="dlna_relay_notification_title">Diffusion sur l\'enceinte</string>
+    <string name="dlna_remote_playing">Lecture sur %1$s</string>
+    <string name="dlna_remote_paused">En pause sur %1$s</string>
+    <string name="dlna_recording_not_supported">Enregistrement impossible pendant la diffusion</string>
     <string name="dlna_now_playing">Lecture en cours : %1$s</string>
     <string name="player_selector_section_cast">Appareils Cast</string>
     <string name="player_selector_section_dlna">Appareils DLNA</string>

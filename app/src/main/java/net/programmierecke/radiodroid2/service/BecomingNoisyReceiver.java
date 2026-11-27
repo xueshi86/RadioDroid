@@ -14,6 +14,10 @@ public class BecomingNoisyReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        // 投放模式下声音走音箱，耳机拔出与本地播放无关；也不能因此关掉承载中继的服务
+        if (PlayerServiceUtil.isRemoteDlnaPlayback()) {
+            return;
+        }
         if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()) && PlayerServiceUtil.isPlaying()) {
             if (AudioDeviceMonitor.wasBluetoothDisconnectHandled(context)) {
                 return;

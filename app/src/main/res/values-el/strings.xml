@@ -235,7 +235,9 @@
     <string name="action_play_to_device">Αναπαραγωγή σε συσκευή</string>
     <string name="cast_session_row_title">Μετάδοση σε εξέλιξη</string>
     <string name="dlna_play_failed">Δεν είναι δυνατή η αναπαραγωγή σε αυτό το ηχείο</string>
-    <string name="dlna_relay_notification_title">Μετάδοση στο ηχείο</string>
+    <string name="dlna_remote_playing">Αναπαραγωγή στο %1$s</string>
+    <string name="dlna_remote_paused">Σε παύση στο %1$s</string>
+    <string name="dlna_recording_not_supported">Η εγγραφή δεν είναι διαθέσιμη κατά τη μετάδοση</string>
     <string name="dlna_now_playing">Αναπαράγεται: %1$s</string>
     <string name="player_selector_section_cast">Συσκευές Cast</string>
     <string name="player_selector_section_dlna">Συσκευές DLNA</string>

@@ -259,6 +259,12 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
     private PauseReason pauseReason = PauseReason.NONE;
 
+    // ---- DLNA 远程输出（投放）模式 ----
+    /** 投放中：本地播放器已停止，通知与 MediaSession 由 DlnaManager 的实际状态驱动。 */
+    private volatile boolean remoteDlnaMode = false;
+    private volatile boolean remoteDlnaPlaying = false;
+    private String remoteDlnaDeviceName;
+
     private int lastErrorFromPlayer = -1;
 
     private ToneGenerator toneGenerator;
@@ -468,6 +474,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         @Override
         public boolean isPlaying() throws RemoteException {
+            if (remoteDlnaMode) {
+                return remoteDlnaPlaying;
+            }
             return radioPlayer.isPlaying();
         }
 
@@ -478,6 +487,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         @Override
         public void startRecording() throws RemoteException {
+            if (remoteDlnaMode) {
+                // 本地没有音频流可录
+                toastOnUi(R.string.dlna_recording_not_supported);
+                return;
+            }
             if (radioPlayer != null) {
                 RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
                 RecordingsManager recordingsManager = radioDroidApp.getRecordingsManager();
@@ -557,6 +571,31 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             if (radioPlayer != null) {
                 // radioPlayer.disableMPDPlayer();
             }
+        }
+
+        @Override
+        public void EnterDlnaPlayback(DataRadioStation station, String deviceName) throws RemoteException {
+            PlayerService.this.enterDlnaPlayback(station, deviceName);
+        }
+
+        @Override
+        public void UpdateDlnaPlaybackState(boolean playing) throws RemoteException {
+            PlayerService.this.updateDlnaPlaybackState(playing);
+        }
+
+        @Override
+        public void ExitDlnaPlayback() throws RemoteException {
+            PlayerService.this.exitDlnaPlayback();
+        }
+
+        @Override
+        public boolean isRemoteDlnaPlayback() throws RemoteException {
+            return PlayerService.this.remoteDlnaMode;
+        }
+
+        @Override
+        public String getRemoteDeviceName() throws RemoteException {
+            return PlayerService.this.remoteDlnaDeviceName;
         }
 
         @Override
@@ -1068,6 +1107,12 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             return;
         }
 
+        if (remoteDlnaMode) {
+            // 投放中收到“播放”：让音箱继续播放，而不是拉起本地播放器
+            resume();
+            return;
+        }
+
         recordPlaySource(currentStation);
 
         currentIsAlarm = isAlarm;
@@ -1199,6 +1244,15 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         this.pauseReason = pauseReason;
 
+        if (remoteDlnaMode) {
+            // 投放中：暂停的是音箱，不是本地播放器
+            RadioDroidApp app = (RadioDroidApp) getApplication();
+            if (app != null) {
+                app.getDlnaManager().pause();
+            }
+            return;
+        }
+
         releaseWakeLockAndWifiLock();
 
         // Pausing due to focus loss means that we can gain it again
@@ -1216,6 +1270,76 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         radioPlayer.pause();
+    }
+
+    /**
+     * 进入 DLNA 投放模式：本地播放器停掉，通知与媒体会话改为“正在 <设备> 上播放”，
+     * 之后通知栏/车机的播放、暂停、停止都路由给 DlnaManager。
+     */
+    public void enterDlnaPlayback(DataRadioStation station, String deviceName) {
+        // 通知图标（Picasso）与通知/媒体会话都必须在主线程操作；DLNA 侧是在 IO 线程发起调用的
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(() -> enterDlnaPlayback(station, deviceName));
+            return;
+        }
+        if (station != null) {
+            this.currentStation = station;
+        }
+        remoteDlnaMode = true;
+        remoteDlnaPlaying = true;
+        remoteDlnaDeviceName = deviceName;
+        this.pauseReason = PauseReason.NONE;
+
+        // 清掉上一次本地播放残留的曲目信息，避免媒体卡片显示旧曲名
+        liveInfo = new StreamLiveInfo(null);
+        streamInfo = null;
+
+        if (radioPlayer != null && radioPlayer.isPlaying()) {
+            radioPlayer.pause();
+        }
+        releaseAudioFocus();
+        acquireWakeLockAndWifiLock();
+        enableMediaSession();
+
+        if (currentStation != null) {
+            radioIcon = createPlaceholderRadioIcon();
+            radioIconStationUuid = currentStation.StationUuid;
+            updateNotification(PlayState.Playing);
+            updateMediaSessionMetadata();
+            downloadRadioIcon();
+        }
+        sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
+    }
+
+    public void updateDlnaPlaybackState(boolean playing) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(() -> updateDlnaPlaybackState(playing));
+            return;
+        }
+        if (!remoteDlnaMode || remoteDlnaPlaying == playing) {
+            return;
+        }
+        remoteDlnaPlaying = playing;
+        updateNotification(playing ? PlayState.Playing : PlayState.Paused);
+        sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
+    }
+
+    public void exitDlnaPlayback() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(this::exitDlnaPlayback);
+            return;
+        }
+        if (!remoteDlnaMode) {
+            return;
+        }
+        remoteDlnaMode = false;
+        remoteDlnaPlaying = false;
+        remoteDlnaDeviceName = null;
+        releaseWakeLockAndWifiLock();
+        notificationIsActive = false;
+        stopForegroundCompat(true);
+        setMediaPlaybackState(PlaybackStateCompat.STATE_STOPPED);
+        sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
     }
 
     public void next() {
@@ -1307,6 +1431,14 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         this.pauseReason = PauseReason.NONE;
 
+        if (remoteDlnaMode) {
+            RadioDroidApp app = (RadioDroidApp) getApplication();
+            if (app != null) {
+                app.getDlnaManager().resume();
+            }
+            return;
+        }
+
         if (!radioPlayer.isPlaying()) {
             RadioDroidApp radioDroidApp = (RadioDroidApp) getApplication();
             DataRadioStation station = currentStation;
@@ -1325,6 +1457,15 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         this.pauseReason = PauseReason.NONE;
         this.notificationIsActive = false;
+
+        if (remoteDlnaMode) {
+            // 停止的是音箱；DlnaManager.stop() 会回调 ExitDlnaPlayback 收尾通知与状态
+            RadioDroidApp app = (RadioDroidApp) getApplication();
+            if (app != null) {
+                app.getDlnaManager().stop();
+            }
+            return;
+        }
 
         handler.removeCallbacks(loudnessTickRunnable);
 
@@ -1376,12 +1517,16 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             return;
         }
 
-        long actions = PlaybackStateCompat.ACTION_SKIP_TO_NEXT
-                | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                | PlaybackStateCompat.ACTION_STOP
+        long actions = PlaybackStateCompat.ACTION_STOP
                 | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
                 | PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
                 | PlaybackStateCompat.ACTION_PLAY_PAUSE;
+
+        if (!remoteDlnaMode) {
+            // 投放模式下上一台/下一台需要在音箱上切换电台，暂不提供
+            actions |= PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+                    | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS;
+        }
 
         if (state == PlaybackStateCompat.STATE_BUFFERING || state == PlaybackStateCompat.STATE_PLAYING) {
             actions |= PlaybackStateCompat.ACTION_PAUSE;
@@ -1567,7 +1712,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         previousIntent.setAction(ACTION_SKIP_TO_PREVIOUS);
         PendingIntent pendingIntentPrevious = PendingIntent.getService(itsContext, 0, previousIntent, pendingIntentFlag);
 
-        PlayState currentPlayerState = radioPlayer.getPlayState();
+        PlayState currentPlayerState = remoteDlnaMode
+                ? (remoteDlnaPlaying ? PlayState.Playing : PlayState.Paused)
+                : radioPlayer.getPlayState();
 
         if (lastErrorFromPlayer != -1) {
             try {
@@ -1587,8 +1734,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setSmallIcon(R.drawable.ic_play_arrow_white_24dp)
                 .setLargeIcon(radioIcon.getBitmap())
-                .addAction(R.drawable.ic_stop_white_24dp, getString(R.string.action_stop), pendingIntentStop)
-                .addAction(R.drawable.ic_skip_previous_24dp, getString(R.string.action_skip_to_previous), pendingIntentPrevious);
+                .addAction(R.drawable.ic_stop_white_24dp, getString(R.string.action_stop), pendingIntentStop);
+
+        if (!remoteDlnaMode) {
+            notificationBuilder.addAction(R.drawable.ic_skip_previous_24dp, getString(R.string.action_skip_to_previous), pendingIntentPrevious);
+        }
 
         if (currentPlayerState == PlayState.Playing || currentPlayerState == PlayState.PrePlaying) {
             Intent pauseIntent = new Intent(itsContext, PlayerService.class);
@@ -1609,10 +1759,13 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                     .setOngoing(false);
         }
 
-        notificationBuilder.addAction(R.drawable.ic_skip_next_24dp, getString(R.string.action_skip_to_next), pendingIntentNext)
+        if (!remoteDlnaMode) {
+            notificationBuilder.addAction(R.drawable.ic_skip_next_24dp, getString(R.string.action_skip_to_next), pendingIntentNext);
+        }
+        notificationBuilder
                 .setStyle(new MediaStyle()
                         .setMediaSession(mediaSession.getSessionToken())
-                        .setShowActionsInCompactView(1, 2, 3 /* previous, play/pause, next */)
+                        .setShowActionsInCompactView(remoteDlnaMode ? new int[]{0, 1} : new int[]{1, 2, 3} /* previous, play/pause, next */)
                         .setCancelButtonIntent(pendingIntentStop)
                         .setShowCancelButton(true));
         Notification notification = notificationBuilder.build();
@@ -2103,6 +2256,19 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     }
 
     private void updateNotification(PlayState playState) {
+        if (remoteDlnaMode) {
+            if (currentStation == null) {
+                return;
+            }
+            String deviceName = remoteDlnaDeviceName == null ? "" : remoteDlnaDeviceName;
+            String text = itsContext.getResources().getString(
+                    remoteDlnaPlaying ? R.string.dlna_remote_playing : R.string.dlna_remote_paused, deviceName);
+            sendMessage(currentStation.Name, text, text);
+            setMediaPlaybackState(remoteDlnaPlaying
+                    ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED);
+            return;
+        }
+
         switch (playState) {
             case Idle:
                 NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
@@ -2773,6 +2939,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         int curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (curVol > 0) return;
+
+        // 投放模式下手机音量与音箱音量无关，不能因为手机静音就停掉音箱
+        if (remoteDlnaMode) return;
 
         if (!PlayerServiceUtil.isPlaying()) return;
 

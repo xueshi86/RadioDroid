@@ -314,6 +314,10 @@ public class AudioDeviceMonitor {
     }
 
     private void handleBluetoothDisconnect() {
+        // 投放模式下声音走音箱，蓝牙/耳机断开不应暂停或关闭应用
+        if (PlayerServiceUtil.isRemoteDlnaPlayback()) {
+            return;
+        }
         long now = System.currentTimeMillis();
         if (now - lastBluetoothDisconnectTime < DEBOUNCE_MS) {
             Log.d(TAG, "Bluetooth disconnect debounced");
@@ -424,6 +428,10 @@ public class AudioDeviceMonitor {
     }
 
     private void handleWiredHeadsetDisconnect() {
+        // 投放模式下声音走音箱，耳机断开不应暂停或关闭应用
+        if (PlayerServiceUtil.isRemoteDlnaPlayback()) {
+            return;
+        }
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(context);
         sharedPref.edit().putBoolean(PREF_HEADSET_WAS_CONNECTED, true).apply();
         sharedPref.edit().putBoolean(PREF_WIRED_DISCONNECT_HANDLED, true).commit();

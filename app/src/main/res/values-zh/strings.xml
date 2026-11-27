@@ -470,7 +470,9 @@
     <string name="action_play_to_device">播放到设备</string>
     <string name="cast_session_row_title">正在投屏</string>
     <string name="dlna_play_failed">无法在该音箱上播放</string>
-    <string name="dlna_relay_notification_title">正在投放到音箱</string>
+    <string name="dlna_remote_playing">正在 %1$s 上播放</string>
+    <string name="dlna_remote_paused">已在 %1$s 上暂停</string>
+    <string name="dlna_recording_not_supported">投放中无法录音，请先停止投放</string>
     <string name="dlna_now_playing">正在播放：%1$s</string>
     <string name="player_selector_section_cast">Cast 设备</string>
     <string name="player_selector_section_dlna">DLNA 设备</string>

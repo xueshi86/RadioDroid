@@ -308,6 +308,60 @@ public class PlayerServiceUtil {
         }
     }
 
+    // ---- DLNA 远程输出模式 ----
+
+    public static void enterDlnaPlayback(DataRadioStation station, String deviceName) {
+        if (itsPlayerService != null) {
+            try {
+                itsPlayerService.EnterDlnaPlayback(station, deviceName);
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+    }
+
+    public static void updateDlnaPlaybackState(boolean playing) {
+        if (itsPlayerService != null) {
+            try {
+                itsPlayerService.UpdateDlnaPlaybackState(playing);
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+    }
+
+    public static void exitDlnaPlayback() {
+        if (itsPlayerService != null) {
+            try {
+                itsPlayerService.ExitDlnaPlayback();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+    }
+
+    public static boolean isRemoteDlnaPlayback() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.isRemoteDlnaPlayback();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return false;
+    }
+
+    public static String getRemoteDeviceName() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getRemoteDeviceName();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return null;
+    }
+
     public static void addTimer(int secondsAdd) {
         if (itsPlayerService != null) {
             try {

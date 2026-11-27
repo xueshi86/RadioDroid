@@ -751,7 +751,9 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="action_play_to_device">Auf Gerät wiedergeben</string>
     <string name="cast_session_row_title">Wird übertragen</string>
     <string name="dlna_play_failed">Wiedergabe auf diesem Lautsprecher nicht möglich</string>
-    <string name="dlna_relay_notification_title">Wiedergabe auf Lautsprecher</string>
+    <string name="dlna_remote_playing">Wiedergabe auf %1$s</string>
+    <string name="dlna_remote_paused">Pausiert auf %1$s</string>
+    <string name="dlna_recording_not_supported">Aufnahme während der Übertragung nicht möglich</string>
     <string name="dlna_now_playing">Wird abgespielt: %1$s</string>
     <string name="player_selector_section_cast">Cast-Geräte</string>
     <string name="player_selector_section_dlna">DLNA-Geräte</string>

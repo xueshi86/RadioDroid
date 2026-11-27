@@ -382,7 +382,9 @@
     <string name="action_play_to_device">Reproducir en dispositivo</string>
     <string name="cast_session_row_title">Transmitiendo</string>
     <string name="dlna_play_failed">No se puede reproducir en este altavoz</string>
-    <string name="dlna_relay_notification_title">Transmitiendo al altavoz</string>
+    <string name="dlna_remote_playing">Reproduciendo en %1$s</string>
+    <string name="dlna_remote_paused">En pausa en %1$s</string>
+    <string name="dlna_recording_not_supported">No se puede grabar durante la transmisión</string>
     <string name="dlna_now_playing">Reproduciendo: %1$s</string>
     <string name="player_selector_section_cast">Dispositivos Cast</string>
     <string name="player_selector_section_dlna">Dispositivos DLNA</string>

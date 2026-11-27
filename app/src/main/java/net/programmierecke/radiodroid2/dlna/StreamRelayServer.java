@@ -104,10 +104,8 @@ public class StreamRelayServer {
     /**
      * 启动中继并返回音箱可访问的本机 HTTP 地址。
      */
-    public synchronized String start(@NonNull String upstreamUrl, @NonNull String stationName) throws IOException {
-        // 重启时不停前台服务：stopService 与 startForegroundService 相邻调用存在竞态，
-        // 可能把刚启动的服务又销毁掉
-        stopInternal(false);
+    public synchronized String start(@NonNull String upstreamUrl) throws IOException {
+        stopInternal();
 
         try {
             String localIp = findLocalIpv4();
@@ -119,8 +117,6 @@ public class StreamRelayServer {
             serverSocket = new ServerSocket(0);
             running = true;
             acquireLocks();
-            // 应用切到后台后仍要持续转发，必须以前台服务保持进程活跃
-            DlnaRelayService.start(context, stationName);
 
             final String url = "http://" + localIp + ":" + serverSocket.getLocalPort() + "/stream";
             acceptThread = new Thread(() -> acceptLoop(upstreamUrl), "dlna-relay-accept");
@@ -130,17 +126,16 @@ public class StreamRelayServer {
             Log.i(TAG, "Relay started: " + upstreamUrl + " -> " + url);
             return url;
         } catch (IOException e) {
-            // 启动失败时不要留下“正在投放”的通知
-            stopInternal(true);
+            stopInternal();
             throw e;
         }
     }
 
     public synchronized void stop() {
-        stopInternal(true);
+        stopInternal();
     }
 
-    private synchronized void stopInternal(boolean stopForegroundService) {
+    private synchronized void stopInternal() {
         running = false;
 
         Session current = session;
@@ -164,9 +159,6 @@ public class StreamRelayServer {
         }
 
         releaseLocks();
-        if (stopForegroundService) {
-            DlnaRelayService.stop(context);
-        }
     }
 
     public void pause() {

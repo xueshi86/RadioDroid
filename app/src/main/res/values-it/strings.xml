@@ -309,7 +309,9 @@
     <string name="action_play_to_device">Riproduci sul dispositivo</string>
     <string name="cast_session_row_title">Trasmissione in corso</string>
     <string name="dlna_play_failed">Impossibile riprodurre su questo altoparlante</string>
-    <string name="dlna_relay_notification_title">Trasmissione all\'altoparlante</string>
+    <string name="dlna_remote_playing">Riproduzione su %1$s</string>
+    <string name="dlna_remote_paused">In pausa su %1$s</string>
+    <string name="dlna_recording_not_supported">Registrazione non disponibile durante la trasmissione</string>
     <string name="dlna_now_playing">In riproduzione: %1$s</string>
     <string name="player_selector_section_cast">Dispositivi Cast</string>
     <string name="player_selector_section_dlna">Dispositivi DLNA</string>

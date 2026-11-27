@@ -44,4 +44,11 @@ int getAudioSessionId();
 
 void enableMPD(String hostname, int port);
 void disableMPD();
+
+// DLNA 远程输出（投放）模式：本地播放器停止，通知与 MediaSession 由 DlnaManager 驱动
+void EnterDlnaPlayback(in DataRadioStation station, String deviceName);
+void UpdateDlnaPlaybackState(boolean playing);
+void ExitDlnaPlayback();
+boolean isRemoteDlnaPlayback();
+String getRemoteDeviceName();
 }
