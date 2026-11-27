@@ -74,7 +74,9 @@ public class DlnaRouteProviderService extends MediaRoute2ProviderService {
         if (dlnaManager == null) {
             return;
         }
-        if (preference.shouldPerformActiveScan()) {
+        // 系统请求发现（偏好非空）即开始扫描并发布路由；只有显式清空偏好才停止。
+        // 不能只认 shouldPerformActiveScan()：部分 ROM 请求路由时使用被动发现。
+        if (!preference.getPreferredFeatures().isEmpty()) {
             dlnaManager.addListener(listener);
             dlnaManager.beginDiscovery();
         } else {
