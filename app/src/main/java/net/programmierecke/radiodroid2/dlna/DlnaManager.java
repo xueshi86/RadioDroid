@@ -1,6 +1,7 @@
 package net.programmierecke.radiodroid2.dlna;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -52,6 +53,16 @@ public class DlnaManager {
     private final ExecutorService pollExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    /**
+     * 中继会话的落盘记录。音箱播放的是本机中继地址，一旦进程被系统回收或覆盖安装，
+     * 中继消失而音箱仍停在 PLAYING（灯常亮、无声、时间不走），有的渲染器不会自行超时。
+     * 记录中继会话后，进程下次启动时给残留会话补发一次 Stop，让音箱回到 STOPPED。
+     */
+    private static final String PREFS_NAME = "dlna_session";
+    private static final String PREF_STALE_AVT_URL = "stale_avtransport_url";
+    private static final String PREF_STALE_UDN = "stale_udn";
+    private final SharedPreferences sessionPrefs;
+
     private int discoveryReferences;
     private boolean pollingTransport;
 
@@ -68,6 +79,44 @@ public class DlnaManager {
     public DlnaManager(Context context) {
         this.context = context.getApplicationContext();
         this.discovery = new SsdpDiscovery(this.context);
+        this.sessionPrefs = this.context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        cleanupStaleRelaySession();
+    }
+
+    /**
+     * 上次进程结束前若仍有中继投放，音箱可能停在“播放中”等待一个已不存在的流。
+     * 启动时补发 Stop（仅中继会话，直链投放不受影响）。
+     */
+    private void cleanupStaleRelaySession() {
+        final String avtUrl = sessionPrefs.getString(PREF_STALE_AVT_URL, null);
+        final String udn = sessionPrefs.getString(PREF_STALE_UDN, null);
+        if (avtUrl == null || udn == null) {
+            return;
+        }
+        sessionPrefs.edit().clear().apply();
+        executor.execute(() -> {
+            DlnaDevice stale = new DlnaDevice(udn, null, null, "", avtUrl, null);
+            try {
+                soapClient.stop(stale);
+                Log.i(TAG, "Stopped stale relay session on " + udn);
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to stop stale relay session on " + udn, e);
+            }
+        });
+    }
+
+    /** 中继投放期间落盘音箱地址，供进程异常结束后自愈。 */
+    private void rememberRelaySession(@NonNull DlnaDevice device) {
+        sessionPrefs.edit()
+                .putString(PREF_STALE_AVT_URL, device.avTransportControlUrl)
+                .putString(PREF_STALE_UDN, device.udn)
+                .apply();
+    }
+
+    private void forgetRelaySession() {
+        if (sessionPrefs.contains(PREF_STALE_AVT_URL)) {
+            sessionPrefs.edit().clear().apply();
+        }
     }
 
     public void addListener(@NonNull Listener listener) {
@@ -283,6 +332,10 @@ public class DlnaManager {
                 }
                 soapClient.setAvTransportUri(device, targetUrl, station.Name);
                 soapClient.play(device);
+                if (relay != null) {
+                    // 中继投放：音箱依赖本机进程，记录会话以便进程被结束后自愈
+                    rememberRelaySession(device);
+                }
                 playRequestedAt = SystemClock.elapsedRealtime();
                 device.transportState = "PLAYING";
                 currentDevice = device;
@@ -363,6 +416,7 @@ public class DlnaManager {
             // 主动停止时不应再回报“中继失败”
             currentRelay.setListener(null);
             currentRelay.stop();
+            forgetRelaySession();
         }
     }
 
