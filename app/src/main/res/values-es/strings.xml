@@ -386,6 +386,8 @@
     <string name="dlna_remote_paused">En pausa en %1$s</string>
     <string name="dlna_recording_not_supported">No se puede grabar durante la transmisión</string>
     <string name="dlna_now_playing">Reproduciendo: %1$s</string>
+    <string name="dlna_searching">Buscando dispositivos DLNA…</string>
+    <string name="dlna_no_devices">No se encontraron altavoces DLNA. Asegúrate de que el teléfono y el altavoz estén en la misma Wi-Fi.</string>
     <string name="player_selector_section_cast">Dispositivos Cast</string>
     <string name="player_selector_section_dlna">Dispositivos DLNA</string>
     <string name="player_selector_section_mpd">Servidores MPD</string>
@@ -993,8 +995,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="station_switch_show_all">Mostrar todo</string>
     <string name="station_switch_empty">No hay emisoras</string>
     <string name="settings_loudness_leveling_title">Nivelación de sonoridad</string>
-    <string name="settings_loudness_leveling_summary">Iguala las emisoras a una sonoridad común: las más fuertes se atenúan (hasta -12 dB) y las más flojas se elevan (hasta +6 dB, limitado por el margen de picos para no saturar). Cada emisora se calibra en torno a un segundo tras empezar y la siguiente parte de la ganancia real de la anterior. Las mediciones solo se guardan en memoria y se rehacen al reiniciar.</string>
-    <string name="settings_loudness_leveling_summary_conflict">La descarga de audio se desactivó por esto: son mutuamente excluyentes, porque la medición debe ejecutarse dentro de la cadena de decodificación.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa (la medición debe ejecutarse dentro de la cadena de decodificación).</string>
+    <string name="settings_loudness_leveling_summary">Mantiene el volumen estable al cambiar de emisora: las que suenan demasiado alto se bajan un poco y las demasiado bajas se suben un poco, así no hay que tocar el control de volumen en cada cambio. Cada emisora se ajusta sola en torno a un segundo después de empezar a sonar.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Para funcionar, esta característica debe escuchar el sonido durante la reproducción, por lo que la descarga de audio se desactivó.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa: ambas no pueden funcionar a la vez.</string>
     <string name="content_desc_scroll_to_top">Desplazar al inicio</string>
 </resources>

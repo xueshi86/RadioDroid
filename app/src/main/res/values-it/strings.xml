@@ -313,6 +313,8 @@
     <string name="dlna_remote_paused">In pausa su %1$s</string>
     <string name="dlna_recording_not_supported">Registrazione non disponibile durante la trasmissione</string>
     <string name="dlna_now_playing">In riproduzione: %1$s</string>
+    <string name="dlna_searching">Ricerca di dispositivi DLNA…</string>
+    <string name="dlna_no_devices">Nessun altoparlante DLNA trovato. Assicurati che telefono e altoparlante siano sulla stessa rete Wi-Fi.</string>
     <string name="player_selector_section_cast">Dispositivi Cast</string>
     <string name="player_selector_section_dlna">Dispositivi DLNA</string>
     <string name="player_selector_section_mpd">Server MPD</string>
@@ -689,9 +691,9 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <string name="eq_favorites_none">Nessuna stazione preferita</string>
     <string name="eq_favorites_hint">Impostazioni dedicate alle stazioni preferite, salvate separatamente e senza effetti sulla configurazione globale.\nInterruttore attivo: applica un equalizzatore individuale a tutte le stazioni preferite; disattivo: le rimuove e torna all\'equalizzatore globale.\nCon l\'interruttore attivo, le modifiche a preimpostazione/bande/rafforzamento bassi vengono sincronizzate con tutte le stazioni preferite.\nVince l\'ultima operazione: l\'applicazione in blocco sovrascrive le impostazioni per stazione, e una impostazione per stazione successiva sovrascrive il blocco.\nLe stazioni aggiunte dopo ai preferiti non ricevono le impostazioni automaticamente; riattivare l\'interruttore una volta.\nLe stazioni rimosse dai preferiti conservano le impostazioni scritte; eliminabili nella pagina equalizzatore della stazione.\nLe stazioni in riproduzione applicheranno le modifiche al riavvio della riproduzione.</string>
     <string name="settings_loudness_leveling_title">Livellamento del volume</string>
-    <string name="settings_loudness_leveling_summary">Allinea le stazioni a una sonorità comune: quelle più forti vengono attenuate (fino a -12 dB), quelle più deboli alzate (fino a +6 dB, limitato dal margine di picco per evitare saturazione). Ogni stazione viene calibrata in circa un secondo dall\'avvio e la successiva parte dal guadagno reale della precedente. Le misure restano solo in memoria e vengono rifatte al riavvio.</string>
-    <string name="settings_loudness_leveling_summary_conflict">L\'audio offload è stato disattivato per questo: i due sono incompatibili, perché la misura deve avvenire nella catena di decodifica.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Non disponibile mentre il livellamento del volume è attivo (la misura deve avvenire nella catena di decodifica).</string>
+    <string name="settings_loudness_leveling_summary">Mantiene il volume stabile quando si cambia stazione: quelle troppo forti vengono abbassate un po\', quelle troppo basse alzate un po\', così non serve toccare il volume a ogni cambio. Ogni stazione si regola da sola in circa un secondo dall\'inizio della riproduzione.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Per funzionare, questa funzione deve ascoltare il suono durante la riproduzione: per questo l\'audio offload è stato disattivato.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Non disponibile mentre il livellamento del volume è attivo: le due cose non possono funzionare insieme.</string>
     <string name="about_fork_description">Fork di RadioDroid di xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_random_play">Riproduzione casuale</string>

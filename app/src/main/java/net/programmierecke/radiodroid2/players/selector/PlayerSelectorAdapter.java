@@ -38,8 +38,12 @@ import net.programmierecke.radiodroid2.station.DataRadioStation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    /** DLNA 分区的占位行（搜索中 / 未找到设备），不属于 PlayerType 枚举。 */
+    private static final int TYPE_DLNA_HINT = 100;
 
     interface ActionListener {
         void editServer(@NonNull MPDServerData mpdServerData);
@@ -82,6 +86,10 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 
         static Row dlna(@NonNull DlnaDevice device) {
             return new Row(PlayerType.DLNA_DEVICE.getValue(), 0, null, device);
+        }
+
+        static Row hint(@StringRes int textRes) {
+            return new Row(TYPE_DLNA_HINT, textRes, null, null);
         }
     }
 
@@ -184,6 +192,11 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         rebuildRows();
     }
 
+    /** 发现开始/结束后刷新 DLNA 分区的“搜索中 / 未找到”占位提示。 */
+    void refreshDlnaSection() {
+        rebuildRows();
+    }
+
     private static boolean sameCastRoutes(@NonNull List<CastRoute> a, @NonNull List<CastRoute> b) {
         if (a.size() != b.size()) {
             return false;
@@ -201,8 +214,15 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             return false;
         }
         for (int i = 0; i < a.size(); i++) {
-            if (!a.get(i).udn.equals(b.get(i).udn)
-                    || !a.get(i).getDisplayName().equals(b.get(i).getDisplayName())) {
+            DlnaDevice left = a.get(i);
+            DlnaDevice right = b.get(i);
+            // 除名字外还要比较控制地址：设备换 IP 后 DlnaManager 会替换成新对象，
+            // 只比 UDN+名字会把旧对象留在适配器里，点击时用的是失效的控制地址。
+            if (!left.udn.equals(right.udn)
+                    || !left.getDisplayName().equals(right.getDisplayName())
+                    || !left.location.equals(right.location)
+                    || !left.avTransportControlUrl.equals(right.avTransportControlUrl)
+                    || !Objects.equals(left.renderingControlUrl, right.renderingControlUrl)) {
                 return false;
             }
         }
@@ -238,6 +258,11 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             for (DlnaDevice device : dlnaDevices) {
                 rows.add(Row.dlna(device));
             }
+        } else {
+            // 始终显示 DLNA 分区：没有设备时给出“搜索中/未找到”提示，避免功能看起来不存在
+            rows.add(Row.header(R.string.player_selector_section_dlna));
+            boolean discovering = radioDroidApp.getDlnaManager().isDiscovering();
+            rows.add(Row.hint(discovering ? R.string.dlna_searching : R.string.dlna_no_devices));
         }
 
         mpdSectionVisible = mpdClient.isMpdEnabled() || !mpdServers.isEmpty();
@@ -278,6 +303,7 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         }
 
         RowViewHolder rowHolder = (RowViewHolder) holder;
+        rowHolder.imgType.setVisibility(View.VISIBLE);
 
         // MPD 服务器行来自 LiveData，排在固定行之后
         if (holder.getItemViewType() == PlayerType.MPD_SERVER.getValue()) {
@@ -300,7 +326,9 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         rowHolder.btnPlay.setVisibility(View.VISIBLE);
         rowHolder.textViewSubtitle.setVisibility(View.GONE);
 
-        if (row.type == PlayerType.RADIODROID.getValue()) {
+        if (row.type == TYPE_DLNA_HINT) {
+            bindDlnaHint(rowHolder, row.headerRes);
+        } else if (row.type == PlayerType.RADIODROID.getValue()) {
             bindRadioDroid(rowHolder);
         } else if (row.type == PlayerType.EXTERNAL.getValue()) {
             bindExternal(rowHolder);
@@ -313,16 +341,35 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         }
     }
 
+    private void bindDlnaHint(@NonNull RowViewHolder holder, @StringRes int textRes) {
+        holder.imgType.setVisibility(View.GONE);
+        holder.btnPlay.setVisibility(View.GONE);
+        holder.textViewTitle.setText(textRes);
+        holder.textViewSubtitle.setVisibility(View.GONE);
+    }
+
     private void bindRadioDroid(@NonNull RowViewHolder holder) {
         applyIconTint(holder.imgType, true);
         holder.imgType.setImageResource(R.drawable.ic_play_in_radiodroid_24dp);
         holder.textViewTitle.setText(R.string.app_name);
 
-        boolean playing = PlayerServiceUtil.isPlaying();
-        setAction(holder, playing ? R.drawable.ic_pause_24dp : R.drawable.ic_play_arrow_24dp,
-                playing ? R.string.detail_pause : R.string.detail_play);
+        // isPlaying() 在投放模式下返回的是音箱状态，本地行必须只看本地播放器
+        boolean remoteDlna = PlayerServiceUtil.isRemoteDlnaPlayback();
+        boolean localPlaying = !remoteDlna && PlayerServiceUtil.isPlaying();
+        setAction(holder, localPlaying ? R.drawable.ic_pause_24dp : R.drawable.ic_play_arrow_24dp,
+                localPlaying ? R.string.detail_pause : R.string.detail_play);
 
         Runnable action = () -> {
+            if (PlayerServiceUtil.isRemoteDlnaPlayback()) {
+                // 投放中本机是空闲的：停止投放，并在手机上播放当前电台
+                DataRadioStation station = resolveStationToPlay();
+                radioDroidApp.getDlnaManager().stop();
+                if (station != null) {
+                    // 等退出投放的主线程任务完成后再启动本地播放
+                    holder.itemView.post(() -> Utils.play(radioDroidApp, station));
+                }
+                return;
+            }
             if (PlayerServiceUtil.isPlaying()) {
                 if (PlayerServiceUtil.isRecording()) {
                     PlayerServiceUtil.stopRecording();
@@ -330,7 +377,10 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
                 PlayerServiceUtil.pause(PauseReason.USER);
             } else {
                 radioDroidApp.getDlnaManager().stop();
-                Utils.play(radioDroidApp, stationToPlay);
+                DataRadioStation station = resolveStationToPlay();
+                if (station != null) {
+                    Utils.play(radioDroidApp, station);
+                }
             }
         };
         holder.btnPlay.setOnClickListener(view -> action.run());
@@ -415,6 +465,29 @@ public class PlayerSelectorAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             holder.btnPlay.setOnClickListener(view -> action.run());
             holder.itemView.setOnClickListener(view -> action.run());
         }
+
+        // 当前正在使用的音箱提供溢出菜单：停止投放、音量增减
+        if (isCurrentDevice) {
+            holder.btnMore.setVisibility(View.VISIBLE);
+            holder.btnMore.setOnClickListener(view -> showDlnaMenu(view, dlnaManager));
+        }
+    }
+
+    private void showDlnaMenu(@NonNull View anchor, @NonNull DlnaManager dlnaManager) {
+        PopupMenu menu = new PopupMenu(context, anchor);
+        menu.getMenuInflater().inflate(R.menu.menu_dlna_device, menu.getMenu());
+        menu.setOnMenuItemClickListener(menuItem -> {
+            int itemId = menuItem.getItemId();
+            if (itemId == R.id.action_stop) {
+                dlnaManager.stop();
+            } else if (itemId == R.id.action_volume_down) {
+                dlnaManager.adjustVolume(-10);
+            } else if (itemId == R.id.action_volume_up) {
+                dlnaManager.adjustVolume(10);
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private void bindMpdServer(@NonNull RowViewHolder holder, int position) {

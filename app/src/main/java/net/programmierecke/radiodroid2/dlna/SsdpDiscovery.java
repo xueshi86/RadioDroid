@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -53,28 +54,55 @@ public class SsdpDiscovery {
 
     private final Context context;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** 并行的设备描述抓取：串行抓取时一台响应慢的设备会吃掉整个 4 秒发现窗口。 */
+    private final ExecutorService fetchExecutor = Executors.newFixedThreadPool(4);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Set<String> seenUdns = Collections.synchronizedSet(new HashSet<>());
+    private final Set<String> seenLocations = Collections.synchronizedSet(new HashSet<>());
 
     private volatile boolean running;
     private volatile DatagramSocket socket;
+    /** 每次扫描的代号：重启扫描后旧线程不能覆盖新状态，也不能再回调结果。 */
+    private volatile int runId;
+    @Nullable
+    private Listener currentListener;
 
     public SsdpDiscovery(Context context) {
         this.context = context.getApplicationContext();
     }
 
     public synchronized void start(Listener listener) {
+        this.currentListener = listener;
         if (running) {
             return;
         }
+        startRun(listener);
+    }
+
+    /** 重新扫描：用于面板打开期间的周期发现，让后上线的设备也能出现。 */
+    public synchronized void restart() {
+        Listener listener = currentListener;
+        if (listener == null) {
+            return;
+        }
+        stop();
+        startRun(listener);
+    }
+
+    private void startRun(Listener listener) {
         running = true;
+        final int myRun = ++runId;
         seenUdns.clear();
-        executor.execute(() -> discoverBlocking(listener));
+        seenLocations.clear();
+        final AtomicInteger pendingFetches = new AtomicInteger();
+        executor.execute(() -> discoverBlocking(myRun, listener, pendingFetches));
     }
 
     public synchronized void stop() {
         running = false;
+        runId++;
         DatagramSocket current = socket;
+        socket = null;
         if (current != null) {
             current.close();
         }
@@ -84,7 +112,7 @@ public class SsdpDiscovery {
         return running;
     }
 
-    private void discoverBlocking(Listener listener) {
+    private void discoverBlocking(int myRun, Listener listener, AtomicInteger pendingFetches) {
         WifiManager wifiManager = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
         WifiManager.MulticastLock multicastLock = null;
         DatagramSocket datagramSocket = null;
@@ -117,7 +145,7 @@ public class SsdpDiscovery {
             long nextSend = 0;
             int sent = 0;
 
-            while (running && System.currentTimeMillis() < deadline) {
+            while (running && runId == myRun && System.currentTimeMillis() < deadline) {
                 long now = System.currentTimeMillis();
                 if (sent < 3 && now >= nextSend) {
                     datagramSocket.send(new DatagramPacket(request, request.length, group, 1900));
@@ -134,27 +162,54 @@ public class SsdpDiscovery {
 
                 String response = new String(packet.getData(), 0, packet.getLength(), StandardCharsets.UTF_8);
                 String location = headerValue(response, "location");
-                if (location == null) {
+                if (location == null || !seenLocations.add(location)) {
                     continue;
                 }
 
-                DlnaDevice device = fetchDevice(httpClient, location);
-                if (device != null && seenUdns.add(device.udn)) {
-                    Log.i(TAG, "Found DLNA renderer: " + device.getDisplayName() + " @ " + device.location);
-                    mainHandler.post(() -> listener.onDeviceFound(device));
-                }
+                // 设备描述并行抓取，避免一台响应慢的设备拖住整个发现窗口
+                final OkHttpClient client = httpClient;
+                pendingFetches.incrementAndGet();
+                fetchExecutor.execute(() -> {
+                    try {
+                        if (!running || runId != myRun) {
+                            return;
+                        }
+                        DlnaDevice device = fetchDevice(client, location);
+                        if (device != null && running && runId == myRun && seenUdns.add(device.udn)) {
+                            Log.i(TAG, "Found DLNA renderer: " + device.getDisplayName() + " @ " + device.location);
+                            mainHandler.post(() -> {
+                                if (running && runId == myRun) {
+                                    listener.onDeviceFound(device);
+                                }
+                            });
+                        }
+                    } finally {
+                        pendingFetches.decrementAndGet();
+                    }
+                });
+            }
+
+            // 给本轮尚未完成的设备描述抓取一点时间，避免 onFinished 先于设备回调
+            long fetchDeadline = System.currentTimeMillis() + 1500;
+            while (pendingFetches.get() > 0 && runId == myRun
+                    && System.currentTimeMillis() < fetchDeadline) {
+                Thread.sleep(50);
             }
         } catch (SocketException e) {
-            if (running) {
+            if (running && runId == myRun) {
                 Log.w(TAG, "SSDP socket error", e);
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
-            if (running) {
+            if (running && runId == myRun) {
                 Log.w(TAG, "SSDP discovery failed", e);
             }
         } finally {
-            running = false;
-            socket = null;
+            if (runId == myRun) {
+                running = false;
+                socket = null;
+            }
             if (datagramSocket != null) {
                 datagramSocket.close();
             }
@@ -162,7 +217,10 @@ public class SsdpDiscovery {
                 multicastLock.release();
             }
             Log.d(TAG, "SSDP discovery finished");
-            mainHandler.post(listener::onFinished);
+            // 被 restart() 取代的旧扫描不再回调，避免面板收到过期的“发现结束”
+            if (runId == myRun) {
+                mainHandler.post(listener::onFinished);
+            }
         }
     }
 

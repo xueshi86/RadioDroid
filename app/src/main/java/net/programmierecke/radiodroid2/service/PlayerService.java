@@ -47,6 +47,7 @@ import androidx.media.session.MediaButtonReceiver;
 
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
+import androidx.media.VolumeProviderCompat;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -77,6 +78,9 @@ import net.programmierecke.radiodroid2.StationSaveManager;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
+import net.programmierecke.radiodroid2.dlna.DlnaDevice;
+import net.programmierecke.radiodroid2.dlna.DlnaManager;
+import net.programmierecke.radiodroid2.players.PlayStationTask;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessGainController;
 import net.programmierecke.radiodroid2.players.loudness.LoudnessMonitor;
@@ -223,6 +227,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
     private MediaSessionCompat mediaSession;
+    /** 投放模式下把系统音量键路由到音箱音量，而不是手机媒体音量。 */
+    private VolumeProviderCompat dlnaVolumeProvider;
     private PowerManager powerManager;
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
@@ -824,6 +830,23 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
         mediaSession = new MediaSessionCompat(getBaseContext(), getBaseContext().getPackageName());
         mediaSession.setCallback(mediaSessionCallback);
+        dlnaVolumeProvider = new VolumeProviderCompat(
+                VolumeProviderCompat.VOLUME_CONTROL_ABSOLUTE, 100, 50) {
+            @Override
+            public void onSetVolumeTo(int volume) {
+                RadioDroidApp app = (RadioDroidApp) getApplication();
+                if (app != null) {
+                    app.getDlnaManager().setVolume(volume);
+                }
+                setCurrentVolume(volume);
+            }
+
+            @Override
+            public void onAdjustVolume(int direction) {
+                int next = Math.max(0, Math.min(100, getCurrentVolume() + direction * 10));
+                onSetVolumeTo(next);
+            }
+        };
         // 媒体键与传输控制在 API 21+ 由系统默认启用（FLAG_HANDLES_MEDIA_BUTTONS /
         // FLAG_HANDLES_TRANSPORT_CONTROLS 已过时），外部控制器/车机蓝牙/助手可直接路由到此会话
 
@@ -1108,8 +1131,28 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         if (remoteDlnaMode) {
-            // 投放中收到“播放”：让音箱继续播放，而不是拉起本地播放器
-            resume();
+            RadioDroidApp app = (RadioDroidApp) getApplication();
+            DlnaManager dlnaManager = app != null ? app.getDlnaManager() : null;
+            final DlnaDevice device = dlnaManager != null ? dlnaManager.getCurrentDevice() : null;
+            final DataRadioStation station = currentStation;
+            if (!isAlarm && device != null) {
+                // 投放中换了电台：把新电台投到当前音箱，而不是继续让音箱放旧流
+                handler.post(() -> PlayStationTask.playDLNA(station, itsContext, device).run());
+                return;
+            }
+            // 闹钟必须在本机响；音箱也已不可用时退出投放，按本地播放处理
+            if (dlnaManager != null) {
+                dlnaManager.stop();
+            } else {
+                exitDlnaPlayback();
+            }
+            // 退出投放可能被投递到主线程，等它完成后再启动本地播放，避免通知/前台状态互相覆盖
+            handler.post(() -> {
+                if (remoteDlnaMode) {
+                    exitDlnaPlayback();
+                }
+                playCurrentStation(isAlarm);
+            });
             return;
         }
 
@@ -1300,6 +1343,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         releaseAudioFocus();
         acquireWakeLockAndWifiLock();
         enableMediaSession();
+        switchVolumeControlToDlna();
 
         if (currentStation != null) {
             radioIcon = createPlaceholderRadioIcon();
@@ -1335,11 +1379,37 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         remoteDlnaMode = false;
         remoteDlnaPlaying = false;
         remoteDlnaDeviceName = null;
+        switchVolumeControlToLocal();
         releaseWakeLockAndWifiLock();
         notificationIsActive = false;
         stopForegroundCompat(true);
         setMediaPlaybackState(PlaybackStateCompat.STATE_STOPPED);
         sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
+    }
+
+    /**
+     * 投放中把系统音量键交给音箱：否则按键只改手机媒体音量，而中继播放器是静音的，用户听不到任何变化。
+     */
+    private void switchVolumeControlToDlna() {
+        if (mediaSession == null || dlnaVolumeProvider == null) {
+            return;
+        }
+        int volume = 50;
+        RadioDroidApp app = (RadioDroidApp) getApplication();
+        if (app != null) {
+            DlnaDevice device = app.getDlnaManager().getCurrentDevice();
+            if (device != null && device.volume >= 0) {
+                volume = device.volume;
+            }
+        }
+        dlnaVolumeProvider.setCurrentVolume(volume);
+        mediaSession.setPlaybackToRemote(dlnaVolumeProvider);
+    }
+
+    private void switchVolumeControlToLocal() {
+        if (mediaSession != null) {
+            mediaSession.setPlaybackToLocal(AudioManager.STREAM_MUSIC);
+        }
     }
 
     public void next() {

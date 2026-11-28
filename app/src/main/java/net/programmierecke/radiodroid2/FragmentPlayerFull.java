@@ -306,6 +306,17 @@ public class FragmentPlayerFull extends Fragment {
     private ImageButton btnNextStation;
     private ImageButton btnSwitchStation;
 
+    /**
+     * 收藏变化监听：用固定字段（而非方法引用）注册/注销，
+     * 保证同一实例重复注册时能被去重并成功注销（旧版 Observable 观察者行为）。
+     */
+    private final StationUpdateListener favouriteUpdateListener = new StationUpdateListener() {
+        @Override
+        public void onStationListUpdated() {
+            updateFavouriteButton();
+        }
+    };
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -916,7 +927,7 @@ public class FragmentPlayerFull extends Fragment {
 
         recordingsManager.addRecordingsChangedListener(recordingsChangedListener);
 
-        favouriteManager.addStationUpdateListener(this::updateFavouriteButton);
+        favouriteManager.addStationUpdateListener(favouriteUpdateListener);
     }
 
     private void stopUpdating() {
@@ -936,6 +947,8 @@ public class FragmentPlayerFull extends Fragment {
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver);
 
         recordingsManager.removeRecordingsChangedListener(recordingsChangedListener);
+
+        favouriteManager.removeStationUpdateListener(favouriteUpdateListener);
 
     }
 

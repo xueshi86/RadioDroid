@@ -252,7 +252,7 @@
 
 同时支持：外部播放器调用、MPD（Music Player Daemon）协议、DLNA 音箱（局域网自动发现，play/free 版均可用）、Chromecast 投屏（仅 Play 版）。
 
-DLNA 推送优先使用电台的直链地址（HTTP MP3 等）。HTTPS、HLS 与 AAC/AAC+ 电台会先经本机「解码中继」转成 HTTP WAV 再推送给音箱，因此这类电台也能在只支持 HTTP MP3/WAV 的 DLNA 渲染器上播放（需要手机与音箱处于同一局域网，手机保持静音）。投放期间，通知栏与媒体卡片显示「正在 <音箱> 上播放」，暂停 / 播放 / 停止直接控制音箱，且始终只有一条通知，应用退到后台或锁屏后仍持续投放。Android 13 及以上的系统「媒体输出」面板中也会列出局域网内的 DLNA 音箱，可直接在其中选择投放（原生系统可用；MIUI 等定制 ROM 的输出面板只列小米妙播/蓝牙等系统自有设备，不展示第三方 DLNA 路由，此时请使用应用内的「播放到设备」面板）。若上游电台无法解码，应用会停止音箱播放并提示投放失败。若应用进程被系统回收或覆盖安装，中继随之中断，个别音箱会停在中继断开后的“播放中”（指示灯常亮但无声），下次启动应用会自动给该残留会话补发停止。实测小爱音箱收到 HTTPS 流会卡死其 UPnP 服务，因此不再直推 HTTPS 地址。
+DLNA 推送优先使用电台的直链地址（HTTP MP3 等）。HTTPS、HLS 与 AAC/AAC+ 电台会先经本机「解码中继」转成 HTTP WAV 再推送给音箱，因此这类电台也能在只支持 HTTP MP3/WAV 的 DLNA 渲染器上播放（需要手机与音箱处于同一局域网，手机保持静音）。投放期间，通知栏与媒体卡片显示「正在 <音箱> 上播放」，暂停 / 播放 / 停止直接控制音箱，且始终只有一条通知，应用退到后台或锁屏后仍持续投放。Android 13 及以上的系统「媒体输出」面板中也会列出局域网内的 DLNA 音箱，可直接在其中选择投放（原生系统可用；MIUI 等定制 ROM 的输出面板只列小米妙播/蓝牙等系统自有设备，不展示第三方 DLNA 路由，此时请使用应用内的「播放到设备」面板）。若上游电台无法解码，应用会停止音箱播放并提示投放失败。若应用进程被系统回收或覆盖安装，中继随之中断，个别音箱会停在中继断开后的“播放中”（指示灯常亮但无声），下次启动应用会自动给该残留会话补发停止。实测小爱音箱收到 HTTPS 流会卡死其 UPnP 服务，因此不再直推 HTTPS 地址。投放中在列表里点别的电台会直接切到当前音箱；切到本机、MPD、Cast 或外部播放器时会先停止投放，切换到另一台 DLNA 音箱时会先停掉前一台，避免多个设备同时出声。投放时系统音量键直接调节音箱音量；设备面板打开期间每 15 秒重新扫描一次，音箱中途上电也能被发现，超过 60 秒未再出现的离线设备会自动移除；若音箱不支持某条直链地址，应用会自动改用本机中继重试一次。
 
 #### 播放性能优化（硬件解码 / 音频卸载）
 
@@ -262,31 +262,9 @@ DLNA 推送优先使用电台的直链地址（HTTP MP3 等）。HTTPS、HLS 与
 - **音频卸载（实验性，默认关闭）**：应用会自动检测本机是否支持音频卸载（需 Android 10 及以上且设备硬件支持）。支持时可手动开启，把解码交由 DSP 处理，可显著降低播放耗电与 CPU 占用；开启后均衡器等音效不可用。设备不支持时该开关显示为禁用。
 - **低内存机型自适应缓冲**：在低内存（老/入门）设备上自动把最大缓冲上限压缩至 15 秒，降低内存占用与 OOM 风险，最小缓冲与播放稳定性不受影响；普通设备保持既有缓冲基准不变。
 
-#### 音量指数级控制
+#### 音量控制
 
-播放器提供「音量映射增强」开关（在「设置 → 播放器」中），用于在指数级音量控制和默认线性音量控制之间切换。
-
-- **开启（默认）**：启用双层音量映射策略。先根据系统音量动态调整最大增益系数，再对应用内音量滑杆应用以 50% 为对称点的指数曲线，从而在安静环境获得足够低的最小音量、在嘈杂环境获得足够高的最大音量，同时让中间档位的音量变化更符合人耳听觉特性。
-- **关闭**：恢复默认线性音量控制（增益 = maxGain × volume / 100），不做系统音量补偿和指数曲线处理。
-
-**系统音量补偿**（开启时生效，分段线性）：
-
-| 系统音量区间    | 增益系数范围      | 效果              |
-| --------- | ----------- | --------------- |
-| < 35%     | 0.5× → 1.0× | 降低 1 倍，安静环境不吵   |
-| 35% ~ 65% | 1.0×        | 正常              |
-| > 65%     | 1.0× → 2.0× | 提升 1 倍，嘈杂环境更易听清 |
-
-**应用内音量曲线**（开启时生效，以 50% 为对称点的指数曲线）：
-
-| 应用音量 | 输出增益          |
-| ---- | ------------- |
-| 0    | 静音            |
-| 25%  | maxGain × 0.5 |
-| 50%  | maxGain × 1.0 |
-| 100% | maxGain × 2.0 |
-
-低音量端增益低于线性（最低减半），高音量端增益高于线性（最高翻倍），全范围保持平滑过渡。
+应用内音量滑杆采用 dB 线性映射：0 为静音，100% 为 0dB 满功率，中间每档约 0.34dB，各档听感步进均匀、无死区；短暂失焦时自动闪避至约 -12dB。
 
 #### MPD 播放器支持
 
@@ -634,7 +612,7 @@ Dual-engine playback:
 
 Also supports: external player, MPD protocol, DLNA speakers (automatic LAN discovery, available in both play and free variants), Chromecast (Play variant only).
 
-DLNA playback prefers the station's direct stream URL (HTTP MP3, etc.). HTTPS, HLS and AAC/AAC+ stations are first decoded by an on-device relay and pushed as HTTP WAV, so they also play on DLNA renderers that only support HTTP MP3/WAV (the phone and speaker must be on the same LAN; the phone stays silent during relay). While casting, the notification and media card show "Playing on <speaker>", and pause/play/stop control the speaker directly with only a single notification; playback continues when the app is in the background or the screen is locked. On Android 13 and later, LAN DLNA speakers are also listed in the system Media Output panel (on stock ROMs; custom ROMs such as MIUI list only their own MiLink/Bluetooth devices and never show third-party DLNA routes, so use the in-app "Play to device" panel there). If the upstream station cannot be decoded, the app stops the speaker and reports the failure. If the app process is killed or the app is reinstalled, the relay stops and some speakers stay in "playing" with the indicator on but no sound; the next app launch automatically sends Stop to that stale session. HTTPS streams are no longer pushed directly because some speakers (Xiaomi speakers have been observed to hang) freeze their UPnP service on HTTPS.
+DLNA playback prefers the station's direct stream URL (HTTP MP3, etc.). HTTPS, HLS and AAC/AAC+ stations are first decoded by an on-device relay and pushed as HTTP WAV, so they also play on DLNA renderers that only support HTTP MP3/WAV (the phone and speaker must be on the same LAN; the phone stays silent during relay). While casting, the notification and media card show "Playing on <speaker>", and pause/play/stop control the speaker directly with only a single notification; playback continues when the app is in the background or the screen is locked. On Android 13 and later, LAN DLNA speakers are also listed in the system Media Output panel (on stock ROMs; custom ROMs such as MIUI list only their own MiLink/Bluetooth devices and never show third-party DLNA routes, so use the in-app "Play to device" panel there). If the upstream station cannot be decoded, the app stops the speaker and reports the failure. If the app process is killed or the app is reinstalled, the relay stops and some speakers stay in "playing" with the indicator on but no sound; the next app launch automatically sends Stop to that stale session. HTTPS streams are no longer pushed directly because some speakers (Xiaomi speakers have been observed to hang) freeze their UPnP service on HTTPS. While casting, picking another station sends it to the current speaker; switching to the phone, MPD, Cast or an external player stops the cast first, and switching to another DLNA speaker stops the previous one, so devices never play at the same time. While casting, the hardware volume keys adjust the speaker volume. While the device panel is open it re-scans every 15 seconds, so speakers powered on later are still found, and devices not seen for 60 seconds are removed; if a speaker cannot play a direct stream URL, the app automatically retries once through the on-device relay.
 
 #### Playback Performance Optimizations (Hardware Decoding / Audio Offload)
 
@@ -644,31 +622,9 @@ To reduce CPU usage and battery drain during playback, the player offers the fol
 - **Audio offload (experimental, off by default)**: The app automatically detects whether the device supports audio offload (requires Android 10 or newer and compatible hardware). When supported, you can enable it manually to hand decoding over to the DSP, greatly reducing battery and CPU usage; the equalizer and other audio effects will not work while enabled. The toggle is disabled on unsupported devices.
 - **Adaptive buffering on low-RAM devices**: On low-memory (old/entry-level) devices the maximum buffer is automatically capped at 15 seconds to reduce memory usage and OOM risk, without affecting the minimum buffer or playback stability. Regular devices keep their existing buffering baseline.
 
-#### Exponential Volume Control
+#### Volume Control
 
-The player provides a **Volume Mapping Boost** toggle in **Settings → Player**, which switches between exponential volume control and default linear volume control.
-
-- **On (default)**: Enables a two-stage volume mapping strategy. The maximum gain coefficient is first adjusted based on system volume, and then an exponential curve (symmetric around 50%) is applied to the in-app volume slider. This keeps the minimum volume low enough for quiet environments while making the maximum volume loud enough for noisy environments, with a natural perceived loudness curve across the whole range.
-- **Off**: Restores the default linear volume control (gain = maxGain × volume / 100) without system volume compensation or exponential curve processing.
-
-**System Volume Compensation** (active when toggled on, piecewise linear):
-
-| System Volume Range | Gain Coefficient Range | Effect                                                |
-| ------------------- | ---------------------- | ----------------------------------------------------- |
-| < 35%               | 0.5× → 1.0×            | Reduced by half, quiet enough for silent environments |
-| 35% ~ 65%           | 1.0×                   | Normal                                                |
-| > 65%               | 1.0× → 2.0×            | Doubled, easier to hear in noisy environments         |
-
-**In-App Volume Curve** (active when toggled on, symmetric exponential curve centered at 50%):
-
-| App Volume | Output Gain   |
-| ---------- | ------------- |
-| 0          | Mute          |
-| 25%        | maxGain × 0.5 |
-| 50%        | maxGain × 1.0 |
-| 100%       | maxGain × 2.0 |
-
-Lower volumes fall below the linear curve (minimum halved), while higher volumes rise above it (maximum doubled), maintaining smooth transitions throughout.
+The in-app volume slider uses a dB-linear mapping: 0 is mute, 100% is 0dB full power, with roughly 0.34dB per step in between, giving uniform perceived steps and no dead zones across the range; during brief audio focus loss the volume is automatically ducked to about -12dB.
 
 #### MPD (Music Player Daemon) Support
 

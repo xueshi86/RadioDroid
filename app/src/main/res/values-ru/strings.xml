@@ -509,6 +509,8 @@
     <string name="dlna_remote_paused">Пауза на %1$s</string>
     <string name="dlna_recording_not_supported">Запись недоступна во время трансляции</string>
     <string name="dlna_now_playing">Сейчас играет: %1$s</string>
+    <string name="dlna_searching">Поиск устройств DLNA…</string>
+    <string name="dlna_no_devices">Колонки DLNA не найдены. Убедитесь, что телефон и колонка подключены к одной сети Wi-Fi.</string>
     <string name="player_selector_section_cast">Устройства Cast</string>
     <string name="player_selector_section_dlna">Устройства DLNA</string>
     <string name="player_selector_section_mpd">Серверы MPD</string>
@@ -985,8 +987,8 @@
     <string name="station_switch_show_all">Показать все</string>
     <string name="station_switch_empty">Нет станций</string>
     <string name="settings_loudness_leveling_title">Выравнивание громкости</string>
-    <string name="settings_loudness_leveling_summary">Выравнивает станции по общей громкости: громкие приглушаются (до -12 дБ), тихие поднимаются (до +6 дБ с учётом запаса по пикам, чтобы не было перегрузки). Каждая станция калибруется примерно за секунду после запуска, следующая стартует с фактического усиления предыдущей. Результаты измерений хранятся только в памяти и пересчитываются после перезапуска.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Аудио-разгрузка при этом отключена: они взаимоисключающие, так как измерение должно выполняться в цепочке декодера.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости (измерение должно выполняться в цепочке декодера).</string>
+    <string name="settings_loudness_leveling_summary">Делает громкость стабильной при переключении станций: те, что играют слишком громко, слегка приглушаются, слишком тихие — слегка усиливаются, и после каждой смены станции не нужно тянуться к регулятору громкости. Каждая станция настраивается сама примерно за секунду после начала воспроизведения.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Чтобы работать, эта функция должна слушать звук прямо во время воспроизведения, поэтому аудио-разгрузка была отключена.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости: эти две функции не могут работать одновременно.</string>
     <string name="content_desc_scroll_to_top">Прокрутить наверх</string>
 </resources>

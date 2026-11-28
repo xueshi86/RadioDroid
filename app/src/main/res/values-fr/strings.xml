@@ -315,6 +315,8 @@
     <string name="dlna_remote_paused">En pause sur %1$s</string>
     <string name="dlna_recording_not_supported">Enregistrement impossible pendant la diffusion</string>
     <string name="dlna_now_playing">Lecture en cours : %1$s</string>
+    <string name="dlna_searching">Recherche d\'appareils DLNA…</string>
+    <string name="dlna_no_devices">Aucune enceinte DLNA trouvée. Vérifiez que le téléphone et l\'enceinte sont sur le même Wi-Fi.</string>
     <string name="player_selector_section_cast">Appareils Cast</string>
     <string name="player_selector_section_dlna">Appareils DLNA</string>
     <string name="player_selector_section_mpd">Serveurs MPD</string>
@@ -691,9 +693,9 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="eq_favorites_none">Aucune station favorite</string>
     <string name="eq_favorites_hint">Réglages dédiés aux stations favorites, enregistrés séparément et sans effet sur la configuration globale.\nInterrupteur activé : applique un égaliseur individuel à toutes les stations favorites ; désactivé : les retire et revient à l\'égaliseur global.\nInterrupteur activé, les changements de préréglage/bandes/renforcement des basses sont synchronisés avec toutes les stations favorites.\nLa dernière opération prime : l\'application en lot remplace les réglages par station, et un réglage par station ultérieur remplace le lot.\nLes stations ajoutées ensuite aux favoris ne reçoivent pas les réglages automatiquement ; réactivez l\'interrupteur une fois.\nLes stations retirées des favoris conservent leurs réglages écrits ; supprimables sur la page d\'égaliseur de la station.\nLes stations en cours de lecture prendront en compte les changements après redémarrage de la lecture.</string>
     <string name="settings_loudness_leveling_title">Égalisation de sonie</string>
-    <string name="settings_loudness_leveling_summary">Aligne les stations sur une sonie commune : les plus fortes sont atténuées (jusqu\'à -12 dB), les plus faibles relevées (jusqu\'à +6 dB, limité par la marge de crête pour éviter la saturation). Chaque station est calibrée en une seconde environ après son démarrage, la suivante partant du gain réel de la précédente. Les mesures restent en mémoire et sont refaites au redémarrage.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Le décodage délégué a été désactivé pour cela : les deux sont incompatibles, la mesure devant passer par la chaîne de décodage.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Indisponible tant que l\'égalisation de sonie est active (la mesure doit passer par la chaîne de décodage).</string>
+    <string name="settings_loudness_leveling_summary">Garde un volume stable quand on change de station : celles qui jouent trop fort sont baissées un peu, celles qui jouent trop doucement sont montées un peu, plus besoin de toucher au bouton du volume à chaque changement. Chaque station se règle toute seule en environ une seconde après le début de la lecture.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Pour fonctionner, cette fonction doit écouter le son pendant la lecture : le décodage délégué a donc été désactivé.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Indisponible tant que l\'égalisation de sonie est active : les deux ne peuvent pas fonctionner en même temps.</string>
     <string name="about_fork_description">Fork de RadioDroid par xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_random_play">Lecture aléatoire</string>

@@ -76,11 +76,18 @@ public class PlayStationTask {
     }
 
     public static PlayStationTask playMPD(MPDClient mpdClient, MPDServerData mpdServerData, DataRadioStation stationToPlay, Context ctx) {
-        return new PlayStationTask(stationToPlay, ctx, url -> mpdClient.enqueueTask(mpdServerData, new MPDPlayTask(url, null)), null);
+        RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
+        return new PlayStationTask(stationToPlay, ctx, url -> {
+            // 切换到 MPD 时先退出 DLNA，避免手机/MPD 与音箱同时出声
+            radioDroidApp.getDlnaManager().stop();
+            mpdClient.enqueueTask(mpdServerData, new MPDPlayTask(url, null));
+        }, null);
     }
 
     public static PlayStationTask playExternal(DataRadioStation stationToPlay, Context ctx) {
+        RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
         return new PlayStationTask(stationToPlay, ctx, url -> {
+            radioDroidApp.getDlnaManager().stop();
             try {
                 Intent share = new Intent(Intent.ACTION_VIEW);
                 share.setDataAndType(Uri.parse(url), "audio/*");
@@ -95,7 +102,11 @@ public class PlayStationTask {
     public static PlayStationTask playCAST(DataRadioStation stationToPlay, Context ctx) {
         RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
         CastHandler castHandler = radioDroidApp.getCastHandler();
-        return new PlayStationTask(stationToPlay, ctx, url -> castHandler.playRemote(stationToPlay.Name, url, stationToPlay.IconUrl), null);
+        return new PlayStationTask(stationToPlay, ctx, url -> {
+            // 切换到 Cast 时先退出 DLNA，避免手机/投屏设备与音箱同时出声
+            radioDroidApp.getDlnaManager().stop();
+            castHandler.playRemote(stationToPlay.Name, url, stationToPlay.IconUrl);
+        }, null);
     }
 
     /**

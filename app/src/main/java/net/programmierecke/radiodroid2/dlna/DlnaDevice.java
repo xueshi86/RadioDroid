@@ -16,6 +16,8 @@ public class DlnaDevice {
 
     public volatile String transportState = "UNKNOWN";
     public volatile int volume = -1;
+    /** 最近一次被发现的时间（elapsedRealtime），用于清理已下线的设备。 */
+    public volatile long lastSeen;
 
     public DlnaDevice(@NonNull String udn,
                       @Nullable String friendlyName,

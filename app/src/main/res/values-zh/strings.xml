@@ -474,6 +474,8 @@
     <string name="dlna_remote_paused">已在 %1$s 上暂停</string>
     <string name="dlna_recording_not_supported">投放中无法录音，请先停止投放</string>
     <string name="dlna_now_playing">正在播放：%1$s</string>
+    <string name="dlna_searching">正在搜索 DLNA 设备…</string>
+    <string name="dlna_no_devices">未找到 DLNA 音箱，请确认手机与音箱连接同一 Wi-Fi。</string>
     <string name="player_selector_section_cast">Cast 设备</string>
     <string name="player_selector_section_dlna">DLNA 设备</string>
     <string name="player_selector_section_mpd">MPD 服务器</string>
@@ -980,8 +982,8 @@
     <string name="station_switch_show_all">显示全部</string>
     <string name="station_switch_empty">暂无电台</string>
     <string name="settings_loudness_leveling_title">响度均衡</string>
-    <string name="settings_loudness_leveling_summary">按电台实测响度自动对齐：偏响的台压低（最多 -12 dB），偏轻的台托起（最多 +6 dB，并受峰值余量限制，不会削波），换台时音量更接近。每个台开台后约 1 秒完成校准，下一个台以上一台的实际增益起步；测量结果只保留在本次运行内，重启应用后重新校准。</string>
-    <string name="settings_loudness_leveling_summary_conflict">音频卸载已随之关闭：两者互斥，响度测量必须在解码链内进行。</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">响度均衡开启期间音频卸载不可用（响度测量必须在解码链内进行）。</string>
+    <string name="settings_loudness_leveling_summary">换台时音量更平稳：声音偏大的电台自动调低一点，偏小的自动调高一点，不用每次换台都去摸音量键。每个台开始播放后约一秒即可自动调整到位。</string>
+    <string name="settings_loudness_leveling_summary_conflict">这项功能需要一边播放一边监听声音才能调整，因此音频卸载已被自动关闭。</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">响度均衡开启期间不可用，两者无法同时生效。</string>
     <string name="content_desc_scroll_to_top">回到顶部</string>
 </resources>

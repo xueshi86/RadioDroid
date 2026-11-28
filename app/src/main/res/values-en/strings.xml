@@ -397,6 +397,8 @@
     <string name="dlna_remote_paused">Paused on %1$s</string>
     <string name="dlna_recording_not_supported">Recording is not available while casting</string>
     <string name="dlna_now_playing">Now playing: %1$s</string>
+    <string name="dlna_searching">Searching for DLNA devices…</string>
+    <string name="dlna_no_devices">No DLNA speakers found. Make sure the phone and speaker are on the same Wi-Fi.</string>
     <string name="player_selector_section_cast">Cast devices</string>
     <string name="player_selector_section_dlna">DLNA devices</string>
     <string name="player_selector_section_mpd">MPD servers</string>
@@ -740,9 +742,9 @@ The app will automatically restart to load the new database.</string>
     <string name="station_switch_show_all">Show all</string>
     <string name="station_switch_empty">No stations</string>
     <string name="settings_loudness_leveling_title">Loudness leveling</string>
-    <string name="settings_loudness_leveling_summary">Aligns stations to a common loudness: louder stations are turned down (up to -12 dB) and quieter ones lifted (up to +6 dB, limited by peak headroom so nothing clips), so switching stations keeps a similar volume. Each station is calibrated in about a second after it starts, and the next station starts from the previous one\'s actual gain. Measurements are kept in memory only and are redone after the app restarts.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Audio offload was switched off for this: the two are mutually exclusive, because measurement has to run inside the decode chain.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on (measurement must run inside the decode chain).</string>
+    <string name="settings_loudness_leveling_summary">Keeps the volume steady when you switch stations: ones that play too loud get turned down a bit, quiet ones get boosted a bit, so you no longer need to reach for the volume knob after every change. Each station adjusts itself in about a second after it starts playing.</string>
+    <string name="settings_loudness_leveling_summary_conflict">To measure the sound this way, this feature has to work alongside playback, so audio offload was switched off.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on, because the two cannot work at the same time.</string>
     <string name="about_fork_description">Fork RadioDroid by xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_label_alarm">Alarm</string>

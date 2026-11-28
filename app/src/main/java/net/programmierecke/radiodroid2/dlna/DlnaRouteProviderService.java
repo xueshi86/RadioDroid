@@ -38,6 +38,8 @@ public class DlnaRouteProviderService extends MediaRoute2ProviderService {
     private final Map<String, MediaRoute2Info> routesById = new HashMap<>();
     private String currentSessionId;
     private String currentRouteId;
+    /** 是否已向 DlnaManager 借用发现；保证 beginDiscovery/endDiscovery 严格配对。 */
+    private boolean discovering;
 
     private final DlnaManager.Listener listener = new DlnaManager.Listener() {
         @Override
@@ -62,7 +64,8 @@ public class DlnaRouteProviderService extends MediaRoute2ProviderService {
 
     @Override
     public void onDestroy() {
-        if (dlnaManager != null) {
+        if (dlnaManager != null && discovering) {
+            discovering = false;
             dlnaManager.removeListener(listener);
             dlnaManager.endDiscovery();
         }
@@ -76,10 +79,14 @@ public class DlnaRouteProviderService extends MediaRoute2ProviderService {
         }
         // 系统请求发现（偏好非空）即开始扫描并发布路由；只有显式清空偏好才停止。
         // 不能只认 shouldPerformActiveScan()：部分 ROM 请求路由时使用被动发现。
-        if (!preference.getPreferredFeatures().isEmpty()) {
+        boolean shouldDiscover = !preference.getPreferredFeatures().isEmpty();
+        if (shouldDiscover && !discovering) {
+            // 偏好可能被系统多次更新，只在状态真正变化时启停，否则引用计数会泄漏
+            discovering = true;
             dlnaManager.addListener(listener);
             dlnaManager.beginDiscovery();
-        } else {
+        } else if (!shouldDiscover && discovering) {
+            discovering = false;
             dlnaManager.removeListener(listener);
             dlnaManager.endDiscovery();
         }

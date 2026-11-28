@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DLNA 音箱行的溢出菜单：停止投放与音量调节（复用既有图标与文案） -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_stop"
+        android:icon="@drawable/ic_stop"
+        android:title="@string/detail_stop" />
+    <item
+        android:id="@+id/action_volume_down"
+        android:icon="@drawable/ic_volume_down_24dp"
+        android:title="@string/mpd_volume_down" />
+    <item
+        android:id="@+id/action_volume_up"
+        android:icon="@drawable/ic_volume_up_24dp"
+        android:title="@string/mpd_volume_up" />
+</menu>

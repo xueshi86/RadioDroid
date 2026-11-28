@@ -106,7 +106,7 @@
         <service
             android:name="net.programmierecke.radiodroid2.dlna.DlnaRouteProviderService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback"
+            android:permission="android.permission.BIND_MEDIA_ROUTE2_PROVIDER_SERVICE"
             tools:targetApi="r">
             <intent-filter>
                 <action android:name="android.media.MediaRoute2ProviderService" />

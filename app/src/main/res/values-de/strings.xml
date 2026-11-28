@@ -600,9 +600,9 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="eq_favorites_none">Keine Favoriten vorhanden</string>
     <string name="eq_favorites_hint">Eigene Einstellungen für Favoriten, unabhängig gespeichert und ohne Einfluss auf die globale Konfiguration.\nSchalter ein: individuellen Equalizer für alle Favoriten setzen; aus: entfernen und zum globalen Equalizer zurückkehren.\nBei eingeschaltetem Schalter werden Änderungen an Preset/Bändern/Bass-Boost mit allen Favoriten synchronisiert.\nDie letzte Aktion gewinnt: Batch-Anwenden überschreibt senderspezifische Einstellungen, spätere senderspezifische überschreiben den Batch.\nNeu favorisierte Sender erhalten die Einstellungen nicht automatisch; den Schalter einmal umschalten.\nEntfernte Favoriten behalten ihre gespeicherten Einstellungen; einzeln auf der Equalizer-Seite des Senders löschbar.\nLaufende Sender übernehmen Änderungen nach einem Neustart der Wiedergabe.</string>
     <string name="settings_loudness_leveling_title">Lautheitsausgleich</string>
-    <string name="settings_loudness_leveling_summary">Gleicht Sender auf eine gemeinsame Lautheit an: lautere werden abgesenkt (bis -12 dB), leisere angehoben (bis +6 dB, begrenzt durch die Peak-Reserve, damit nichts übersteuert). Jeder Sender wird nach dem Start in etwa einer Sekunde kalibriert, der nächste startet mit dem tatsächlichen Gain des vorherigen. Messwerte bleiben nur im Speicher und werden nach einem Neustart neu ermittelt.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Audio-Offload wurde dabei abgeschaltet: Beides schließt sich aus, da die Messung in der Decoder-Kette laufen muss.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Nicht verfügbar, solange der Lautheitsausgleich aktiv ist (die Messung muss in der Decoder-Kette laufen).</string>
+    <string name="settings_loudness_leveling_summary">Hält die Lautstärke beim Senderwechsel gleichmäßig: Zu laute Sender werden etwas leiser gemacht, zu leise etwas lauter, damit man nach jedem Wechsel nicht erst am Lautsprecherregler drehen muss. Jeder Sender stellt sich etwa eine Sekunde nach dem Start von selbst ein.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Damit das funktioniert, muss die Funktion den Ton während der Wiedergabe mithören — deshalb wurde Audio-Offload abgeschaltet.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Nicht verfügbar, solange der Lautheitsausgleich aktiv ist: beides kann nicht gleichzeitig laufen.</string>
     <string name="about_fork_description">RadioDroid-Fork von xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="about_version">Version: %1$s</string>
@@ -755,6 +755,8 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="dlna_remote_paused">Pausiert auf %1$s</string>
     <string name="dlna_recording_not_supported">Aufnahme während der Übertragung nicht möglich</string>
     <string name="dlna_now_playing">Wird abgespielt: %1$s</string>
+    <string name="dlna_searching">DLNA-Geräte werden gesucht…</string>
+    <string name="dlna_no_devices">Keine DLNA-Lautsprecher gefunden. Stelle sicher, dass Telefon und Lautsprecher im selben WLAN sind.</string>
     <string name="player_selector_section_cast">Cast-Geräte</string>
     <string name="player_selector_section_dlna">DLNA-Geräte</string>
     <string name="player_selector_section_mpd">MPD-Server</string>

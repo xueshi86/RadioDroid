@@ -62,6 +62,10 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
         @Override
         public void onDiscoveryFinished() {
             refreshRemoteDevices();
+            // 设备列表可能仍为空，需要把占位提示从“搜索中”切换为“未找到”
+            if (playerSelectorAdapter != null) {
+                playerSelectorAdapter.refreshDlnaSection();
+            }
         }
 
         @Override
@@ -197,6 +201,10 @@ public class PlayerSelectorDialog extends BottomSheetDialogFragment {
         dlnaManager.addListener(dlnaListener);
         dlnaManager.beginDiscovery();
         refreshRemoteDevices();
+        if (playerSelectorAdapter != null) {
+            // 开始发现后把占位提示切到“搜索中”
+            playerSelectorAdapter.refreshDlnaSection();
+        }
 
         ((RadioDroidApp) requireActivity().getApplication()).getCastHandler().startCastDiscovery();
         castRefreshHandler.postDelayed(castRefreshRunnable, 2000);
