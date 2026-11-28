@@ -328,6 +328,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **修复**：深色底（黑色背景 + 浅色图案）的合法电台图标被截断检测误判为「下载截断的半截黑图」，导致拒绝写入图标缓存、通知栏只能显示占位图；现截断判定要求底部近黑且紧邻上方区域明显有内容，避免误伤深色图标
 - **优化**：图标从列表侧 Picasso 缓存复用后顺手写入文件缓存，后续通知栏、列表、迷你播放器与 Android Auto 车机使用同一张图标
 
+**修复收藏列表切换列表/图标模式时崩溃**
+
+- **现象**：在收藏页点击工具栏的视图切换按钮，应用立即闪退；旋转屏幕、切换主题等触发界面重建的操作同样会崩溃
+- **原因**：全屏播放器的「本台曲目」「曲目历史」使用 Paging3 分页，其 LiveData 由 `PagingLiveData.getLiveData()` 创建且未做缓存；界面重建后 LiveData 会把上一次的 `PagingData` 重新下发给新的观察者，同一个 `PagingData` 被第二次 `submitData` 收集时抛出 `IllegalStateException: Attempt to collect twice from pageEventFlow`
+- **修复**：分页数据改用 `PagingLiveData.cachedIn(..., viewModel)` 以 ViewModel 为作用域缓存（两个列表均已处理），缓存后的 `PagingData` 可被界面重建后的新观察者安全地再次收集
+
 ## v1.14
 
 *2026-11-03*
