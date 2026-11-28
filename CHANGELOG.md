@@ -5,9 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > 以下为 fork 后本项目发布的版本历史（原维护于 README 的 Changelog 章节，2026-08-26 整合迁入，README 现仅保留入口链接）。
 
-## v1.15（未发布）
+## v1.15
 
-*2026-11-15*
+*2026-11-28*
 
 **新增 DLNA 音箱投屏（第一阶段：设备发现 + 应用内统一设备面板）**
 
