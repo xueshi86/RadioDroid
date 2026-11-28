@@ -294,6 +294,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **清理**：RadioPlayer 删除不可达的 MediaPlayer 分支，统一使用 ExoPlayer
 - **清理**：访问排行、投票排行、最近更新三个列表页的重复实现（视图初始化、加载与错误状态、搜索、损坏电台过滤）合并为公共基类 `FragmentStationListBase`，净减少约 700 行
 - **修复**：访问排行与投票排行的错误页此前不显示错误文案、重试按钮无响应，现与最近更新页一致显示具体原因并支持重试
+- **清理**：响度均衡实现期用于生成单测基准值的一次性脚本 `tools/loudness_reference.py`（依赖 pyloudnorm）已无任何引用，取消版本跟踪并加入 `.gitignore`，仅保留在本地
 - **清理**：合并重复的 `RadioStation` / `DataRadioStation` 双模型，`DataRadioStation` 直接作为 Room 实体并沿用原表名、列名、索引与主键，建表语句与 Room 校验哈希保持不变（数据库版本仍为 15，已有数据库文件、数据库导出/导入与旧版设置备份均完全兼容），同时删除重复实体类与全部双向转换代码
 - **重构**：将 3151 行的 `FragmentSettings` 按职责拆分为 `FragmentSettingsBase`（公共字段与文件工具）、`FragmentSettingsWebDav`（WebDAV 与设置/笔记备份恢复）、`FragmentSettingsDatabase`（数据库状态与导入导出）和 `FragmentSettings`（偏好界面组装），仅移动代码与调整可见性，界面、设置导入/恢复及数据库导入导出行为均保持不变
 - **修复**：收藏/历史列表及变更监听器改用写时复制（`CopyOnWriteArrayList`），修复播放、导入与界面线程同时读写时偶发的 `ConcurrentModificationException` 崩溃；拖拽排序改为「取出再插入」实现，避免写时复制列表的子列表视图在轮转时抛异常

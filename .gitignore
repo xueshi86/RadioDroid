@@ -109,3 +109,6 @@ radio_droid_database_*.db
 # 项目根目录只追踪 README.md 与 CHANGELOG.md
 /AMARadio*.md
 /定时*.md
+
+# 一次性开发脚本（响度均衡基准生成等），仅本地保留、不跟踪
+/tools/
