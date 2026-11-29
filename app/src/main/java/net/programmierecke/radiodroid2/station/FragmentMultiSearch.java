@@ -18,6 +18,7 @@ import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -88,6 +89,11 @@ public class FragmentMultiSearch extends FragmentBase {
     private boolean sortAscending = true;
     // 最近一次搜索的原始结果（数据库序 + 备注补全），排序在其副本上进行
     private List<DataRadioStation> lastResults = new ArrayList<>();
+
+    // 只保留一个搜索结果观察者；否则每次输入都会叠加旧查询的观察者，
+    // 数据库更新时旧结果（如“全部电台”）和新结果会交替刷新，列表表现为抖动。
+    private LiveData<List<DataRadioStation>> searchResultsLiveData;
+    private int searchGeneration = 0;
 
     // 选项列表（首项为"全部"）
     private List<SearchableListDialogFragment.FilterOption> countriesList = new ArrayList<>();
@@ -486,6 +492,7 @@ public class FragmentMultiSearch extends FragmentBase {
             return; // 视图已销毁（防抖任务延迟触发窗口）
         }
         Log.d(TAG, "执行多条件搜索: 国家=" + selectedCountry + ", 语言=" + selectedLanguage + ", 标签=" + selectedTag + ", 关键词=" + searchQuery);
+        final int generation = ++searchGeneration;
 
         // 先进入加载态并收起旧结果/空态，等结果回来再决定展示内容，避免空态误闪
         setLoading(true);
@@ -496,12 +503,21 @@ public class FragmentMultiSearch extends FragmentBase {
             new DatabaseEmptyHelper.DatabaseCheckCallback() {
                 @Override
                 public void onCheckCompleted(boolean isEmpty, int count) {
+                    if (generation != searchGeneration || getView() == null) {
+                        return;
+                    }
                     if (!isEmpty) {
-                        // 数据库有数据，执行多条件搜索
-                        repository.searchStationsByMultiCriteria(selectedCountry, selectedLanguage, selectedTag, searchQuery)
-                            .observe(getViewLifecycleOwner(), stations -> {
+                        // 先移除上一次查询的观察者，避免旧查询和当前查询同时刷新列表
+                        if (searchResultsLiveData != null) {
+                            searchResultsLiveData.removeObservers(getViewLifecycleOwner());
+                        }
+                        searchResultsLiveData = repository.searchStationsByMultiCriteria(
+                                selectedCountry, selectedLanguage, selectedTag, searchQuery);
+                        searchResultsLiveData.observe(getViewLifecycleOwner(), stations -> {
+                            if (generation == searchGeneration) {
                                 handleSearchResults(stations);
-                            });
+                            }
+                        });
                     } else {
                         // 数据库为空：空态由 EmptyDatabaseView 接管，收起居中加载态
                         setLoading(false);
@@ -510,6 +526,9 @@ public class FragmentMultiSearch extends FragmentBase {
 
                 @Override
                 public void onCheckError(String error) {
+                    if (generation != searchGeneration) {
+                        return;
+                    }
                     Log.e(TAG, "数据库检查错误: " + error);
                     setLoading(false);
                 }

@@ -21,6 +21,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,7 +35,10 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import androidx.fragment.app.Fragment;
@@ -253,6 +257,21 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         // 顶栏由 AppBarLayout 的 fitsSystemWindows 处理状态栏内边距（并绘制主色背景），
         // 这里只负责底栏避让导航栏。
         Utils.applyEdgeToEdge(this, null, mBottomNavigationView);
+
+        // 列表/收藏滚动时内容会从状态栏下方经过，固定一条主色 scrim，
+        // 避免电台文字或卡片与系统状态栏图标重叠；全屏播放器 BottomSheet 会绘制在它之上。
+        final View statusBarScrim = findViewById(R.id.statusBarScrim);
+        ViewCompat.setOnApplyWindowInsetsListener(statusBarScrim, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp.height != bars.top) {
+                lp.height = bars.top;
+                v.setLayoutParams(lp);
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(statusBarScrim);
 
         if (Utils.bottomNavigationEnabled(this)) {
             mBottomNavigationView.setOnItemSelectedListener(this);

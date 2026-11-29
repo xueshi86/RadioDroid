@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **安装安全提示**：README 与 Release 页面增加 SHA-256、签名证书 SHA-256 与 Play Protect 误报处理指引
 - **更新内容展示**：更新弹窗不再直接显示 Release 中文正文，改为显示版本号/安装包大小，并提供「查看更新详情」按钮跳转 GitHub Release 页面，避免非中文用户看到无法理解的文案
 - **修复**：targetSdk 36 下 Android 16 主界面顶栏与状态栏重叠；返回手势直接退出应用（关闭预测性返回，恢复原有的「再按一次退出」逻辑）（Issue #62）
+- **修复**：全屏播放器顶部标题行与系统状态栏重叠（BottomSheet 全屏层未处理顶部 inset）（Issue #62）
+- **修复**：收藏/电台列表滚动时内容绘制到状态栏区域，状态栏图标与列表文字重叠；主界面增加固定状态栏底色（Issue #62）
+- **修复**：收藏/电台列表上拉时标签页和按钮行随列表滚动并与状态栏重叠；主界面顶栏改为固定，只有电台列表滚动（Issue #62）
+- **修复**：搜索关键词时结果列表反复被旧查询覆盖而抖动；搜索只保留一个结果观察者（Issue #62）
 - **修复**：快速连续启动或 Activity 重建时，历史分页流被多个 `TrackHistoryViewModel` 重复收集导致崩溃（`Attempt to collect twice from pageEventFlow`）；`getAllHistoryPaged()` 改为每次调用返回独立的 Pager/LiveData（Issue #62）
 - **优化**：长列表「回到顶部」改为直接跳顶，避免低端机上平滑滚动长时间无响应
 - **优化**：播放器切换弹窗的「显示全部」改为「查看全部收藏 / 查看全部历史」，文案随页签变化并加粗，避免误解为全部电台

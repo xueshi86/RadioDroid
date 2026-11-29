@@ -43,6 +43,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Observer;
@@ -412,6 +415,22 @@ public class FragmentPlayerFull extends Fragment {
         };
 
         View view = inflater.inflate(R.layout.layout_player_full, container, false);
+
+        // targetSdk 36 强制 edge-to-edge：全屏播放器位于 BottomSheet 内，
+        // 不经过主界面 AppBarLayout 的状态栏避让，需要自己处理顶部 inset，
+        // 否则标题行会绘制到系统状态栏下面。
+        final int basePaddingLeft = view.getPaddingLeft();
+        final int basePaddingTop = view.getPaddingTop();
+        final int basePaddingRight = view.getPaddingRight();
+        final int basePaddingBottom = view.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(basePaddingLeft, basePaddingTop + bars.top,
+                    basePaddingRight, basePaddingBottom);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
 
         scrollViewContent = view.findViewById(R.id.scrollViewContent);
 
