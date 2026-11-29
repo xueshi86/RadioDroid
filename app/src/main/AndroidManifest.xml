@@ -58,7 +58,8 @@
         android:theme="@style/MyMaterialTheme"
         android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        tools:targetApi="s">
+        android:enableOnBackInvokedCallback="false"
+        tools:targetApi="33">
         <provider
             android:authorities="${applicationId}.fileprovider"
             android:name="androidx.core.content.FileProvider"

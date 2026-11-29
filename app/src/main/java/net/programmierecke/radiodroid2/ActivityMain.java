@@ -249,8 +249,10 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         mNavigationView = findViewById(R.id.my_navigation_view);
         mBottomNavigationView = findViewById(R.id.bottom_navigation);
 
-        // targetSdk 36：Android 15/16 强制 edge-to-edge，统一让顶栏延伸至状态栏、底栏避让导航栏
-        Utils.applyEdgeToEdge(this, myToolbar, mBottomNavigationView);
+        // targetSdk 36：Android 15/16 强制 edge-to-edge。
+        // 顶栏由 AppBarLayout 的 fitsSystemWindows 处理状态栏内边距（并绘制主色背景），
+        // 这里只负责底栏避让导航栏。
+        Utils.applyEdgeToEdge(this, null, mBottomNavigationView);
 
         if (Utils.bottomNavigationEnabled(this)) {
             mBottomNavigationView.setOnItemSelectedListener(this);

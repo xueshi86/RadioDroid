@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **targetSdk 36**：targetSdkVersion 33 → 36，适配 Android 15/16 强制 edge-to-edge（顶栏延伸至状态栏、底栏与列表避让导航栏），并满足 Google Play 新应用目标 API 要求
 - **安装安全提示**：README 与 Release 页面增加 SHA-256、签名证书 SHA-256 与 Play Protect 误报处理指引
 - **更新内容展示**：更新弹窗不再直接显示 Release 中文正文，改为显示版本号/安装包大小，并提供「查看更新详情」按钮跳转 GitHub Release 页面，避免非中文用户看到无法理解的文案
+- **修复**：targetSdk 36 下 Android 16 主界面顶栏与状态栏重叠；返回手势直接退出应用（关闭预测性返回，恢复原有的「再按一次退出」逻辑）（Issue #62）
+- **修复**：快速连续启动或 Activity 重建时，历史分页流被多个 `TrackHistoryViewModel` 重复收集导致崩溃（`Attempt to collect twice from pageEventFlow`）；`getAllHistoryPaged()` 改为每次调用返回独立的 Pager/LiveData（Issue #62）
 
 **版本发布**
 

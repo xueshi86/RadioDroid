@@ -33,7 +33,6 @@ public class TrackHistoryRepository {
 
     private final Context appContext;
     private final Executor queryExecutor;
-    private final LiveData<PagingData<TrackHistoryEntry>> allHistoryPaged;
     private final PagingConfig pagedConfig;
 
     // For performance reasons we don't want to enforce history limit on every insert
@@ -47,9 +46,6 @@ public class TrackHistoryRepository {
         queryExecutor = db.getQueryExecutor();
 
         pagedConfig = new PagingConfig(HISTORY_PAGE_SIZE);
-
-        allHistoryPaged = PagingLiveData.getLiveData(
-                new Pager<>(pagedConfig, () -> dao().getAllHistoryPositional()));
     }
 
     /**
@@ -61,7 +57,13 @@ public class TrackHistoryRepository {
     }
 
     public LiveData<PagingData<TrackHistoryEntry>> getAllHistoryPaged() {
-        return allHistoryPaged;
+        // 每次调用创建独立的 Pager/LiveData：多个 TrackHistoryViewModel（例如 Activity 重建、
+        // 快速连续启动产生的旧/新 FragmentPlayerFull）会各自 cachedIn。若返回同一个共享
+        // LiveData，多个 cachedIn 会同时收集同一个 Pager 流，触发
+        // "Attempt to collect twice from pageEventFlow"。
+        LiveData<PagingData<TrackHistoryEntry>> liveData = PagingLiveData.getLiveData(
+                new Pager<>(pagedConfig, () -> dao().getAllHistoryPositional()));
+        return liveData;
     }
 
     public LiveData<PagingData<TrackHistoryEntry>> getStationHistoryPaged(String stationUuid) {
