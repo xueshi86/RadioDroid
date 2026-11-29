@@ -5,6 +5,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > 以下为 fork 后本项目发布的版本历史（原维护于 README 的 Changelog 章节，2026-08-26 整合迁入，README 现仅保留入口链接）。
 
+## v1.16
+
+*2026-11-29*
+
+**修复本地电台列表卡顿与崩溃风险（Issue #61）**
+
+- **现象**：用户升级 v1.15 后反映电台列表滚动极慢，随后闪退回桌面
+- **根因**：本地电台页「国家→语言→全部」降级链路上的四条查询没有 `LIMIT`，一旦回退到「全部电台」就会把整个电台库（数万条）读入内存；而 v1.15 起列表更新改为主线程 `DiffUtil`（含移动检测），大列表下差异计算接近 O(N²)，低内存设备上表现为长时间卡顿（ANR）乃至 OOM 闪退
+- **修复**：`getStationsByCountryCodeAll` / `getStationsByLanguageAll` / `getStationsByLanguageAndCountry` / `getAllStationsByClickCount` 统一补 `LIMIT 1000`，与排行、最近更新等列表的显示上限一致；列表适配器在数据超过 300 条时直接全量刷新，不再执行 DiffUtil；列表更新期间点按条目不再因 `NO_POSITION` 抛数组越界
+- **说明**：用户设备为 realme C25（4GB 内存，Android 13），与「大列表进内存 + 主线程 DiffUtil 导致低端机卡顿/闪退」的判断吻合；Issue 中「权限变多」经比对 1.14/1.15 两个 flavor 的发布 APK，实际仅新增 1 个普通权限 `CHANGE_WIFI_MULTICAST_STATE`（DLNA 组播发现，无需用户授权、不弹窗），其余权限在 v1.14 已存在
+
+**Play 渠道减害与安装安全（Issue #62）**
+
+- **包名变更**：applicationId 由 `net.programmierecke.radiodroid2` 改为 `com.xueshi86.radiodroid3`，与上游 RadioDroid 及旧版本完全隔离；旧版用户需先导出数据库/设置，卸载旧版后安装 v1.16 并导入数据
+- **移除安装权限**：删除 `REQUEST_INSTALL_PACKAGES`，应用不再申请「安装未知应用」；自更新下载完成后不再由应用拉起安装器，而是保存到系统「下载/RadioDroid」目录，并提示用户打开下载目录，由系统文件管理器/安装器完成安装
+- **下载目录**：Android 10+ 通过 MediaStore 写入公共下载目录；Android 9 及以下在已授予存储权限时写入公共下载目录，否则回退到应用专属外部目录，更新流程不中断
+- **降低 Play Protect 误报**：去掉「应用内安装 APK」这一 PHA 启发式强特征，减少「可能有害」提示的触发面
+- **targetSdk 36**：targetSdkVersion 33 → 36，适配 Android 15/16 强制 edge-to-edge（顶栏延伸至状态栏、底栏与列表避让导航栏），并满足 Google Play 新应用目标 API 要求
+- **安装安全提示**：README 与 Release 页面增加 SHA-256、签名证书 SHA-256 与 Play Protect 误报处理指引
+- **更新内容展示**：更新弹窗不再直接显示 Release 中文正文，改为显示版本号/安装包大小，并提供「查看更新详情」按钮跳转 GitHub Release 页面，避免非中文用户看到无法理解的文案
+
+**版本发布**
+
+- **变更**：应用版本号升级至 1.16（versionCode 125）
+
 ## v1.15
 
 *2026-11-28*

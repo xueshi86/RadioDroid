@@ -44,7 +44,9 @@ public class UpdateChecker {
                     Log.w(TAG, "No tag_name in release response");
                     return null;
                 }
-                String notes = root.has("body") ? root.get("body").getAsString() : "";
+                String releaseUrl = root.has("html_url")
+                        ? root.get("html_url").getAsString()
+                        : "https://github.com/xueshi86/RadioDroid/releases/tag/" + tagName;
 
                 JsonArray assets = root.has("assets") ? root.getAsJsonArray("assets") : new JsonArray();
                 List<String> assetNames = new ArrayList<>();
@@ -74,7 +76,7 @@ public class UpdateChecker {
                 boolean hasUpdate = versionNewerThan(tagName, BuildConfig.VERSION_NAME);
                 String apkUrl = urls.get(apkName);
                 long apkSize = sizes.containsKey(apkName) ? sizes.get(apkName) : 0L;
-                return new UpdateInfo(tagName, apkUrl, apkName, apkSize, notes, hasUpdate);
+                return new UpdateInfo(tagName, apkUrl, apkName, apkSize, releaseUrl, hasUpdate);
             }
         } catch (Exception e) {
             Log.w(TAG, "Check for update failed: " + e.getMessage());

@@ -82,6 +82,30 @@ jobs:
           echo "Free APK: $FREE_APK"
           echo "Play APK: $PLAY_APK"
 
+      # 供用户核对下载文件完整性：Release 说明中附带 SHA-256 与签名证书指纹（Issue #62）
+      - name: Compute SHA-256 and signing certificate
+        id: checksums
+        run: |
+          FREE_APK="${{ steps.find_apks.outputs.free_apk }}"
+          PLAY_APK="${{ steps.find_apks.outputs.play_apk }}"
+          FREE_SHA=$(sha256sum "$FREE_APK" | cut -d' ' -f1)
+          PLAY_SHA=$(sha256sum "$PLAY_APK" | cut -d' ' -f1)
+          FREE_CERT=$(keytool -printcert -jarfile "$FREE_APK" | grep -m1 'SHA256:' | sed 's/.*SHA256: //')
+          PLAY_CERT=$(keytool -printcert -jarfile "$PLAY_APK" | grep -m1 'SHA256:' | sed 's/.*SHA256: //')
+          {
+            echo "hashes<<EOF"
+            echo "### 校验信息 / Checksums"
+            echo ""
+            echo "**SHA-256**"
+            echo "- free: \`$FREE_SHA\`"
+            echo "- play: \`$PLAY_SHA\`"
+            echo ""
+            echo "**签名证书 SHA-256 / Signing certificate SHA-256**"
+            echo "- free: \`$FREE_CERT\`"
+            echo "- play: \`$PLAY_CERT\`"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
       - name: Upload APKs as artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -103,6 +127,7 @@ jobs:
           files: |
             app/build/outputs/apk/free/release/*.apk
             app/build/outputs/apk/play/release/*.apk
+          body: ${{ steps.checksums.outputs.hashes }}
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}

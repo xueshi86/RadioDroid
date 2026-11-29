@@ -86,6 +86,12 @@ public class ItemAdapterStation
 
     private boolean shouldLoadIcons;
 
+    /**
+     * 超过该条数不做主线程 DiffUtil：差异计算（含移动检测）在数千条时开销很大，
+     * 低配机上会长时间卡顿甚至 OOM（Issue #61）。
+     */
+    private static final int MAX_DIFF_ITEMS = 300;
+
     private IAdapterRefreshable refreshable;
     FragmentActivity activity;
 
@@ -176,6 +182,11 @@ public class ItemAdapterStation
         public void onClick(View view) {
             if (stationActionsListener != null) {
                 int pos = getBindingAdapterPosition();
+                // 列表更新期间（DiffUtil 派发、全量刷新中）点按会拿到 NO_POSITION(-1)，
+                // 直接 get(-1) 会抛 IndexOutOfBoundsException（Issue #61 滚动中崩溃的诱因之一）
+                if (pos == RecyclerView.NO_POSITION || pos >= filteredStationsList.size()) {
+                    return;
+                }
                 // 记录点播来源列表（当前显示顺序）：收藏/历史/本地/排行/搜索等页面
                 // 共用此适配器，播放服务据此决定「上一台/下一台」的遍历顺序。
                 PlayerServiceUtil.setPlaybackQueue(getDisplayedStations());
@@ -271,8 +282,10 @@ public class ItemAdapterStation
 
         shouldLoadIcons = Utils.shouldLoadIcons(getContext());
 
-        // 有展开项时需要整表重绑才能正确收起，退回全量刷新
-        if (oldList == null || oldList.isEmpty() || expandedPosition >= 0) {
+        // 有展开项时需要整表重绑才能正确收起；大列表（本地电台/全库列表达上千条）同理：
+        // 主线程 DiffUtil 的移动检测在上述规模下会卡顿甚至 OOM，退回全量刷新（Issue #61）
+        if (oldList == null || oldList.isEmpty() || expandedPosition >= 0
+                || oldList.size() > MAX_DIFF_ITEMS || stationsList.size() > MAX_DIFF_ITEMS) {
             notifyStationsChanged();
             return;
         }

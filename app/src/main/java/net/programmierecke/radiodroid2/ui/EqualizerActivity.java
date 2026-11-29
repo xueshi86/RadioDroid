@@ -251,6 +251,9 @@ public class EqualizerActivity extends AppCompatActivity {
         }
         toolbar.setNavigationOnClickListener(v -> finish());
 
+        // targetSdk 36：工具栏延伸至状态栏，滚动内容底部避让导航栏
+        Utils.applyEdgeToEdge(this, toolbar, findViewById(R.id.scroll_view));
+
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         switchEnabled = findViewById(R.id.switchEqualizerEnabled);

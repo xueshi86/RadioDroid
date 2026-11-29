@@ -45,12 +45,12 @@ android {
     }
 
     defaultConfig {
-        applicationId "net.programmierecke.radiodroid2"
+        applicationId "com.xueshi86.radiodroid3"
         minSdkVersion 23
-        targetSdkVersion 33
+        targetSdkVersion 36
 
-        versionCode 124
-        versionName "1.15"
+        versionCode 125
+        versionName "1.16"
 
         multiDexEnabled true
         vectorDrawables.useSupportLibrary = true

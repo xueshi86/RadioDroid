@@ -3,6 +3,7 @@ package net.programmierecke.radiodroid2;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -62,7 +63,6 @@ import com.rustamg.filedialogs.FileDialog;
 import com.rustamg.filedialogs.OpenFileDialog;
 import com.rustamg.filedialogs.SaveFileDialog;
 
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -387,9 +387,8 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 granted -> {
                     UpdateInfo info = pendingUpdateInfo;
                     pendingUpdateInfo = null;
-                    Context context = getContext();
-                    if (info != null && context != null) {
-                        UpdateDownloader.startDownload(context, info);
+                    if (info != null) {
+                        startUpdateDownload(info);
                     }
                 }
         );
@@ -742,15 +741,9 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     }
 
     private String buildUpdateMessage(UpdateInfo info) {
-        String message = getString(R.string.update_found_message, info.latestVersion, formatFileSize(info.apkSize));
-        if (info.releaseNotes != null && !info.releaseNotes.trim().isEmpty()) {
-            String notes = info.releaseNotes.trim();
-            if (notes.length() > 500) {
-                notes = notes.substring(0, 500) + "…";
-            }
-            message += "\n\n" + getString(R.string.update_release_notes) + ":\n" + notes;
-        }
-        return message;
+        // 不在应用内展示 Release 正文：项目只维护中文更新说明，直接显示会让其他语言用户看到中文。
+        // 完整说明通过「查看更新详情」按钮打开 GitHub Release 页面查看。
+        return getString(R.string.update_found_message, info.latestVersion, formatFileSize(info.apkSize));
     }
 
     private String formatFileSize(long bytes) {
@@ -774,9 +767,21 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         }
         if (info != null) {
             builder.setPositiveButton(R.string.update_download, (dialog, which) -> requestUpdateDownload(info));
+            if (info.releaseUrl != null && !info.releaseUrl.isEmpty()) {
+                builder.setNeutralButton(R.string.update_view_details,
+                        (dialog, which) -> openReleasePage(info.releaseUrl));
+            }
         }
         builder.setNegativeButton(android.R.string.cancel, null);
         builder.show();
+    }
+
+    private void openReleasePage(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(requireContext(), R.string.update_open_details_failed, Toast.LENGTH_LONG).show();
+        }
     }
 
     /**
@@ -789,20 +794,39 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
             return;
         }
+        startUpdateDownload(info);
+    }
+
+    /**
+     * Android 10+ 通过 MediaStore 写入系统「下载」目录，不需要存储权限；
+     * Android 9 及以下写公共下载目录时才需要旧版存储权限。
+     */
+    private void startUpdateDownload(UpdateInfo info) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            withStoragePermission(() -> doStartUpdateDownload(info));
+        } else {
+            doStartUpdateDownload(info);
+        }
+    }
+
+    private void doStartUpdateDownload(UpdateInfo info) {
+        if (!isAdded() || info == null) {
+            return;
+        }
         UpdateDownloader.startDownload(requireContext(), info);
     }
 
     /**
-     * 下载完成后在应用内直接提供安装入口，避免依赖可能被关闭的通知。
+     * 下载完成后提示用户到系统「下载」目录手动完成安装（应用不再申请安装未知应用权限）。
      */
-    private void showInstallUpdateDialog(final File apkFile) {
-        if (!isAdded()) {
+    private void showUpdateDownloadedDialog(final String savedLocation) {
+        if (!isAdded() || !isResumed()) {
             return;
         }
         new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
                 .setTitle(R.string.update_download_complete_title)
-                .setMessage(R.string.update_download_complete_message)
-                .setPositiveButton(R.string.update_install_now, (dialog, which) -> UpdateDownloader.installApk(requireContext(), apkFile))
+                .setMessage(getString(R.string.update_download_complete_message, savedLocation))
+                .setPositiveButton(R.string.update_install_now, (dialog, which) -> UpdateDownloader.openDownloadsFolder(requireContext()))
                 .setNegativeButton(R.string.update_install_later, null)
                 .show();
     }
@@ -1163,11 +1187,11 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         
         getPreferenceManager().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
 
-        // 监听更新下载结果，在应用内弹出「立即安装」
+        // 监听更新下载结果，在应用内弹出「下载完成」提示
         UpdateDownloader.setDownloadCallback(new UpdateDownloader.DownloadCallback() {
             @Override
-            public void onDownloadFinished(File apkFile) {
-                showInstallUpdateDialog(apkFile);
+            public void onDownloadFinished(String savedLocation) {
+                showUpdateDownloadedDialog(savedLocation);
             }
 
             @Override

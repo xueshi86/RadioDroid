@@ -10,7 +10,6 @@ public class UpdateReceiver extends BroadcastReceiver {
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_FILE_NAME = "file_name";
     public static final String EXTRA_SIZE = "size";
-    public static final String EXTRA_NOTES = "notes";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -22,7 +21,7 @@ public class UpdateReceiver extends BroadcastReceiver {
                 intent.getStringExtra(EXTRA_URL),
                 intent.getStringExtra(EXTRA_FILE_NAME),
                 intent.getLongExtra(EXTRA_SIZE, 0L),
-                intent.getStringExtra(EXTRA_NOTES),
+                null,
                 true);
         UpdateDownloader.startDownload(context, info);
     }

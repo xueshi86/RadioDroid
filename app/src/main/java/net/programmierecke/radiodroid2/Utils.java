@@ -28,6 +28,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.webkit.MimeTypeMap;
 import android.widget.ImageView;
@@ -36,6 +37,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.PreferenceManager;
@@ -759,6 +765,57 @@ public class Utils {
         int presetPrimaryColor = getThemeColor(activity, R.attr.presetPrimaryColor);
         activity.getWindow().setStatusBarColor(presetPrimaryColor);
         activity.getWindow().setNavigationBarColor(presetPrimaryColor);
+    }
+
+    /**
+     * targetSdk 36 起 Android 15/16 强制 edge-to-edge（Android 16 已无法通过主题关闭），
+     * 统一处理状态栏与导航栏 insets：
+     * 顶栏背景延伸到状态栏下方（内容仍保持原有高度），底部内容避让导航栏。
+     *
+     * @param toolbar   顶栏；其高度会加上状态栏高度，并通过 paddingTop 让内容下移
+     * @param bottomView 需要避让底部导航栏的视图（可为 null）
+     */
+    @SuppressWarnings("deprecation")
+    public static void applyEdgeToEdge(final Activity activity, @Nullable final View toolbar, @Nullable final View bottomView) {
+        WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false);
+        // 系统栏改为透明，让顶栏/底栏背景自然延伸到状态栏与导航栏下方；
+        // API 35+ 上这两个方法已失效，但内容绘制方式保持一致。
+        activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
+        activity.getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        if (toolbar != null) {
+            final int baseHeight = activity.getResources().getDimensionPixelSize(R.dimen.appbar_height);
+            ViewCompat.setOnApplyWindowInsetsListener(toolbar, (view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                int height = baseHeight + bars.top;
+                if (lp.height != height) {
+                    lp.height = height;
+                    view.setLayoutParams(lp);
+                }
+                view.setPadding(view.getPaddingLeft(), bars.top, view.getPaddingRight(), view.getPaddingBottom());
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(toolbar);
+        }
+
+        if (bottomView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(bottomView, (view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                        view.getPaddingRight(), bars.bottom);
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(bottomView);
+        }
+
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+                activity.getWindow(), activity.getWindow().getDecorView());
+        // 顶栏始终使用深色主色，状态栏图标保持白色
+        controller.setAppearanceLightStatusBars(false);
+        // 导航栏背后是底栏/页面底色：浅色主题用深色图标，深色主题用浅色图标
+        controller.setAppearanceLightNavigationBars(!isDarkTheme(activity));
     }
 
     /** 解析当前主题中某个属性的颜色值（例如 ?attr/presetAccentColor） */

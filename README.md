@@ -40,6 +40,14 @@
 
 两个版本的核心功能（收音机播放、离线数据库、搜索等）完全一致，区别仅在于是否包含 Google 专有服务。
 
+### 安装与安全提示
+
+- 请只从本仓库的 [GitHub Releases](https://github.com/xueshi86/RadioDroid/releases) 下载 APK，不要使用第三方站点，以免安装被二次打包的版本。
+- 每个 Release 页面都会列出 APK 的 SHA-256 与签名证书 SHA-256。下载后可自行核对：Windows 使用 `certutil -hashfile <文件> SHA256`，macOS/Linux 使用 `shasum -a 256 <文件>`。
+- 如果 Google Play 保护机制提示「可能有害」，这是侧载 APK 的扫描误报：点「更多详情」→「仍要安装」即可；安装完成后可在 Play 商店 → Play 保护机制中将该应用标记为「不是有害应用 / 保留」。不需要关闭整个 Play 保护机制。
+- **包名变更（v1.16 起）**：安装包标识由 `net.programmierecke.radiodroid2` 改为 `com.xueshi86.radiodroid3`，与上游 RadioDroid 及旧版本完全隔离。升级时请先在旧版「设置 → 本地数据库 → 导出数据库」并「导出设置」，卸载旧版后再安装 v1.16，最后导入数据。
+- 卸载或换签名重装前，请先在应用内「设置 → 本地数据库 → 导出数据库」和「导出设置」，避免数据丢失。
+
 > **系统版本支持说明**：本应用自 v1.15 起将播放内核由独立版 ExoPlayer 2.x 迁移至 AndroidX Media3，**最低系统要求相应提升为 Android 6.0+**（API 23+），**Android 6.0 以前的版本（Android 5.x 及以下）不再支持**。仍优先支持 **Android 9.0+**（API 28+），在该版本区间获得最佳体验；部分特性（如均衡器实时调节、缓冲表现）在低版本设备上可能存在小幅瑕疵，属预期行为。
 
 ### 与官方原版的主要区别
@@ -399,7 +407,7 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 - **Android TV 支持**：检测 TV 设备自动启用频道管理
 - **网络类型指示器**：播放时显示当前使用的 Wi-Fi 或移动数据图标，直观了解网络类型
 - **外部控制**：支持经标准 MediaSession / MediaBrowser 对外控制（Tasker「媒体控制」、`cmd media_session dispatch`、车机蓝牙、语音助手等），停止后仍可外部「续播」；支持按名称（精确优先）或 mediaId 播放指定电台
-- **检查更新**：设置中提供「检查更新」入口与可选的「自动检查更新」开关（应用启动时静默检查，每天最多一次，可限定仅 Wi-Fi）。通过 GitHub Releases API 获取最新版本，与当前版本比对后弹出提示，可一键下载新版本 APK；下载带进度通知，完成后应用内直接弹出「立即安装」对话框（也可从通知栏点击安装），若系统未授予「安装未知应用」权限会自动跳转对应设置页引导授权
+- **检查更新**：设置中提供「检查更新」入口与可选的「自动检查更新」开关（应用启动时静默检查，每天最多一次，可限定仅 Wi-Fi）。通过 GitHub Releases API 获取最新版本，与当前版本比对后弹出提示，弹窗显示版本号与安装包大小；点「查看更新详情」可跳转 GitHub Release 页面查看完整说明（不在应用内直接展示中文正文，避免其它语言用户看到无法理解的内容）。可一键下载新版本 APK；下载带进度通知，完成后 APK 保存到系统「下载/RadioDroid」目录，应用内会弹出提示并提供「打开下载目录」按钮，请在文件管理器中点击 APK 完成安装（应用不再申请「安装未知应用」权限，以降低 Play Protect 误报）（Issue #62）
 
 ---
 
@@ -421,6 +429,14 @@ This project is a heavily customized fork of [segler-alex/RadioDroid](https://gi
 | **Play** | Includes Google Play Services, supports Chromecast casting and SafetyNet integrity checks, for Google Play Store distribution          |
 
 Core functionality is identical across both variants. The difference is the availability of Google proprietary services.
+
+### Installation & Security Notes
+
+- Download APKs only from this repository's [GitHub Releases](https://github.com/xueshi86/RadioDroid/releases), not from third-party sites, to avoid repackaged builds.
+- Every Release page lists the APK's SHA-256 and signing certificate SHA-256. Verify after downloading: on Windows use `certutil -hashfile <file> SHA256`; on macOS/Linux use `shasum -a 256 <file>`.
+- If Google Play Protect says "might be harmful", it is a false positive for a sideloaded APK: tap "More details" → "Install anyway"; after installation you can mark it as "Not harmful / Keep app" under Play Store → Play Protect. There is no need to disable Play Protect entirely.
+- **Package name change (since v1.16)**: the application ID changed from `net.programmierecke.radiodroid2` to `com.xueshi86.radiodroid3`, fully separating it from the upstream RadioDroid and older builds. To upgrade, first export your database and settings in the old version, uninstall it, install v1.16, then import the data.
+- Before uninstalling or reinstalling with a different signature, export your data via Settings → Local database → Export database and Export settings.
 
 > **System Version Note**: Since v1.15 the playback core has been migrated from the standalone ExoPlayer 2.x to AndroidX Media3, so the **minimum supported system is Android 6.0+** (API 23+); **versions before Android 6.0 (Android 5.x and below) are no longer supported**. The app is still optimized for **Android 9.0+** (API 28+), where it delivers the best experience; some features (e.g., real-time equalizer adjustments, buffering behavior) may have minor quirks on lower versions, which is expected.
 
@@ -755,7 +771,7 @@ A full visual pass over the original interface, leaving page structure, navigati
 - **Country Flags**: Flag icons per station in list view
 - **Android TV**: Auto-detect TV devices, channel management
 - **Network Type Indicator**: Shows Wi-Fi or mobile data icon during playback for at-a-glance network awareness
-- **Update Check**: A "Check for update" entry in Settings plus an optional "Check for update automatically" toggle (checked silently at app start, at most once per day, optionally Wi-Fi only). The latest version is fetched from the GitHub Releases API and compared to the current one, showing a prompt; the new APK can be downloaded with one tap, with a progress notification, and installed either from an in-app "Install now" dialog shown when the download completes or from the notification; if the system has not granted the "install unknown apps" permission, the app opens the corresponding settings screen to guide authorization
+- **Update Check**: A "Check for update" entry in Settings plus an optional "Check for update automatically" toggle (checked silently at app start, at most once per day, optionally Wi-Fi only). The latest version is fetched from the GitHub Releases API and compared to the current one, showing a prompt with the version and APK size; "View release details" opens the GitHub Release page with the full notes (the Chinese-only body is not shown in-app, so non-Chinese users are not presented with text they cannot read). The new APK can be downloaded with one tap and a progress notification. The APK is saved to the system "Downloads/RadioDroid" folder, and the app shows a prompt with an "Open Downloads" button; tap the APK in your file manager to install it (the app no longer requests the "install unknown apps" permission, reducing Play Protect false positives) (Issue #62)
 
 ---
 

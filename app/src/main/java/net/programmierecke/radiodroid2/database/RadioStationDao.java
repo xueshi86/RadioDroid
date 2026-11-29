@@ -40,7 +40,8 @@ public interface RadioStationDao {
     @Query("SELECT * FROM radio_stations ORDER BY name ASC LIMIT 1000")
     LiveData<List<DataRadioStation>> getAllStationsByName();
 
-    @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC")
+    // 本地电台页的兜底列表：必须限制条数，否则整库（数万条）会一次性进内存（Issue #61）
+    @Query("SELECT * FROM radio_stations ORDER BY clickcount DESC LIMIT 1000")
     LiveData<List<DataRadioStation>> getAllStationsByClickCount();
 
     @Query("SELECT * FROM radio_stations WHERE lastcheckok = 1 ORDER BY RANDOM() LIMIT 1")
@@ -101,7 +102,7 @@ public interface RadioStationDao {
     @Query("SELECT * FROM radio_stations WHERE language = :language ORDER BY clickcount DESC LIMIT 500")
     LiveData<List<DataRadioStation>> getStationsByLanguage(String language);
 
-    @Query("SELECT * FROM radio_stations WHERE language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%' ORDER BY clickcount DESC")
+    @Query("SELECT * FROM radio_stations WHERE language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%' ORDER BY clickcount DESC LIMIT 1000")
     LiveData<List<DataRadioStation>> getStationsByLanguageAll(String language);
 
     @Query("SELECT * FROM radio_stations WHERE language = :language ORDER BY clickcount DESC LIMIT :limit")
@@ -112,13 +113,13 @@ public interface RadioStationDao {
     
     // language 字段是 "english,german" 这类逗号分隔英文全名，本地分类按系统语言降级时
     // 需按逗号分词匹配（= 精确匹配多语言字段会恒为空），与 getStationCountByTagSync 的 tags 模式一致
-    @Query("SELECT * FROM radio_stations WHERE (language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%') AND UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC")
+    @Query("SELECT * FROM radio_stations WHERE (language = :language OR language LIKE :language || ',%' OR language LIKE '%,' || :language OR language LIKE '%,' || :language || ',%') AND UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC LIMIT 1000")
     LiveData<List<DataRadioStation>> getStationsByLanguageAndCountry(String language, String countryCode);
     
     @Query("SELECT * FROM radio_stations WHERE UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC LIMIT :limit")
     LiveData<List<DataRadioStation>> getStationsByCountryWithLimit(String countryCode, int limit);
 
-    @Query("SELECT * FROM radio_stations WHERE UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC")
+    @Query("SELECT * FROM radio_stations WHERE UPPER(countrycode) = UPPER(:countryCode) ORDER BY clickcount DESC LIMIT 1000")
     LiveData<List<DataRadioStation>> getStationsByCountryCodeAll(String countryCode);
 
     // 以下三个同步查询与"本地电台"列表页的加载链路（国家→语言→全部，点击量降序）保持一致，

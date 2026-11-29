@@ -86,8 +86,8 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            adb uninstall net.programmierecke.radiodroid2.test || true
-            adb uninstall net.programmierecke.radiodroid2 || true
+            adb uninstall com.xueshi86.radiodroid3.test || true
+            adb uninstall com.xueshi86.radiodroid3 || true
             gradle ${{ matrix.api-level < 26 && 'connectedFreeDebugAndroidTest' || matrix.api-level > 29 && 'installPlayDebugAndroidTest' || 'connectedCheck' }} --stacktrace
 
       - name: Upload instrumented test results

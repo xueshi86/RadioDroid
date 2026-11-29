@@ -70,6 +70,9 @@ public class ActivityListenStats extends AppCompatActivity {
         adapter = new ListenStatsAdapter();
         recyclerView.setAdapter(adapter);
 
+        // targetSdk 36：列表底部避让系统导航栏
+        Utils.applyEdgeToEdge(this, toolbar, recyclerView);
+
         emptyView = findViewById(R.id.textListenStatsEmpty);
     }
 
