@@ -742,7 +742,8 @@ The app will automatically restart to load the new database.</string>
     <string name="action_switch_station">Switch station</string>
     <string name="station_switch_tab_favorites">My favorites</string>
     <string name="station_switch_tab_history">My history</string>
-    <string name="station_switch_show_all">Show all</string>
+    <string name="station_switch_show_all_favorites">View all favorites</string>
+    <string name="station_switch_show_all_history">View all history</string>
     <string name="station_switch_empty">No stations</string>
     <string name="settings_loudness_leveling_title">Loudness leveling</string>
     <string name="settings_loudness_leveling_summary">Keeps the volume steady when you switch stations: ones that play too loud get turned down a bit, quiet ones get boosted a bit, so you no longer need to reach for the volume knob after every change. Each station adjusts itself in about a second after it starts playing.</string>

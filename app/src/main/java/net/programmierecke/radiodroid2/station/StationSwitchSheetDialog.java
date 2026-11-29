@@ -72,7 +72,7 @@ public class StationSwitchSheetDialog extends BottomSheetDialogFragment {
         textTabFavorites.setOnClickListener(v -> selectTab(true));
         textTabHistory.setOnClickListener(v -> selectTab(false));
 
-        // 「显示全部」：收起弹窗并跳转到应用对应的收藏 / 历史界面（导航会同时收起播放器）
+        // 「查看全部」：收起弹窗并跳转到应用对应的收藏 / 历史界面（导航会同时收起播放器）
         textShowAll.setOnClickListener(v -> {
             if (getActivity() instanceof ActivityMain) {
                 dismiss();
@@ -88,6 +88,10 @@ public class StationSwitchSheetDialog extends BottomSheetDialogFragment {
 
     private void selectTab(boolean favorites) {
         showFavorites = favorites;
+
+        textShowAll.setText(favorites
+                ? R.string.station_switch_show_all_favorites
+                : R.string.station_switch_show_all_history);
 
         final Context ctx = requireContext();
         final int accentColor = Utils.getThemeColor(ctx, R.attr.presetAccentColor);

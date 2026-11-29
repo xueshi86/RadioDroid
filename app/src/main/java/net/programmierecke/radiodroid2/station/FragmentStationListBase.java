@@ -132,7 +132,8 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
         if (fabScrollToTop != null) {
             fabScrollToTop.setOnClickListener(v -> {
                 if (recyclerViewStations != null) {
-                    recyclerViewStations.smoothScrollToPosition(0);
+                    // 长列表平滑滚动会经过大量 item，低端机上表现为按钮无响应；直接跳顶
+                    recyclerViewStations.scrollToPosition(0);
                 }
             });
         }

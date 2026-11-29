@@ -495,7 +495,7 @@ public class ItemAdapterStation
             }
         });
 
-        // 确保电台名称可见
+        // 确保电台名称可见（数据库里带 emoji 也按原样显示，避免与全屏播放器不一致）
         holder.textViewTitle.setText(station.Name != null ? station.Name : activity.getString(R.string.unknown_station));
         
         // 文字颜色统一走主题角色，不再按亮/暗主题硬编码
@@ -531,9 +531,23 @@ public class ItemAdapterStation
         // 详情/标签为空时收起空行（收藏、历史中可能存在缺少码率、语言或标签的条目，
         // 例如旧版 M3U 导入的电台）：空 TextView 仍会占满一整行，
         // 会让电台名下方空出一片、卡片重心偏移。收起后标题在行内居中。
+        // 国旗仍然显示在详情行起始位置；只要国家代码有效，即使码率/语言/州为空，
+        // 也保留该行，避免旗帜被“空行收起”逻辑一起隐藏。
+        Drawable flag = CountryFlagsLoader.getInstance().getFlag(activity, station.CountryCode);
+        if (flag != null && flag.getMinimumHeight() > 0) {
+            float k = flag.getMinimumWidth() / (float) flag.getMinimumHeight();
+            float viewHeight = holder.textViewShortDescription.getTextSize();
+            flag.setBounds(0, 0, (int) (k * viewHeight), (int) viewHeight);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            holder.textViewShortDescription.setCompoundDrawablesRelative(flag, null, null, null);
+        } else {
+            holder.textViewShortDescription.setCompoundDrawables(flag, null, null, null);
+        }
+
         boolean compactStyle = prefs.getBoolean("compact_style", false);
         holder.textViewShortDescription.setVisibility(
-                !compactStyle && !TextUtils.isEmpty(holder.textViewShortDescription.getText())
+                !compactStyle && (!TextUtils.isEmpty(holder.textViewShortDescription.getText()) || flag != null)
                         ? View.VISIBLE : View.GONE);
         holder.textViewTags.setVisibility(
                 !isExpanded && !TextUtils.isEmpty(holder.textViewTags.getText())
@@ -566,20 +580,6 @@ public class ItemAdapterStation
             }
         } else {
             holder.imageTrend.setVisibility(View.GONE);
-        }
-
-        Drawable flag = CountryFlagsLoader.getInstance().getFlag(activity, station.CountryCode);
-
-        if (flag != null && flag.getMinimumHeight() > 0) {
-            float k = flag.getMinimumWidth() / (float) flag.getMinimumHeight();
-            float viewHeight = holder.textViewShortDescription.getTextSize();
-            flag.setBounds(0, 0, (int) (k * viewHeight), (int) viewHeight);
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            holder.textViewShortDescription.setCompoundDrawablesRelative(flag, null, null, null);
-        } else {
-            holder.textViewShortDescription.setCompoundDrawables(flag, null, null, null);
         }
 
         if (isExpanded) {

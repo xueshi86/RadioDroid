@@ -995,7 +995,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="action_switch_station">Cambiar emisora</string>
     <string name="station_switch_tab_favorites">Mis favoritas</string>
     <string name="station_switch_tab_history">Mi historial</string>
-    <string name="station_switch_show_all">Mostrar todo</string>
+    <string name="station_switch_show_all_favorites">Ver todas las favoritas</string>
+    <string name="station_switch_show_all_history">Ver todo el historial</string>
     <string name="station_switch_empty">No hay emisoras</string>
     <string name="settings_loudness_leveling_title">Nivelación de sonoridad</string>
     <string name="settings_loudness_leveling_summary">Mantiene el volumen estable al cambiar de emisora: las que suenan demasiado alto se bajan un poco y las demasiado bajas se suben un poco, así no hay que tocar el control de volumen en cada cambio. Cada emisora se ajusta sola en torno a un segundo después de empezar a sonar.</string>

@@ -73,9 +73,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:padding="@dimen/space_xs"
-            android:text="@string/station_switch_show_all"
+            android:text="@string/station_switch_show_all_favorites"
             android:textAppearance="@style/TextAppearance.RadioDroid.BodySmall"
-            tools:text="Show all" />
+            android:textStyle="bold"
+            tools:text="View all favorites" />
     </LinearLayout>
 
     <View

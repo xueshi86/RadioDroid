@@ -674,7 +674,8 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <string name="action_switch_station">Cambia stazione</string>
     <string name="station_switch_tab_favorites">I miei preferiti</string>
     <string name="station_switch_tab_history">La mia cronologia</string>
-    <string name="station_switch_show_all">Mostra tutto</string>
+    <string name="station_switch_show_all_favorites">Vedi tutti i preferiti</string>
+    <string name="station_switch_show_all_history">Vedi tutta la cronologia</string>
     <string name="station_switch_empty">Nessuna stazione</string>
 
     <!-- 均衡器应用内置预设名称 -->

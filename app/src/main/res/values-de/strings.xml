@@ -583,7 +583,8 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="action_switch_station">Sender wechseln</string>
     <string name="station_switch_tab_favorites">Meine Favoriten</string>
     <string name="station_switch_tab_history">Mein Verlauf</string>
-    <string name="station_switch_show_all">Alle anzeigen</string>
+    <string name="station_switch_show_all_favorites">Alle Favoriten anzeigen</string>
+    <string name="station_switch_show_all_history">Gesamten Verlauf anzeigen</string>
     <string name="station_switch_empty">Keine Sender</string>
 
     <!-- 均衡器应用内置预设名称 -->

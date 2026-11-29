@@ -45,6 +45,8 @@ time_picker_mockup.html
 
 # Signing files
 .signing/
+keystore.properties
+keystore/
 
 build/*
 .DS_Store

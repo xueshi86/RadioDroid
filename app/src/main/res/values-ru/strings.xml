@@ -987,7 +987,8 @@
     <string name="action_switch_station">Сменить станцию</string>
     <string name="station_switch_tab_favorites">Мои избранные</string>
     <string name="station_switch_tab_history">Моя история</string>
-    <string name="station_switch_show_all">Показать все</string>
+    <string name="station_switch_show_all_favorites">Все избранные</string>
+    <string name="station_switch_show_all_history">Вся история</string>
     <string name="station_switch_empty">Нет станций</string>
     <string name="settings_loudness_leveling_title">Выравнивание громкости</string>
     <string name="settings_loudness_leveling_summary">Делает громкость стабильной при переключении станций: те, что играют слишком громко, слегка приглушаются, слишком тихие — слегка усиливаются, и после каждой смены станции не нужно тянуться к регулятору громкости. Каждая станция настраивается сама примерно за секунду после начала воспроизведения.</string>

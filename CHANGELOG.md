@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **更新内容展示**：更新弹窗不再直接显示 Release 中文正文，改为显示版本号/安装包大小，并提供「查看更新详情」按钮跳转 GitHub Release 页面，避免非中文用户看到无法理解的文案
 - **修复**：targetSdk 36 下 Android 16 主界面顶栏与状态栏重叠；返回手势直接退出应用（关闭预测性返回，恢复原有的「再按一次退出」逻辑）（Issue #62）
 - **修复**：快速连续启动或 Activity 重建时，历史分页流被多个 `TrackHistoryViewModel` 重复收集导致崩溃（`Attempt to collect twice from pageEventFlow`）；`getAllHistoryPaged()` 改为每次调用返回独立的 Pager/LiveData（Issue #62）
+- **优化**：长列表「回到顶部」改为直接跳顶，避免低端机上平滑滚动长时间无响应
+- **优化**：播放器切换弹窗的「显示全部」改为「查看全部收藏 / 查看全部历史」，文案随页签变化并加粗，避免误解为全部电台
+- **修复**：详情为空时不再隐藏描述行，确保国家旗帜正常显示（如法国电台 📻 Radio Reccord Chill House）；电台名中的 emoji 保持原样，与全屏播放器一致（Issue #62）
+- **发布**：1.16 起 release 构建使用独立 release keystore 签名，不再使用 debug 证书
 
 **版本发布**
 

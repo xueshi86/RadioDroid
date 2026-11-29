@@ -480,7 +480,8 @@
     <string name="action_switch_station">Αλλαγή σταθμού</string>
     <string name="station_switch_tab_favorites">Τα αγαπημένα μου</string>
     <string name="station_switch_tab_history">Το ιστορικό μου</string>
-    <string name="station_switch_show_all">Εμφάνιση όλων</string>
+    <string name="station_switch_show_all_favorites">Προβολή όλων των αγαπημένων</string>
+    <string name="station_switch_show_all_history">Προβολή όλου του ιστορικού</string>
     <string name="station_switch_empty">Δεν υπάρχουν σταθμοί</string>
 
     <!-- 均衡器应用内置预设名称 -->
