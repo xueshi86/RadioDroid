@@ -539,6 +539,12 @@
     <string name="update_view_details">查看更新详情</string>
     <string name="update_open_details_failed">无法打开浏览器</string>
     <string name="update_open_downloads_failed">无法打开下载目录，请打开文件管理器手动安装 APK</string>
+    <!-- 2027 年起 Android 开发者验证：本应用未在 Google 注册，侧载安装/更新可能被拦截 -->
+    <string name="settings_install_policy">安装政策说明（2027 年起）</string>
+    <string name="install_policy_title">关于 2027 年起的应用安装政策</string>
+    <string name="install_policy_message">本应用未在 Google 注册开发者身份。2027 年起，在预装 Google 服务的认证设备上，从 GitHub 等渠道安装或更新本应用时，系统可能提示「未验证开发者」并拦截安装。\n\n建议每台设备提前完成一次以下设置：\n1. 开启开发者选项（通常在「设置 → 关于手机」，连点「版本号」7 次）；\n2. 在开发者选项中开启「允许安装未验证应用」，按提示重启并等待约 24 小时；\n3. 回到该开关，选择「永久允许」。\n\n完成后安装与更新不再受影响。请注意：不要随意卸载本应用，卸载后重装需要重新走完上述流程。\n\n也可以用电脑执行 adb install 安装，或使用 Shizuku 等社区工具（详见 GitHub 项目主页的安装说明）。</string>
+    <string name="install_policy_open_guide">查看安装说明</string>
+    <string name="update_download_complete_hint">提示：2027 年起部分设备可能因「未验证开发者」拦截安装，处理方法见「设置 → 安装政策说明（2027 年起）」。</string>
     <string name="update_apk_missing">安装包已不存在，请重新下载更新</string>
     <string name="update_allow_unknown_sources">请允许 RadioDroid 安装未知应用，然后再次点击安装</string>
     <string name="update_download_failed">更新下载失败</string>

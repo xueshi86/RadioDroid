@@ -442,6 +442,12 @@
     <string name="update_view_details">Ver detalles de la actualización</string>
     <string name="update_open_details_failed">No se puede abrir un navegador</string>
     <string name="update_open_downloads_failed">No se puede abrir Descargas. Abra el administrador de archivos e instale el APK manualmente</string>
+    <!-- Verificación de desarrolladores de Android desde 2027: la app no está registrada en Google, la instalación puede bloquearse -->
+    <string name="settings_install_policy">Información de instalación (desde 2027)</string>
+    <string name="install_policy_title">Sobre la política de instalación de aplicaciones desde 2027</string>
+    <string name="install_policy_message">Esta aplicación no está registrada en el programa de verificación de desarrolladores de Google. A partir de 2027, en dispositivos Android certificados con servicios de Google, instalar o actualizar esta aplicación desde GitHub u otras fuentes externas puede bloquearse con un aviso de “desarrollador no verificado”.\n\nSe recomienda completar una sola vez la siguiente configuración en cada dispositivo:\n1. Active las opciones de desarrollador (normalmente en Ajustes → Acerca del teléfono → toque 7 veces “Número de compilación”);\n2. En las opciones de desarrollador, active “Permitir instalación de aplicaciones no verificadas”, reinicie y espere unas 24 horas según las indicaciones;\n3. Vuelva al interruptor y elija “Permitir siempre”.\n\nDespués de eso, las instalaciones y actualizaciones funcionarán como antes. No desinstale la aplicación sin necesidad: volver a instalarla requiere repetir todos los pasos.\n\nTambién puede instalarla mediante adb desde un ordenador o usar herramientas comunitarias como Shizuku (véase la guía de instalación en la página del proyecto en GitHub).</string>
+    <string name="install_policy_open_guide">Abrir la guía de instalación</string>
+    <string name="update_download_complete_hint">Nota: desde 2027, algunos dispositivos pueden bloquear la instalación por la comprobación de “desarrollador no verificado”. Consulte Ajustes → Información de instalación (desde 2027).</string>
     <string name="update_apk_missing">El APK descargado ya no existe. Vuelva a descargar la actualización</string>
     <string name="update_allow_unknown_sources">Permita que RadioDroid instale aplicaciones desconocidas y vuelva a pulsar Instalar</string>
     <string name="update_download_failed">Error al descargar la actualización</string>

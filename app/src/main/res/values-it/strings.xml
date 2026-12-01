@@ -371,6 +371,12 @@
     <string name="update_view_details">Visualizza dettagli aggiornamento</string>
     <string name="update_open_details_failed">Impossibile aprire un browser</string>
     <string name="update_open_downloads_failed">Impossibile aprire Download. Apri il gestore file e installa l\'APK manualmente</string>
+    <!-- Verifica degli sviluppatori Android dal 2027: l’app non è registrata su Google, l’installazione può essere bloccata -->
+    <string name="settings_install_policy">Info sulla politica di installazione (dal 2027)</string>
+    <string name="install_policy_title">Informazioni sulla politica di installazione delle app dal 2027</string>
+    <string name="install_policy_message">Questa app non è registrata al programma di verifica degli sviluppatori di Google. Dal 2027, sui dispositivi Android certificati con i servizi Google, l’installazione o l’aggiornamento dell’app da GitHub o da altre fonti esterne potrebbe essere bloccato con l’avviso “sviluppatore non verificato”.\n\nSi consiglia di completare una sola volta la seguente configurazione su ciascun dispositivo:\n1. Attiva le opzioni sviluppatore (di solito Impostazioni → Info sul telefono → tocca 7 volte “Numero build”);\n2. Nelle opzioni sviluppatore attiva “Consenti installazione di app non verificate”, poi riavvia e attendi circa 24 ore come indicato;\n3. Torna all’interruttore e scegli “Consenti sempre”.\n\nDopodiché installazioni e aggiornamenti funzionano come prima. Non disinstallare l’app a sproposito: reinstallarla richiede di ripetere tutti i passaggi.\n\nIn alternativa, installa tramite adb da un computer oppure usa strumenti della community come Shizuku (vedi le note di installazione sulla pagina GitHub del progetto).</string>
+    <string name="install_policy_open_guide">Apri le note di installazione</string>
+    <string name="update_download_complete_hint">Nota: dal 2027 alcuni dispositivi potrebbero bloccare l’installazione per il controllo “sviluppatore non verificato”. Vedi Impostazioni → Info sulla politica di installazione (dal 2027).</string>
     <string name="update_apk_missing">L\'APK scaricato non esiste più. Scarica di nuovo l\'aggiornamento</string>
     <string name="update_allow_unknown_sources">Consenti a RadioDroid di installare app sconosciute, quindi tocca di nuovo Installa</string>
     <string name="update_download_failed">Download dell\'aggiornamento non riuscito</string>

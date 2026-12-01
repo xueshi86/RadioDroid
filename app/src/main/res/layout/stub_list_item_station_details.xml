@@ -72,7 +72,7 @@
                 android:orientation="vertical"
                 android:gravity="center_horizontal">
 
-            <com.mikepenz.iconics.view.IconicsImageButton
+            <ImageButton
                     android:id="@+id/buttonVisitWebsite"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -81,10 +81,8 @@
                     android:padding="@dimen/space_xs"
                     android:contentDescription="@string/detail_visit_website"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    app:tint="?attr/iconsInItemBackgroundColor"
-                    app:iiv_icon="gmd-home"
-                    app:iiv_padding="2dp"
-                    app:iiv_size="24dp"/>
+                    app:srcCompat="@drawable/ic_home_24dp"
+                    app:tint="?attr/iconsInItemBackgroundColor" />
 
             <TextView
                     style="@style/TextAppearance.RadioDroid.Label"

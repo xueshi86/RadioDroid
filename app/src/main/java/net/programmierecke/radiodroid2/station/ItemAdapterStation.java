@@ -39,7 +39,6 @@ import com.mikepenz.iconics.IconicsDrawable;
 import com.mikepenz.iconics.IconicsSize;
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial;
 import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial;
-import com.mikepenz.iconics.view.IconicsImageButton;
 
 import net.programmierecke.radiodroid2.*;
 import net.programmierecke.radiodroid2.interfaces.IAdapterRefreshable;
@@ -138,7 +137,7 @@ public class ItemAdapterStation
 
         View viewDetails;
         ViewStub stubDetails;
-        IconicsImageButton buttonVisitWebsite;
+        ImageButton buttonVisitWebsite;
         ImageButton buttonBookmark;
         ImageButton buttonShare;
         ImageView imageTrend;

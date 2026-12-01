@@ -186,7 +186,7 @@ public class FragmentLocalStations extends FragmentBase implements IFragmentSear
         if (fabScrollToTop != null) {
             fabScrollToTop.setOnClickListener(v -> {
                 if (rvStations != null) {
-                    rvStations.smoothScrollToPosition(0);
+                    rvStations.scrollToPosition(0);
                 }
             });
         }

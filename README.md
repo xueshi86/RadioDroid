@@ -47,6 +47,7 @@
 - 如果 Google Play 保护机制提示「可能有害」，这是侧载 APK 的扫描误报：点「更多详情」→「仍要安装」即可；安装完成后可在 Play 商店 → Play 保护机制中将该应用标记为「不是有害应用 / 保留」。不需要关闭整个 Play 保护机制。
 - **包名变更（v1.16 起）**：安装包标识由 `net.programmierecke.radiodroid2` 改为 `com.xueshi86.radiodroid3`，与上游 RadioDroid 及旧版本完全隔离。升级时请先在旧版「设置 → 本地数据库 → 导出数据库」并「导出设置」，卸载旧版后再安装 v1.16，最后导入数据。
 - 卸载或换签名重装前，请先在应用内「设置 → 本地数据库 → 导出数据库」和「导出设置」，避免数据丢失。
+- **2027 年起 Android 开发者验证将影响侧载安装/更新**（本应用未在 Google 注册开发者身份），预授权设置与处理方法参见下文英文说明 [Install Notes (Android Developer Verification, 2027)](#install-notes-android-developer-verification-2027)；应用内入口：「设置 → 其他 → 安装政策说明（2027 年起）」。
 
 > **系统版本支持说明**：本应用自 v1.15 起将播放内核由独立版 ExoPlayer 2.x 迁移至 AndroidX Media3，**最低系统要求相应提升为 Android 6.0+**（API 23+），**Android 6.0 以前的版本（Android 5.x 及以下）不再支持**。仍优先支持 **Android 9.0+**（API 28+），在该版本区间获得最佳体验；部分特性（如均衡器实时调节、缓冲表现）在低版本设备上可能存在小幅瑕疵，属预期行为。
 
@@ -439,6 +440,30 @@ Core functionality is identical across both variants. The difference is the avai
 - Before uninstalling or reinstalling with a different signature, export your data via Settings → Local database → Export database and Export settings.
 
 > **System Version Note**: Since v1.15 the playback core has been migrated from the standalone ExoPlayer 2.x to AndroidX Media3, so the **minimum supported system is Android 6.0+** (API 23+); **versions before Android 6.0 (Android 5.x and below) are no longer supported**. The app is still optimized for **Android 9.0+** (API 28+), where it delivers the best experience; some features (e.g., real-time equalizer adjustments, buffering behavior) may have minor quirks on lower versions, which is expected.
+
+#### Install Notes (Android Developer Verification, 2027)
+
+Starting in **January 2027**, Google is rolling out its **Android developer verification** program worldwide. This app is a free, open-source project and is **not registered** with that program (registration requires government ID and a fee). Practical consequences on **GMS-certified devices** (nearly every Android phone sold outside China; Russian devices are affected with more uncertainty):
+
+- **New installs** from GitHub or any third-party source may be blocked with an **"unverified developer"** warning.
+- **Already-installed copies keep working**, but normal in-app updates will also be blocked by the same check.
+- The block is **device-level, not app-level**: Google does not warn about, delist, or remotely remove this app — the only gate is the system installer.
+
+**Recommended one-time setup (do it now, before enforcement reaches your region):**
+
+1. Enable **Developer options** (usually Settings → About phone → tap **Build number** 7 times).
+2. In Developer options, turn on **"Allow installation of unverified apps"**, accept the disclaimer, **reboot**, and **wait ~24 hours** as prompted.
+3. Return to the toggle and choose **Allow permanently**.
+
+After that, installs and updates work exactly as before, on every device, forever. One caution: **do not uninstall the app casually** — after uninstalling, a fresh install goes through the full verification flow again.
+
+**Alternatives that skip the 24-hour wait:**
+
+- **adb from a computer**: `adb install -r <apk>` — not subject to the waiting flow. One-click helper scripts: [`tools/install-adb.bat`](tools/install-adb.bat) (Windows) / [`tools/install-adb.sh`](tools/install-adb.sh) (macOS/Linux).
+- **Shizuku** (community tool): once set up via wireless debugging (Android 11+), it installs packages with shell privileges, equivalent to adb.
+- Custom ROMs and devices **without Google services** (e.g., LineageOS) are not affected at all.
+
+In-app entry point: **Settings → Other → Install policy info (from 2027)**. If an install or update gets blocked, open the file manager, find the APK under `Download/RadioDroid/`, and follow the steps above.
 
 ### Key Differences from Official RadioDroid
 

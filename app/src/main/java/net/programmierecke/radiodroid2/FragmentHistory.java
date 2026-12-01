@@ -176,7 +176,7 @@ public class FragmentHistory extends Fragment implements IAdapterRefreshable {
             if (fabScrollToTop != null) {
                 fabScrollToTop.setOnClickListener(v -> {
                     if (rvStations != null) {
-                        rvStations.smoothScrollToPosition(0);
+                        rvStations.scrollToPosition(0);
                     }
                 });
             }

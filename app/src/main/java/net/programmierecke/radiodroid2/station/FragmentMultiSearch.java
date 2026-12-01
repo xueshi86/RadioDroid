@@ -187,7 +187,7 @@ public class FragmentMultiSearch extends FragmentBase {
                 if (fabScrollToTop != null) {
                     fabScrollToTop.setOnClickListener(v -> {
                         if (recyclerViewStations != null) {
-                            recyclerViewStations.smoothScrollToPosition(0);
+                            recyclerViewStations.scrollToPosition(0);
                         }
                     });
                 }

@@ -14,7 +14,7 @@
     <FrameLayout
         android:id="@+id/fragment_player_small"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/mini_player_height"
+        android:layout_height="wrap_content"
         android:tag="1" />
 
     <FrameLayout

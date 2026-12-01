@@ -739,6 +739,12 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="update_view_details">View release details</string>
     <string name="update_open_details_failed">Cannot open a browser</string>
     <string name="update_open_downloads_failed">Cannot open the Downloads screen. Please open your file manager and install the APK manually</string>
+    <!-- 2027 Android developer verification: the app is not registered with Google, sideloaded installs/updates may be blocked -->
+    <string name="settings_install_policy">Install policy info (from 2027)</string>
+    <string name="install_policy_title">About the app install policy from 2027</string>
+    <string name="install_policy_message">This app is not registered with Google’s developer verification program. Starting in 2027, on Android devices certified with Google services, installing or updating this app from GitHub or other outside sources may be blocked with an “unverified developer” warning.\n\nIt is recommended to complete the following one-time setup on each device:\n1. Enable Developer options (usually in Settings → About phone → tap Build number 7 times);\n2. In Developer options, turn on “Allow installation of unverified apps”, then reboot and wait about 24 hours as prompted;\n3. Return to that toggle and choose “Allow permanently”.\n\nAfter that, installs and updates work as before. Do not uninstall the app casually — reinstalling requires going through the above steps again.\n\nAlternatively, install via adb from a computer, or use community tools such as Shizuku (see the install notes on the GitHub project page).</string>
+    <string name="install_policy_open_guide">Open install notes</string>
+    <string name="update_download_complete_hint">Note: from 2027, some devices may block the installation due to the “unverified developer” check. Open Settings → Install policy info (from 2027) for how to handle it.</string>
     <string name="update_apk_missing">The downloaded APK is no longer available. Please download the update again</string>
     <string name="update_allow_unknown_sources">Allow RadioDroid to install unknown apps, then tap Install again</string>
     <string name="update_download_failed">Update download failed</string>

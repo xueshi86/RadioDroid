@@ -612,6 +612,11 @@
             android:key="check_app_update"
             android:title="@string/settings_check_update" />
 
+        <!-- 2027 年起 Android 开发者验证将拦截未注册应用的侧载安装/更新，提供应用内说明与预授权引导 -->
+        <Preference
+            android:key="install_policy_info"
+            android:title="@string/settings_install_policy" />
+
         <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="auto_check_update"

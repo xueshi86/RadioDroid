@@ -113,4 +113,7 @@ radio_droid_database_*.db
 /定时*.md
 
 # 一次性开发脚本（响度均衡基准生成等），仅本地保留、不跟踪
-/tools/
+# 但发布给用户的一键安装脚本需要入库
+/tools/*
+!/tools/install-adb.bat
+!/tools/install-adb.sh

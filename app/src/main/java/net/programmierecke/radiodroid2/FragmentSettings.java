@@ -684,6 +684,13 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     return true;
                 }
             });
+
+            // 2027 年起 Android 开发者验证将拦截未注册应用的侧载安装/更新，
+            // 提供应用内说明入口，引导用户完成一次性预授权设置
+            findPreference("install_policy_info").setOnPreferenceClickListener(preference -> {
+                showInstallPolicyDialog();
+                return true;
+            });
         }
 
         Preference batPref = getPreferenceScreen().findPreference(getString(R.string.key_ignore_battery_optimization));
@@ -825,9 +832,26 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         }
         new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
                 .setTitle(R.string.update_download_complete_title)
-                .setMessage(getString(R.string.update_download_complete_message, savedLocation))
+                // 追加 2027 年起「未验证开发者」拦截的处理提示，避免用户把拦截误判为下载损坏
+                .setMessage(getString(R.string.update_download_complete_message, savedLocation)
+                        + "\n\n" + getString(R.string.update_download_complete_hint))
                 .setPositiveButton(R.string.update_install_now, (dialog, which) -> UpdateDownloader.openDownloadsFolder(requireContext()))
                 .setNegativeButton(R.string.update_install_later, null)
+                .show();
+    }
+
+    /**
+     * 2027 年起 Android 开发者验证政策说明：
+     * 本应用未在 Google 注册，认证设备上的侧载安装/更新可能被拦截；
+     * 引导用户完成一次性预授权（高级流程），并提供 adb/Shizuku 备选路径。
+     */
+    private void showInstallPolicyDialog() {
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
+                .setTitle(R.string.install_policy_title)
+                .setMessage(R.string.install_policy_message)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.install_policy_open_guide, (dialog, which) -> openReleasePage(
+                        "https://github.com/xueshi86/RadioDroid#install-notes-android-developer-verification-2027"))
                 .show();
     }
 

@@ -12,6 +12,9 @@ import android.widget.*;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
@@ -65,6 +68,12 @@ public class FragmentPlayerSmall extends Fragment {
     /** 展开态 +「电台信息」段：收起顶栏文字与封面（Hero 已承载同源信息），仅保留 ⋮ 菜单 */
     private boolean headerContentCollapsed = false;
 
+    /** 顶栏（Android 15/16 强制 edge-to-edge）需要避让的系统状态栏高度 */
+    private int headerTopInset = 0;
+
+    /** 迷你播放条的设计高度（展开态顶栏在此基础上再加上状态栏高度） */
+    private int miniPlayerHeight = 0;
+
     // 持有 LifecycleCallbacks 引用，便于在 Fragment 销毁时反注册，
     // 避免 Application 永久持有 Fragment 实例导致内存泄漏
     private LifecycleCallbacks lifecycleCallbacks;
@@ -74,6 +83,21 @@ public class FragmentPlayerSmall extends Fragment {
                              Bundle savedInstanceState) {
         // Inflate the layout for this fragment
         View view = inflater.inflate(R.layout.layout_player_small, container, false);
+
+        // 展开态时这条播放条同时充当全屏播放器的顶栏（Role.HEADER），
+        // 而 BottomSheet 会覆盖到状态栏之上，需要自己把顶栏内容压到状态栏下方，
+        // 否则 ⋮ 菜单行会与手机通知栏重叠。
+        miniPlayerHeight = getResources().getDimensionPixelSize(R.dimen.mini_player_height);
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            if (headerTopInset != bars.top) {
+                headerTopInset = bars.top;
+                applyHeaderInset();
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
 
         RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
         mpdClient = radioDroidApp.getMpdClient();
@@ -221,6 +245,29 @@ public class FragmentPlayerSmall extends Fragment {
     public void setRole(Role role) {
         this.role = role;
         fullUpdate();
+        applyHeaderInset();
+    }
+
+    /**
+     * 只在展开态（顶栏）为状态栏留出高度：
+     * 收起态的迷你条位于屏幕底部，不需要避让状态栏。
+     */
+    private void applyHeaderInset() {
+        View root = getView();
+        if (root == null || miniPlayerHeight <= 0) {
+            return;
+        }
+
+        int inset = (role == Role.HEADER) ? headerTopInset : 0;
+        if (root.getPaddingTop() != inset) {
+            root.setPadding(0, inset, 0, 0);
+        }
+
+        ViewGroup.LayoutParams lp = root.getLayoutParams();
+        if (lp != null && lp.height != miniPlayerHeight + inset) {
+            lp.height = miniPlayerHeight + inset;
+            root.setLayoutParams(lp);
+        }
     }
 
     /**
