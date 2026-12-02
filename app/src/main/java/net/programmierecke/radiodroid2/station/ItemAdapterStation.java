@@ -708,7 +708,13 @@ public class ItemAdapterStation
 
     @Override
     public void onSwiped(StationViewHolder viewHolder, int direction) {
-        stationActionsListener.onStationSwiped(filteredStationsList.get(viewHolder.getBindingAdapterPosition()));
+        int pos = viewHolder.getBindingAdapterPosition();
+        // 与 onClick 同类防护：列表更新期间（DiffUtil 派发、全量刷新中）侧滑到位会拿到
+        // NO_POSITION(-1)，直接 get(-1) 会抛 IndexOutOfBoundsException（Issue #61 同类诱因）
+        if (pos == RecyclerView.NO_POSITION || pos >= filteredStationsList.size()) {
+            return;
+        }
+        stationActionsListener.onStationSwiped(filteredStationsList.get(pos));
     }
 
     @Override

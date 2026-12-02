@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **现象**：用户升级 v1.15 后反映电台列表滚动极慢，随后闪退回桌面
 - **根因**：本地电台页「国家→语言→全部」降级链路上的四条查询没有 `LIMIT`，一旦回退到「全部电台」就会把整个电台库（数万条）读入内存；而 v1.15 起列表更新改为主线程 `DiffUtil`（含移动检测），大列表下差异计算接近 O(N²)，低内存设备上表现为长时间卡顿（ANR）乃至 OOM 闪退
-- **修复**：`getStationsByCountryCodeAll` / `getStationsByLanguageAll` / `getStationsByLanguageAndCountry` / `getAllStationsByClickCount` 统一补 `LIMIT 1000`，与排行、最近更新等列表的显示上限一致；列表适配器在数据超过 300 条时直接全量刷新，不再执行 DiffUtil；列表更新期间点按条目不再因 `NO_POSITION` 抛数组越界
+- **修复**：`getStationsByCountryCodeAll` / `getStationsByLanguageAll` / `getStationsByLanguageAndCountry` / `getAllStationsByClickCount` 统一补 `LIMIT 1000`，与排行、最近更新等列表的显示上限一致；列表适配器在数据超过 300 条时直接全量刷新，不再执行 DiffUtil；列表更新期间点按条目或侧滑删除不再因 `NO_POSITION` 抛数组越界
 - **说明**：用户设备为 realme C25（4GB 内存，Android 13），与「大列表进内存 + 主线程 DiffUtil 导致低端机卡顿/闪退」的判断吻合；Issue 中「权限变多」经比对 1.14/1.15 两个 flavor 的发布 APK，实际仅新增 1 个普通权限 `CHANGE_WIFI_MULTICAST_STATE`（DLNA 组播发现，无需用户授权、不弹窗），其余权限在 v1.14 已存在
 
 **Play 渠道减害与安装安全（Issue #62）**
