@@ -110,6 +110,7 @@
     <string name="sleep_timer_cancel">取消定时</string>
     <string name="sleep_timer_start">开始定时</string>
     <string name="sleep_timer_close">关闭</string>
+    <string name="sleep_timer_chip_content_desc">睡眠定时，剩余 %1$s，点按调整</string>
     <string name="sleep_timer_minutes_format">%1$d 分钟</string>
     <string name="nav_item_add_sleep">睡眠定时器</string>
 

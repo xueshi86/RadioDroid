@@ -81,6 +81,7 @@
     <string name="sleep_timer_cancel">Cancel timer</string>
     <string name="sleep_timer_start">Start timer</string>
     <string name="sleep_timer_close">Close</string>
+    <string name="sleep_timer_chip_content_desc">Sleep timer, %1$s remaining, tap to adjust</string>
     <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Sleep timer</string>
 

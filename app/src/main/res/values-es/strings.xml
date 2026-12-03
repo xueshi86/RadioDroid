@@ -88,6 +88,7 @@
     <string name="sleep_timer_cancel">Cancelar temporizador</string>
     <string name="sleep_timer_start">Iniciar temporizador</string>
     <string name="sleep_timer_close">Cerrar</string>
+    <string name="sleep_timer_chip_content_desc">Temporizador de sueño, quedan %1$s, toca para ajustar</string>
     <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Tiempo para dormir</string>
 

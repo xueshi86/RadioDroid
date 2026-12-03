@@ -73,6 +73,7 @@
     <string name="sleep_timer_cancel">Timer abbrechen</string>
     <string name="sleep_timer_start">Timer starten</string>
     <string name="sleep_timer_close">Schließen</string>
+    <string name="sleep_timer_chip_content_desc">Sleep-Timer, %1$s verbleibend, zum Anpassen tippen</string>
     <string name="sleep_timer_minutes_format">%1$d Min.</string>
     <string name="nav_item_add_sleep">Schlaftimer</string>
 

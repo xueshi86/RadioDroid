@@ -278,6 +278,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
     private CountDownTimer timer;
     private long seconds = 0;
+    /**
+     * 定时结束时刻（SystemClock.elapsedRealtime()；0 = 无定时）。
+     * 剩余秒数按此值实时计算，避免 CountDownTimer tick 延迟导致 UI 倒计时滞后。
+     */
+    private volatile long timerEndElapsedRealtime = 0;
 
     private StreamLiveInfo liveInfo = new StreamLiveInfo(null);
     private ShoutcastInfo streamInfo;
@@ -287,20 +292,25 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private long lastPlayStartTime = 0;
     private long totalPlayTimeAccumulatedMillis = 0;
     private long currentPlayingSessionStart = 0;
-    private boolean playStateIsPlaying = false;
+    private volatile boolean playStateIsPlaying = false;
 
     // ---- 电台累计收听统计（Issue #58 用户建议第 3 点）----
     /** 持久化收听统计管理器（默认 SharedPreferences，随设置导出/备份） */
     private net.programmierecke.radiodroid2.ListenStatsManager listenStatsManager;
-    /** 当前电台收听会话的起始时间戳（0 = 无未结算会话） */
-    private long listenStatsSessionStart = 0;
-    /** 会话归属电台（uuid/名称/图标，结算时写入统计） */
-    private String listenStatsStationUuid = null;
+    /** 当前会话的起始时刻（SystemClock.elapsedRealtime()；0 = 无未结算会话）。 */
+    private volatile long listenStatsSessionStart = 0;
+    /** 会话归属电台（uuid/名称/图标，结算时写入统计；uuid 供 UI 按电台取实时时长）。 */
+    private volatile String listenStatsStationUuid = null;
     private String listenStatsStationName = null;
     private String listenStatsStationIcon = null;
     /** 周期落盘任务：播放中每 60s 结算一次，服务被杀最多丢 60 秒 */
     private Runnable listenStatsFlushRunnable;
     private static final long LISTEN_STATS_FLUSH_INTERVAL_MS = 60 * 1000;
+    /**
+     * 单次结算时长上限（24h）：正常每 60s 结算一次，超出即视为异常（主线程长时间阻塞等），
+     * 防止一次结算把累计时长写成不合理的大值。
+     */
+    private static final long LISTEN_STATS_MAX_DELTA_MS = 24L * 60 * 60 * 1000;
     /**
      * 本次播放会话是否已完成“静音→均衡器附着→音量渐入”初始化。
      * ExoPlayer 对同一会话可能连续通知多次 Playing（STATE_READY 回调与
@@ -627,10 +637,13 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         @Override
-        public long getStationListenExtraMillis() throws RemoteException {
-            // 当前电台本次收听会话中尚未落盘的部分，UI 用于实时走动显示
-            if (playStateIsPlaying && listenStatsSessionStart > 0) {
-                return System.currentTimeMillis() - listenStatsSessionStart;
+        public long getStationListenExtraMillis(String stationUuid) throws RemoteException {
+            // 当前电台本次收听会话中尚未落盘的部分，UI 用于实时走动显示。
+            // 用单调时钟计算，避免系统时间被调整时显示值跳变；
+            // 必须校验 uuid，否则查看非播放电台时会把当前会话时长加到别的电台头上。
+            if (playStateIsPlaying && listenStatsSessionStart > 0
+                    && stationUuid != null && stationUuid.equals(listenStatsStationUuid)) {
+                return clampListenStatsDelta(SystemClock.elapsedRealtime() - listenStatsSessionStart);
             }
             return 0;
         }
@@ -721,16 +734,23 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     };
 
     private long getTimerSeconds() {
-        return seconds;
+        long end = timerEndElapsedRealtime;
+        if (end <= 0) {
+            return 0;
+        }
+        long remainingMillis = end - SystemClock.elapsedRealtime();
+        return remainingMillis <= 0 ? 0 : (remainingMillis + 999) / 1000;
     }
 
     private void clearTimer() {
+        boolean hadTimer = timer != null || seconds > 0 || timerEndElapsedRealtime > 0;
         if (timer != null) {
             timer.cancel();
             timer = null;
-
-            seconds = 0;
-
+        }
+        seconds = 0;
+        timerEndElapsedRealtime = 0;
+        if (hadTimer) {
             sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE);
         }
     }
@@ -741,7 +761,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             timer = null;
         }
 
-        seconds += secondsAdd;
+        // 以单调时钟算出的当前剩余秒数叠加，避免 tick 延迟时累加值偏大
+        seconds = getTimerSeconds() + secondsAdd;
+        timerEndElapsedRealtime = SystemClock.elapsedRealtime() + seconds * 1000L;
 
         timer = new CountDownTimer(seconds * 1000, 1000) {
             public void onTick(long millisUntilFinished) {
@@ -751,13 +773,21 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             }
 
             public void onFinish() {
-                stop();
+                // 先归零再停止：否则 UI 可能停在最后一秒（如 0:01）无法恢复按钮
+                seconds = 0;
+                timerEndElapsedRealtime = 0;
                 timer = null;
-                
+                sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE);
+
+                stop();
+
                 // 发送定时器完成广播
                 sendBroadCast(PLAYER_SERVICE_TIMER_FINISHED);
             }
         }.start();
+
+        // 立即通知 UI：胶囊应在开始定时后马上出现，而不是等第一次 tick
+        sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE);
     }
 
     @Override
@@ -782,9 +812,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             public void run() {
                 // 播放中周期性把未结算时长落盘，服务被杀最多丢一个周期
                 if (listenStatsSessionStart > 0 && listenStatsStationUuid != null) {
-                    final long now = System.currentTimeMillis();
+                    final long now = SystemClock.elapsedRealtime();
                     listenStatsManager.addMillis(listenStatsStationUuid, listenStatsStationName,
-                            listenStatsStationIcon, now - listenStatsSessionStart);
+                            listenStatsStationIcon, clampListenStatsDelta(now - listenStatsSessionStart));
                     listenStatsSessionStart = now;
                     handler.postDelayed(this, LISTEN_STATS_FLUSH_INTERVAL_MS);
                 }
@@ -906,6 +936,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         stop();
 
         settleListenStats(); // onDestroy 兜底结算：防止跳过状态回调时丢失收听时长
+        if (listenStatsManager != null) {
+            // apply() 只是把写入排进磁盘队列，进程紧接着被回收时可能丢失最后一次结算；
+            // 服务销毁路径改为同步 commit，确保刚结算的时长已经落到磁盘。
+            listenStatsManager.flushToDisk();
+        }
 
         mediaSession.release();
 
@@ -2704,6 +2739,22 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     // ---- 电台累计收听统计（Issue #58 用户建议第 3 点）----
     // 语义：自 App 安装起按电台累计的持久收听时长（区别于旧版仅服务运行期合计的 totalPlayTime）
 
+    /**
+     * 收听统计的时长基准：单调时钟。墙钟会被用户手动改时间或 NTP 校时跳变，
+     * 前跳会一次性多记、后跳会漏记，极端前跳还会让累计秒数超过解析上限而被整条丢弃。
+     */
+    private static long listenStatsElapsedRealtime() {
+        return SystemClock.elapsedRealtime();
+    }
+
+    /** 单次结算时长收敛到 [0, LISTEN_STATS_MAX_DELTA_MS]，防御异常大的时间差。 */
+    private static long clampListenStatsDelta(long millis) {
+        if (millis <= 0) {
+            return 0;
+        }
+        return Math.min(millis, LISTEN_STATS_MAX_DELTA_MS);
+    }
+
     /** 开始（或继续）当前电台的收听统计会话；换台时先结算上一台。 */
     private void openListenStatsSession() {
         final DataRadioStation station = currentStation;
@@ -2716,7 +2767,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             }
             settleListenStats(); // 换台：先结算上一台
         }
-        listenStatsSessionStart = System.currentTimeMillis();
+        listenStatsSessionStart = listenStatsElapsedRealtime();
         listenStatsStationUuid = station.StationUuid;
         listenStatsStationName = station.Name;
         listenStatsStationIcon = station.IconUrl;
@@ -2729,9 +2780,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     /** 结算当前会话：把未落盘时长写入持久统计并关闭会话（无会话时为无害空操作）。 */
     private void settleListenStats() {
         if (listenStatsSessionStart > 0 && listenStatsStationUuid != null && listenStatsManager != null) {
-            final long now = System.currentTimeMillis();
+            final long now = listenStatsElapsedRealtime();
             listenStatsManager.addMillis(listenStatsStationUuid, listenStatsStationName,
-                    listenStatsStationIcon, now - listenStatsSessionStart);
+                    listenStatsStationIcon, clampListenStatsDelta(now - listenStatsSessionStart));
         }
         listenStatsSessionStart = 0;
         if (listenStatsFlushRunnable != null) {

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -12,6 +13,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.TextPaint;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +23,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -43,6 +46,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Observer;
@@ -298,8 +302,14 @@ public class FragmentPlayerFull extends Fragment {
     private ImageButton btnRecord;
     /** 收藏：v1.15 起位于「电台信息」页 Hero 右上角 */
     private ImageButton btnFavourite;
-    /** 睡眠定时：v1.15 起位于 Hero 底部备注行左方 */
-    private ImageButton btnSleepTimer;
+    /** 睡眠定时：v1.15 起位于 Hero 底部备注行左方；计时中就地展开为「月亮 + 倒计时」胶囊 */
+    private LinearLayout layoutSleepTimer;
+    private ImageView imageSleepTimerIcon;
+    private TextView textSleepTimerCountdown;
+    /** 胶囊当前状态（避免每秒重复换背景/触发动画） */
+    private boolean sleepTimerChipActive = false;
+    private boolean sleepTimerChipLowTime = false;
+    private String sleepTimerChipText = "";
     /** 歌词：Hero 底部备注行右方，点击复用内置歌词面板 */
     private ImageButton btnLyrics;
     private ImageButton btnPreviousStation;
@@ -371,10 +381,12 @@ public class FragmentPlayerFull extends Fragment {
             @Override
             public void onReceive(Context context, Intent intent) {
                 switch (intent.getAction()) {
-//                    case PlayerService.PLAYER_SERVICE_TIMER_UPDATE: {
-//                        timerUpdate();
-//                        break;
-//                    }
+                    case PlayerService.PLAYER_SERVICE_TIMER_UPDATE:
+                    case PlayerService.PLAYER_SERVICE_TIMER_FINISHED: {
+                        // 开始/取消/到点：立即刷新定时胶囊，无需等下一次每秒轮询
+                        updateSleepTimerChip();
+                        break;
+                    }
                     case PlayerService.PLAYER_SERVICE_STATE_CHANGE: {
                         
                         fullUpdate();
@@ -613,7 +625,9 @@ public class FragmentPlayerFull extends Fragment {
         btnSwitchStation = view.findViewById(R.id.buttonSwitchStation);
         // 收藏/定时/歌词已迁入「电台信息」页 Hero，需从该页的视图树中查找
         btnFavourite = stationInfoPage.findViewById(R.id.buttonFavorite);
-        btnSleepTimer = stationInfoPage.findViewById(R.id.buttonSleepTimer);
+        layoutSleepTimer = stationInfoPage.findViewById(R.id.layoutSleepTimer);
+        imageSleepTimerIcon = stationInfoPage.findViewById(R.id.imageSleepTimerIcon);
+        textSleepTimerCountdown = stationInfoPage.findViewById(R.id.textSleepTimerCountdown);
         btnLyrics = stationInfoPage.findViewById(R.id.buttonLyrics);
 
         historyAndRecordsPagerAdapter.recyclerViewCurrentStationHistory.setAdapter(stationHistoryAdapter);
@@ -806,8 +820,9 @@ public class FragmentPlayerFull extends Fragment {
             }
         });
 
-        // 睡眠定时：复用主界面「在选定的分钟后停止播放」对话框
-        btnSleepTimer.setOnClickListener(v -> {
+        // 睡眠定时：复用主界面「在选定的分钟后停止播放」对话框；
+        // 计时中点击胶囊同样打开弹层，可查看剩余、调整或取消
+        layoutSleepTimer.setOnClickListener(v -> {
             if (getActivity() instanceof ActivityMain) {
                 ((ActivityMain) getActivity()).showSleepTimerDialog();
             }
@@ -920,6 +935,7 @@ public class FragmentPlayerFull extends Fragment {
         IntentFilter filter = new IntentFilter();
 
         filter.addAction(PlayerService.PLAYER_SERVICE_TIMER_UPDATE);
+        filter.addAction(PlayerService.PLAYER_SERVICE_TIMER_FINISHED);
         filter.addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE);
         filter.addAction(PlayerService.PLAYER_SERVICE_META_UPDATE);
         filter.addAction(PlayerService.PLAYER_SERVICE_CONNECTION_TYPE_CHANGED);
@@ -1172,13 +1188,14 @@ public class FragmentPlayerFull extends Fragment {
         // 累计收听胶囊：播放中/未播放均常显（从未听过显示 00:00:00），
         // 播放中由 TimedUpdateTask 每秒实时走动
         updateListenChip(station);
+        updateSleepTimerChip();
 
         initialized = true;
     }
 
     /**
      * 更新「累计收听」胶囊：数据 = 持久累计（ListenStatsManager）+ 播放中会话
-     * 未落盘部分（PlayerServiceUtil.getStationListenExtraMillis）。
+     * 未落盘部分（PlayerServiceUtil.getStationListenExtraMillis，仅当会话属于本电台）。
      * 无选中电台时隐藏；格式恒为 HH:MM:SS（时:分:秒，等宽数字防跳动）。
      */
     private void updateListenChip(DataRadioStation station) {
@@ -1193,9 +1210,109 @@ public class FragmentPlayerFull extends Fragment {
 
         long totalSeconds = listenStats.getSeconds(station.StationUuid);
         if (PlayerServiceUtil.isPlaying()) {
-            totalSeconds += PlayerServiceUtil.getStationListenExtraMillis() / 1000;
+            totalSeconds += PlayerServiceUtil.getStationListenExtraMillis(station.StationUuid) / 1000;
         }
         statListenChip.setText(getString(R.string.player_stat_listen_total, formatElapsedHMS(totalSeconds)));
+    }
+
+    /**
+     * 更新睡眠定时按钮/胶囊：
+     * 无定时时为原 40dp 圆形按钮；计时中就地展开为「月亮图标 + 剩余时间」胶囊，
+     * 最后 60 秒改用主题强调色。数据只取服务端剩余秒数，每秒由 TimedUpdateTask
+     * 调用，开始/取消/到点的广播到达时也会立即调用。
+     */
+    private void updateSleepTimerChip() {
+        if (layoutSleepTimer == null || imageSleepTimerIcon == null || textSleepTimerCountdown == null) {
+            return;
+        }
+        long remainingSeconds = PlayerServiceUtil.getTimerSeconds();
+        boolean active = remainingSeconds > 0;
+        boolean lowTime = active && remainingSeconds <= 60;
+        String text = active ? formatSleepTimerCountdown(remainingSeconds) : "";
+
+        if (!text.equals(sleepTimerChipText)) {
+            sleepTimerChipText = text;
+            textSleepTimerCountdown.setText(text);
+        }
+
+        boolean stateChanged = active != sleepTimerChipActive || lowTime != sleepTimerChipLowTime;
+        if (stateChanged) {
+            sleepTimerChipActive = active;
+            sleepTimerChipLowTime = lowTime;
+
+            textSleepTimerCountdown.setVisibility(active ? View.VISIBLE : View.GONE);
+            if (active) {
+                int accent = resolveThemeColor(R.attr.presetAccentBrightColor);
+                layoutSleepTimer.setBackground(buildSleepTimerPillBackground(lowTime, accent));
+                layoutSleepTimer.setPadding(dp(7), 0, dp(12), 0);
+                textSleepTimerCountdown.setTextColor(lowTime ? accent : 0xEBFFFFFF);
+                ImageViewCompat.setImageTintList(imageSleepTimerIcon,
+                        ColorStateList.valueOf(lowTime ? accent : Color.WHITE));
+            } else {
+                layoutSleepTimer.setBackground(ContextCompat.getDrawable(requireContext(),
+                        R.drawable.bg_player_hero_button));
+                layoutSleepTimer.setPadding(dp(7), 0, dp(7), 0);
+                ImageViewCompat.setImageTintList(imageSleepTimerIcon,
+                        ColorStateList.valueOf(Color.WHITE));
+            }
+            animateSleepTimerChip();
+        }
+
+        layoutSleepTimer.setContentDescription(active
+                ? getString(R.string.sleep_timer_chip_content_desc, text)
+                : getString(R.string.nav_item_add_sleep));
+    }
+
+    /** 胶囊底：半透明白玻璃 + 1dp 描边（低时间态描边取主题强调色），保留按下反馈。 */
+    private Drawable buildSleepTimerPillBackground(boolean lowTime, int accent) {
+        int strokeColor = lowTime ? accent : 0x26FFFFFF;
+        StateListDrawable background = new StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_pressed},
+                createSleepTimerPillShape(0x4DFFFFFF, strokeColor));
+        background.addState(new int[]{},
+                createSleepTimerPillShape(0x2BFFFFFF, strokeColor));
+        return background;
+    }
+
+    private GradientDrawable createSleepTimerPillShape(int fillColor, int strokeColor) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setCornerRadius(dp(20));
+        shape.setColor(fillColor);
+        shape.setStroke(dp(1), strokeColor);
+        return shape;
+    }
+
+    /** 状态切换时做一次轻微缩放/淡入，避免宽度突变显得生硬；系统关闭动画时自动跳过。 */
+    private void animateSleepTimerChip() {
+        if (layoutSleepTimer == null) {
+            return;
+        }
+        layoutSleepTimer.animate().cancel();
+        layoutSleepTimer.setScaleX(0.94f);
+        layoutSleepTimer.setScaleY(0.94f);
+        layoutSleepTimer.setAlpha(0.85f);
+        layoutSleepTimer.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(140).start();
+    }
+
+    /** 剩余时间格式：不足 1 小时用 m:ss，超过 1 小时用 h:mm:ss（与胶囊宽度上限匹配）。 */
+    private static String formatSleepTimerCountdown(long totalSeconds) {
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        if (hours > 0) {
+            return String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
+        }
+        return String.format(java.util.Locale.US, "%d:%02d", minutes, seconds);
+    }
+
+    /** 解析主题属性颜色（低时间态的强调色需适配 8 套配色预设）。 */
+    private int resolveThemeColor(int attr) {
+        TypedValue value = new TypedValue();
+        requireContext().getTheme().resolveAttribute(attr, value, true);
+        return value.resourceId != 0
+                ? ContextCompat.getColor(requireContext(), value.resourceId)
+                : value.data;
     }
 
     /** 秒数格式化为恒定宽度的 HH:MM:SS（时:分:秒，超过 999 小时顺延小时位）。 */
@@ -2266,6 +2383,8 @@ public class FragmentPlayerFull extends Fragment {
                 listenChipStation = Utils.getCurrentOrLastStation(fragmentPlayerFull.requireContext());
             }
             fragmentPlayerFull.updateListenChip(listenChipStation);
+            // 睡眠定时胶囊：每秒同步服务端剩余时间
+            fragmentPlayerFull.updateSleepTimerChip();
         }
     }
 

@@ -91,6 +91,7 @@
     <string name="sleep_timer_cancel">Annuler le minuteur</string>
     <string name="sleep_timer_start">Démarrer le minuteur</string>
     <string name="sleep_timer_close">Fermer</string>
+    <string name="sleep_timer_chip_content_desc">Minuterie de sommeil, %1$s restantes, touchez pour ajuster</string>
     <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Minuterie de sommeil</string>
 

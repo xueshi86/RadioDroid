@@ -25,6 +25,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -77,18 +80,6 @@ public class ListenStatsManager {
         HashMap<String, EntryData> e;
     }
 
-    /**
-     * 统计文件的持久化外壳：{@code {"v":2,"devices":{...}}}。
-     * <p>写侧曾经漏掉这层包装，直接序列化了 {@code Map<bucketId, BucketData>}，
-     * 而读侧只在 {@code root.has("devices")} 时才按 v2 解析，于是把桶当成条目读、
-     * 取不到 {@code s} 字段拿到 -1，判为「Entry seconds out of range」后整库清空——
-     * 表现为重启后收听统计归零。两侧现已统一到本结构，读侧另保留对无外壳旧数据的兼容。</p>
-     */
-    private static class StatsFile {
-        int v;
-        HashMap<String, BucketData> devices;
-    }
-
     /** 内存中的来源桶。 */
     private static class Bucket {
         long updatedAt;
@@ -96,6 +87,12 @@ public class ListenStatsManager {
     }
 
     private static final String PREF_KEY = "station_listen_stats";
+
+    /**
+     * 统计文件无法解析时的原始串备份键。主键会在下一次落盘时被覆盖，
+     * 单独留一份才能让用户通过导出设置把损坏数据救出去。
+     */
+    private static final String PREF_KEY_CORRUPT_BACKUP = "station_listen_stats_corrupt";
 
     /** v2 结构版本号；解析到更高版本整体拒绝（文件来自更新版本的应用）。 */
     private static final int FORMAT_VERSION = 2;
@@ -123,6 +120,12 @@ public class ListenStatsManager {
     /** 单条秒数合理上限（约 10 年连续收听），防御手改/恶意文件。 */
     private static final long MAX_ENTRY_SECONDS = 10L * 365 * 24 * 3600;
 
+    /** 变更后延迟落盘时间：合并高频结算/暂停抖动产生的连续写入，减少磁盘 IO。 */
+    private static final long PERSIST_DEBOUNCE_MS = 2000;
+
+    /** 同步落盘的最长等待时间（服务销毁路径）；超时后写入仍在后台继续，不阻塞销毁。 */
+    private static final long FLUSH_TIMEOUT_SECONDS = 2;
+
     private static final Pattern UUID_PATTERN = Pattern.compile(
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
@@ -142,8 +145,34 @@ public class ListenStatsManager {
     /** 亚秒余数缓存（仅本机桶）：累计毫秒不足 1 秒的部分，待下次结算凑满再落盘。 */
     private final HashMap<String, Long> pendingMillis = new HashMap<>();
 
+    /**
+     * 单线程落盘队列：所有写入都经由它串行执行，既保证后写的一定是更新的状态，
+     * 也把 JSON 序列化从主线程/播放回调线程移到后台。
+     */
+    private final ScheduledThreadPoolExecutor persistExecutor = createPersistExecutor();
+
+    /** 创建落盘线程：守护线程，且被取消的防抖任务立即出队，不在延迟队列里滞留到超时。 */
+    private static ScheduledThreadPoolExecutor createPersistExecutor() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, r -> {
+            Thread t = new Thread(r, "listen-stats-persist");
+            t.setDaemon(true);
+            return t;
+        });
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
+    }
+
+    /** 尚未执行的防抖落盘任务（受 lock 保护）。 */
+    private ScheduledFuture<?> pendingPersist;
+
+    /** 每桶序列化缓存：只重写发生变化的桶，导入桶未变时不再重复序列化（受 lock 保护）。 */
+    private final HashMap<String, String> bucketJsonCache = new HashMap<>();
+
+    /** 是否已完成首次加载（懒加载，避免 Application 启动时在主线程解析统计文件；受 lock 保护）。 */
+    private boolean loaded;
+
     /** 最近一次本管理器写入的 JSON；监听器据此忽略自身写入，避免无谓 reload 清掉亚秒余数。 */
-    private String lastWrittenJson;
+    private volatile String lastWrittenJson;
 
     /**
      * @param context 用于读取/创建 installId 文件（Application 上下文）
@@ -152,7 +181,6 @@ public class ListenStatsManager {
     public ListenStatsManager(Context context, SharedPreferences prefs) {
         this.prefs = prefs;
         this.localBucketId = loadOrCreateInstallId(context);
-        reload();
         prefs.registerOnSharedPreferenceChangeListener(new OnSharedPreferenceChangeListener() {
             @Override
             public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
@@ -177,6 +205,7 @@ public class ListenStatsManager {
     /** 当前来源桶数量（本机桶恒为 1，其余来自导入；展示层据此决定是否显示范围切换）。 */
     public int getBucketCount() {
         synchronized (lock) {
+            ensureLoadedLocked();
             return buckets.size();
         }
     }
@@ -187,6 +216,8 @@ public class ListenStatsManager {
             return;
         }
         synchronized (lock) {
+            ensureLoadedLocked();
+            boolean changed = false;
             Bucket local = getOrCreateBucket(localBucketId);
             Entry entry = local.entries.get(stationUuid);
             if (entry == null) {
@@ -195,13 +226,18 @@ public class ListenStatsManager {
                         stationIconUrl != null ? stationIconUrl : "",
                         0);
                 local.entries.put(stationUuid, entry);
+                changed = true;
             } else {
                 // 名称/图标以最近一次播放为准，电台改名后统计列表同步更新
-                if (stationName != null && !stationName.isEmpty()) {
+                if (stationName != null && !stationName.isEmpty()
+                        && !stationName.equals(entry.stationName)) {
                     entry.stationName = stationName;
+                    changed = true;
                 }
-                if (stationIconUrl != null && !stationIconUrl.isEmpty()) {
+                if (stationIconUrl != null && !stationIconUrl.isEmpty()
+                        && !stationIconUrl.equals(entry.stationIconUrl)) {
                     entry.stationIconUrl = stationIconUrl;
+                    changed = true;
                 }
             }
 
@@ -213,6 +249,11 @@ public class ListenStatsManager {
                 entry.seconds += seconds;
                 local.updatedAt = System.currentTimeMillis();
                 trimBucket(local, stationUuid);
+                changed = true;
+            }
+            // 只有元数据变化（不足 1 秒）也要落盘，否则改名/换图标要等下次计时才生效
+            if (changed) {
+                invalidateBucketLocked(localBucketId);
                 persistLocked();
             }
         }
@@ -227,6 +268,7 @@ public class ListenStatsManager {
             return 0;
         }
         synchronized (lock) {
+            ensureLoadedLocked();
             long total = 0;
             for (Bucket bucket : buckets.values()) {
                 Entry entry = bucket.entries.get(stationUuid);
@@ -247,6 +289,7 @@ public class ListenStatsManager {
             return;
         }
         synchronized (lock) {
+            ensureLoadedLocked();
             Bucket local = buckets.get(localBucketId);
             if (local == null) {
                 return;
@@ -275,7 +318,8 @@ public class ListenStatsManager {
                 pendingMillis.put(newUuid, (newPending != null ? newPending : 0L) + pending);
             }
             local.updatedAt = System.currentTimeMillis();
-            persistLocked();
+            invalidateBucketLocked(localBucketId);
+            persistNowLocked(); // UUID 迁移属于不可逆变更，尽快落盘
         }
     }
 
@@ -297,6 +341,7 @@ public class ListenStatsManager {
         LinkedHashMap<String, Entry> merged = new LinkedHashMap<>();
         HashMap<String, Long> maxSeconds = new HashMap<>();
         synchronized (lock) {
+            ensureLoadedLocked();
             for (Map.Entry<String, Bucket> bucketIt : buckets.entrySet()) {
                 if (localOnly && !localBucketId.equals(bucketIt.getKey())) {
                     continue;
@@ -369,6 +414,7 @@ public class ListenStatsManager {
         }
         HashMap<String, Bucket> imported = parseBuckets(json, true);
         synchronized (lock) {
+            ensureLoadedLocked();
             for (Map.Entry<String, Bucket> it : imported.entrySet()) {
                 Bucket target = buckets.get(it.getKey());
                 if (target == null) {
@@ -397,14 +443,18 @@ public class ListenStatsManager {
                         }
                     }
                 }
+                invalidateBucketLocked(it.getKey());
             }
-            // 导入桶 ID 与本机桶同 ID 的极端情形（系统自动备份把 installId 带到另一台设备）：
-            // 同桶 max 合并天然安全，此处仅对本机桶裁剪防超限
-            Bucket local = buckets.get(localBucketId);
-            if (local != null) {
-                trimBucket(local, null);
+            // 合并后所有桶都要回到条数上限内：同一来源桶多次导入不同文件时，
+            // 单文件校验拦不住累计超过 MAX_ENTRIES 的情况。
+            for (Map.Entry<String, Bucket> it : buckets.entrySet()) {
+                int sizeBefore = it.getValue().entries.size();
+                trimBucket(it.getValue(), null);
+                if (it.getValue().entries.size() != sizeBefore) {
+                    invalidateBucketLocked(it.getKey());
+                }
             }
-            persistLocked();
+            persistNowLocked(); // 导入属于用户显式操作，尽快落盘
         }
     }
 
@@ -610,63 +660,166 @@ public class ListenStatsManager {
         }
     }
 
-    /** 落盘 v2 结构（调用方必须已持有 lock）。 */
+    /**
+     * 标记有变更并安排防抖落盘（调用方必须已持有 lock）。
+     * 高频结算/暂停抖动产生的连续写入会被合并成一次，减少磁盘 IO。
+     */
     private void persistLocked() {
-        HashMap<String, BucketData> out = new HashMap<>();
-        for (Map.Entry<String, Bucket> it : buckets.entrySet()) {
-            BucketData bd = new BucketData();
-            bd.t = it.getValue().updatedAt;
-            bd.e = new HashMap<>();
-            for (Entry entry : it.getValue().entries.values()) {
-                EntryData d = new EntryData();
-                d.n = entry.stationName;
-                d.i = entry.stationIconUrl;
-                d.s = entry.seconds;
-                bd.e.put(entry.stationUuid, d);
+        schedulePersistLocked(PERSIST_DEBOUNCE_MS);
+    }
+
+    /** 立即安排落盘（导入、UUID 迁移等需要尽快持久化的变更；调用方必须已持有 lock）。 */
+    private void persistNowLocked() {
+        schedulePersistLocked(0);
+    }
+
+    private void schedulePersistLocked(long delayMs) {
+        if (pendingPersist != null) {
+            if (delayMs > 0) {
+                return; // 已有待写任务，合并到同一次
             }
-            out.put(it.getKey(), bd);
+            pendingPersist.cancel(false);
         }
-        // 必须带 v/devices 外壳：读侧按此识别版本与结构
-        StatsFile file = new StatsFile();
-        file.v = FORMAT_VERSION;
-        file.devices = out;
-        String json = gson.toJson(file);
-        lastWrittenJson = json;
-        prefs.edit().putString(PREF_KEY, json).apply();
+        pendingPersist = persistExecutor.schedule(this::writePending, delayMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** 落盘任务：在单线程 executor 上序列化并写入 SharedPreferences。 */
+    private void writePending() {
+        synchronized (lock) {
+            pendingPersist = null;
+            String json = serializeLocked();
+            lastWrittenJson = json;
+            // apply 放在锁内：避免与 reload（外部覆写后的重建）交错，
+            // 保证落盘内容总是「当前内存状态」，不会用旧快照覆盖新数据。
+            prefs.edit().putString(PREF_KEY, json).apply();
+        }
     }
 
     /**
-     * 启动加载：v2 直接载入；无外壳分桶与 v1 旧格式归入/迁移后落盘。
+     * 同步落盘（服务销毁等最终结算路径使用）。
+     * apply() 只把写入排入磁盘队列，进程紧接着被回收时可能丢失最后一次结算；
+     * 这里用 commit() 确保当前内存状态已经写到磁盘。
+     */
+    public void flushToDisk() {
+        synchronized (lock) {
+            ensureLoadedLocked();
+            if (pendingPersist != null) {
+                pendingPersist.cancel(false);
+                pendingPersist = null;
+            }
+        }
+        try {
+            // 经由同一单线程队列执行，排在所有在途写入之后，保证最后一次写入是最新状态
+            persistExecutor.submit(() -> {
+                synchronized (lock) {
+                    String json = serializeLocked();
+                    lastWrittenJson = json;
+                    prefs.edit().putString(PREF_KEY, json).commit();
+                }
+            }).get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.w(TAG, "Synchronous stats flush failed", e);
+        }
+    }
+
+    /** 桶内容变化后丢弃其序列化缓存，下次落盘只重写该桶（调用方必须已持有 lock）。 */
+    private void invalidateBucketLocked(String bucketId) {
+        bucketJsonCache.remove(bucketId);
+    }
+
+    /**
+     * 序列化当前内存状态为 v2 文件内容（调用方必须已持有 lock）。
+     * 必须带 {@code {"v":2,"devices":{...}}} 外壳：读侧按此识别版本与结构；
+     * 未变化的桶直接复用缓存串，避免每次落盘都重新 Gson 序列化所有来源桶。
+     */
+    private String serializeLocked() {
+        StringBuilder sb = new StringBuilder(64 + buckets.size() * 64);
+        sb.append("{\"v\":").append(FORMAT_VERSION).append(",\"devices\":{");
+        boolean first = true;
+        for (Map.Entry<String, Bucket> it : buckets.entrySet()) {
+            if (!first) {
+                sb.append(',');
+            }
+            first = false;
+            sb.append(gson.toJson(it.getKey())).append(':').append(bucketJsonLocked(it.getKey(), it.getValue()));
+        }
+        sb.append("}}");
+        return sb.toString();
+    }
+
+    /** 单个桶的序列化串（命中缓存直接复用；调用方必须已持有 lock）。 */
+    private String bucketJsonLocked(String bucketId, Bucket bucket) {
+        String cached = bucketJsonCache.get(bucketId);
+        if (cached != null) {
+            return cached;
+        }
+        BucketData bd = new BucketData();
+        bd.t = bucket.updatedAt;
+        bd.e = new HashMap<>();
+        for (Entry entry : bucket.entries.values()) {
+            EntryData d = new EntryData();
+            d.n = entry.stationName;
+            d.i = entry.stationIconUrl;
+            d.s = entry.seconds;
+            bd.e.put(entry.stationUuid, d);
+        }
+        String json = gson.toJson(bd);
+        bucketJsonCache.put(bucketId, json);
+        return json;
+    }
+
+    /** 懒加载：首次访问时才解析统计文件，避免 Application 启动时在主线程做 IO/解析。 */
+    private void ensureLoadedLocked() {
+        if (!loaded) {
+            reloadLocked();
+        }
+    }
+
+    private void reload() {
+        synchronized (lock) {
+            reloadLocked();
+        }
+    }
+
+    /**
+     * 加载统计文件：v2 直接载入；无外壳分桶与 v1 旧格式归入/迁移后落盘。
      * <p>加载用宽松模式：单条数据异常只跳过该条并重写干净文件，绝不因一条坏数据清空整库。</p>
      */
-    private void reload() {
+    private void reloadLocked() {
+        loaded = true;
+        // 外部覆写触发的重建：丢弃尚未执行的旧快照写入，避免覆盖新数据
+        if (pendingPersist != null) {
+            pendingPersist.cancel(false);
+            pendingPersist = null;
+        }
+        bucketJsonCache.clear();
         boolean needsRewrite = false;
-        synchronized (lock) {
-            buckets.clear();
-            pendingMillis.clear();
-            String json = prefs.getString(PREF_KEY, null);
-            if (json != null && !json.isEmpty()) {
-                // 无外壳分桶与 v1 旧格式都需要重写成标准 v2
-                needsRewrite = !json.contains("\"devices\"");
-                try {
-                    HashMap<String, Bucket> loaded = parseBuckets(json, false);
-                    buckets.putAll(loaded);
-                } catch (Exception ex) {
-                    // 连 JSON 结构都读不出（截断/非法字符）：保留原值不删除，
-                    // 让用户仍能通过「导出设置」把这串原始数据救出去
-                    Log.w(TAG, "Unreadable stats data, keeping raw value", ex);
-                }
+        buckets.clear();
+        pendingMillis.clear();
+        String json = prefs.getString(PREF_KEY, null);
+        if (json != null && !json.isEmpty()) {
+            // 无外壳分桶与 v1 旧格式都需要重写成标准 v2
+            needsRewrite = !json.contains("\"devices\"");
+            try {
+                HashMap<String, Bucket> loadedBuckets = parseBuckets(json, false);
+                buckets.putAll(loadedBuckets);
+            } catch (Exception ex) {
+                // 连 JSON 结构都读不出（截断/非法字符）：主键保持原值不删除，
+                // 并把原始串另存一份——后续任意一次落盘都会覆盖主键，
+                // 只有独立备份才能让用户通过「导出设置」把这串原始数据救出去。
+                Log.w(TAG, "Unreadable stats data, backing up raw value", ex);
+                prefs.edit().putString(PREF_KEY_CORRUPT_BACKUP, json).apply();
             }
-            // 本机桶超限裁剪（旧版本数据可能已超限）
-            Bucket local = buckets.get(localBucketId);
-            int sizeBefore = local != null ? local.entries.size() : 0;
-            if (local != null) {
-                trimBucket(local, null);
-            }
-            if ((needsRewrite && !buckets.isEmpty())
-                    || (local != null && local.entries.size() != sizeBefore)) {
-                persistLocked();
-            }
+        }
+        // 本机桶超限裁剪（旧版本数据可能已超限）
+        Bucket local = buckets.get(localBucketId);
+        int sizeBefore = local != null ? local.entries.size() : 0;
+        if (local != null) {
+            trimBucket(local, null);
+        }
+        if ((needsRewrite && !buckets.isEmpty())
+                || (local != null && local.entries.size() != sizeBefore)) {
+            persistNowLocked();
         }
     }
 

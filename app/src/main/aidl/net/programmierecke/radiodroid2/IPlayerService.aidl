@@ -36,7 +36,7 @@ long getTransferredBytes();
 long getBufferedSeconds();
 long getLastPlayStartTime();
 long getTotalPlayTime();
-long getStationListenExtraMillis();
+long getStationListenExtraMillis(String stationUuid);
 boolean getIsHls();
 PauseReason getPauseReason();
 boolean isNotificationActive();

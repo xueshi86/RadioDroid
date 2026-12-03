@@ -94,6 +94,7 @@
     <string name="sleep_timer_cancel">Ακύρωση χρονοδιακόπτη</string>
     <string name="sleep_timer_start">Έναρξη χρονοδιακόπτη</string>
     <string name="sleep_timer_close">Κλείσιμο</string>
+    <string name="sleep_timer_chip_content_desc">Χρονοδιακόπτης ύπνου, απομένουν %1$s, πατήστε για ρύθμιση</string>
     <string name="sleep_timer_minutes_format">%1$d λεπτά</string>
     <string name="nav_item_add_sleep">Χρονοδιακόπτης ύπνου</string>
 

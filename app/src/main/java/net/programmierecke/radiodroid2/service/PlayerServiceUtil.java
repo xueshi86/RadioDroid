@@ -1548,13 +1548,13 @@ public class PlayerServiceUtil {
     }
 
     /**
-     * 当前电台本次收听会话中尚未落盘的毫秒数（播放中实时递增；未播放返回 0）。
+     * 指定电台本次收听会话中尚未落盘的毫秒数（播放中实时递增；未播放或不是该电台返回 0）。
      * UI 叠加在持久统计之上做实时走动显示。
      */
-    public static long getStationListenExtraMillis() {
+    public static long getStationListenExtraMillis(String stationUuid) {
         if (itsPlayerService != null) {
             try {
-                return itsPlayerService.getStationListenExtraMillis();
+                return itsPlayerService.getStationListenExtraMillis(stationUuid);
             } catch (RemoteException e) {
                 Log.e("", "" + e);
             }

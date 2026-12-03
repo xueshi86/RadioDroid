@@ -91,6 +91,7 @@
     <string name="sleep_timer_cancel">Annulla timer</string>
     <string name="sleep_timer_start">Avvia timer</string>
     <string name="sleep_timer_close">Chiudi</string>
+    <string name="sleep_timer_chip_content_desc">Timer sonno, %1$s rimanenti, tocca per modificare</string>
     <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="nav_item_add_sleep">Tempo di sonno</string>
 

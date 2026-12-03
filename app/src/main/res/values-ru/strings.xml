@@ -106,6 +106,7 @@
     <string name="sleep_timer_cancel">Отменить таймер</string>
     <string name="sleep_timer_start">Запустить таймер</string>
     <string name="sleep_timer_close">Закрыть</string>
+    <string name="sleep_timer_chip_content_desc">Таймер сна, осталось %1$s, нажмите для настройки</string>
     <string name="sleep_timer_minutes_format">%1$d мин</string>
     <string name="nav_item_add_sleep">Таймер сна</string>
 
