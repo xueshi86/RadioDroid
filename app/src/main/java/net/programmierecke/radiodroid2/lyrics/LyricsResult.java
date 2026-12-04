@@ -35,6 +35,11 @@ public class LyricsResult {
         return instrumental || !isEmpty(plainLyrics) || !isEmpty(syncedLyrics);
     }
 
+    /** 是否有可展示的歌词正文；纯音乐不算（自动查询按钮不因此高亮）。 */
+    public boolean hasReadableLyrics() {
+        return !instrumental && (!isEmpty(plainLyrics) || !isEmpty(syncedLyrics));
+    }
+
     public boolean hasSyncedLyrics() {
         return !isEmpty(syncedLyrics);
     }

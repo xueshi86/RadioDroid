@@ -444,6 +444,11 @@
     <string name="pref_lyrics_lrcapi_instance_summary">Πλήρης διεύθυνση, π.χ. https://host:port/διαδρομή. Αφήστε το κενό για χρήση του δημόσιου api.lrc.cx</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (πειραματικό)</string>
     <string name="pref_lyrics_netease_summary">Ανεπίσημο δημόσιο API, χρησιμοποιείται ως εναλλακτική πηγή μετά το LRCLIB και το LrcAPI. Ενεργό από προεπιλογή.</string>
+    <string name="lyrics_auto_query_title">Αυτόματη αναζήτηση στίχων</string>
+    <string name="lyrics_auto_query_summary_on">Στον αναπαραγωγέα πλήρους οθόνης αναζητούνται αυτόματα οι στίχοι του τρέχοντος τραγουδιού και το κουμπί Στίχοι φωτίζεται όταν βρεθούν. Η αναζήτηση γίνεται μόνο με καλλιτέχνη και τίτλο· αν λείπουν, δεν αποστέλλεται αίτημα, για εξοικονόμηση μπαταρίας.</string>
+    <string name="lyrics_auto_query_summary_off">Οι στίχοι δεν αναζητούνται αυτόματα. Μπορείτε πάντα να πατήσετε το κουμπί Στίχοι για μη αυτόματη αναζήτηση.</string>
+    <string name="lyrics_auto_query_summary_external">Μη διαθέσιμο όταν έχει επιλεγεί εξωτερική εφαρμογή στίχων.</string>
+    <string name="lyrics_button_found">Στίχοι (βρέθηκαν)</string>
     <string name="progress_importing_database">Εισαγωγή κύριας βάσης δεδομένων, περιμένετε...</string>
     <string name="import_success_title">Η εισαγωγή ήταν επιτυχής</string>
     <string name="import_success_message">Η κύρια βάση δεδομένων εισήχθη με επιτυχία, με %d σταθμούς.

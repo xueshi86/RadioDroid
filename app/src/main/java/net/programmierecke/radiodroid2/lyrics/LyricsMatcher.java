@@ -49,7 +49,7 @@ final class LyricsMatcher {
         if (value == null) {
             return "";
         }
-        return value.toLowerCase()
+        return value.toLowerCase(java.util.Locale.ROOT)
                 .replaceAll("[^\\p{L}\\p{N}]+", " ")
                 .replaceAll("\\s+", " ")
                 .trim();

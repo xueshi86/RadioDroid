@@ -547,6 +547,11 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="pref_lyrics_lrcapi_instance_summary">Full URL, e.g. https://host:port/path. Leave empty to use the public api.lrc.cx</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (experimental)</string>
     <string name="pref_lyrics_netease_summary">Unofficial public API, used as a fallback after LRCLIB and LrcAPI. Enabled by default.</string>
+    <string name="lyrics_auto_query_title">Auto-fetch lyrics</string>
+    <string name="lyrics_auto_query_summary_on">While the full-screen player is open, lyrics for the current song are looked up automatically; the lyrics button lights up when lyrics are found. Only songs with both artist and title are looked up — if information is missing, nothing is sent, saving battery.</string>
+    <string name="lyrics_auto_query_summary_off">Lyrics are not fetched automatically. You can still tap the lyrics button to search manually.</string>
+    <string name="lyrics_auto_query_summary_external">Unavailable while an external lyrics app is selected.</string>
+    <string name="lyrics_button_found">Lyrics (found)</string>
 
     <string name="alert_delete_history">Do you really want to delete the history?</string>
     <string name="alert_delete_favorites">Do you really want to delete all favorites?</string>

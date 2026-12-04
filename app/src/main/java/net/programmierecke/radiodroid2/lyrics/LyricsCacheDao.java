@@ -17,6 +17,11 @@ public interface LyricsCacheDao {
     @Query("DELETE FROM lyrics_cache WHERE fetched_at < :threshold")
     int deleteOlderThan(long threshold);
 
+    /** 只保留最近写入的 maxRows 条，防止歌词表随使用无限增长。 */
+    @Query("DELETE FROM lyrics_cache WHERE cache_key NOT IN " +
+            "(SELECT cache_key FROM lyrics_cache ORDER BY fetched_at DESC LIMIT :maxRows)")
+    int deleteOldestBeyond(int maxRows);
+
     @Query("DELETE FROM lyrics_cache")
     void clear();
 }

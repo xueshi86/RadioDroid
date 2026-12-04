@@ -184,7 +184,9 @@
 2. **LrcAPI**（[HisAtri/LrcApi](https://github.com/HisAtri/LrcApi) 聚合接口，公共实例 api.lrc.cx）：按 title/artist 查询，直接返回 LRC 文本；支持自建实例地址
 3. **网易云**（非官方公开接口，默认开启）：搜索 + 歌词接口均带 Referer，提升中文曲目命中率；可在设置中手动关闭
 
-歌词结果按「艺术家+曲目」缓存到本地 Room 数据库（30 天过期），减少重复网络请求。设置「播放 → 歌词」中可切换来源模式（内置来源 / 外部歌词应用）与各来源实例地址，页面顶部附有降级顺序与实例配置说明；选择「外部歌词应用」后由兼容应用（QuickLyric 协议）接管查询，内置来源的实例地址与网易云开关自动禁用。
+歌词结果按「艺术家+曲目」缓存到本地 Room 数据库（30 天过期），减少重复网络请求。设置「歌词」中可切换来源模式（内置来源 / 外部歌词应用）与各来源实例地址，页面顶部附有降级顺序与实例配置说明；选择「外部歌词应用」后由兼容应用（QuickLyric 协议）接管查询，内置来源的实例地址与网易云开关自动禁用。
+
+**歌词自动查询（可选）**：设置 →「歌词」中的「自动查询歌词」默认关闭。开启后，仅在全屏播放器可见且正在播放、曲目同时具备歌手与歌名时自动查找歌词；找到后播放器歌词按钮右上角显示主题色圆点高亮，无结果、纯音乐或元数据不足时保持默认且不联网。查询带 1.5 秒防抖、缓存优先、7 天「无歌词」否定缓存、同曲单飞合并与切歌取消在途请求，长时间使用不会反复请求无歌词曲目。
 
 #### 电台图标
 
@@ -395,7 +397,7 @@ MPD（Music Player Daemon）是一款开源的音频播放服务端程序，通�
 
 - **收藏电台**：支持添加/移除收藏，长按拖拽排序（任意排序状态下可用，拖拽后自动切换为自定义顺序），滑动删除，撤销操作（Snackbar），M3U 导入/导出（导出文件附带电台图标地址；本地数据库同步后会自动补全旧文件缺失的封面）；也可在设置 →「备份和恢复」→「收藏电台备份」中导入/导出，导入时可选合并或覆盖
 - **历史记录**：播放过的电台列表，最多保留最近 100 个不同电台（同一电台重播只提前不重复），支持一键清除；不再提供单独导出，播放历史随「应用设置备份」导出，导入时与本机历史去重合并（Issue #58）
-- **内置歌词**：曲目详情「查看歌词」打开内置歌词面板，来源按 LRCLIB → LrcAPI → 网易云音乐依次降级尝试，支持自定义/自建实例地址与本地缓存；详见「内置歌词」章节
+- **内置歌词**：曲目详情「查看歌词」打开内置歌词面板，来源按 LRCLIB → LrcAPI → 网易云音乐依次降级尝试，支持自定义/自建实例地址与本地缓存；设置 →「歌词」可开启「自动查询歌词」，全屏播放时按当前曲目自动查询，找到后歌词按钮高亮；详见「内置歌词」章节
 - **睡眠定时器**：沉浸式深色玻璃底部弹层，大号倒计时 + 预计停止时间 + 可拖动的 1–120 分钟进度条；提供 5/10/15/30/60/90 分钟六档预设，也可自由选择任意分钟数，取消/开始定时一键操作，并保存默认时长。开始计时后，全屏播放器 Hero 底部的定时按钮会就地展开为「月亮 + 剩余时间」胶囊并逐秒递减，剩余 1 分钟内切换为主题强调色，到点自动收回原按钮
 - **控制条与 Hero 快捷入口**：全屏播放器控制条为 录音 · 上一台 · 播放 · 下一台 · 换台 五键，上一台/下一台严格沿当前点播来源列表（收藏、历史、本地电台、访问/投票排行、最近更新、搜索结果等）的显示顺序切换；「换台」弹出「我的收藏 / 历史」底部弹层，点击电台即换台播放，右上角「显示全部」跳转对应列表页。收藏按钮位于信息页 Hero 右上角，睡眠定时器与歌词按钮分列 Hero 底部备注行左右，歌词直接打开内置歌词面板
 - **累计收听时长**：电台信息页 Hero 的缓冲/流量胶囊下一行常显「累计收听」胶囊（时:分:秒，播放中每秒实时走动，未听过显示 00:00:00）；统计自安装起本电台的累计收听时长，持久保存直至卸载应用，随「导出/导入设置」与 WebDAV 设置备份/恢复一同携带（Issue #58）
@@ -589,7 +591,9 @@ Original RadioDroid already had track history. This version optimizes the parsin
 2. **LrcAPI** ([HisAtri/LrcApi](https://github.com/HisAtri/LrcApi) aggregator, public instance api.lrc.cx): title/artist query returning raw LRC text; self-hosted instance URL supported
 3. **NetEase Cloud Music** (unofficial public API, enabled by default): improves hit rate for Chinese tracks; can be disabled in settings
 
-Lyrics are cached in the local Room database keyed by artist+track (30-day expiry) to reduce repeated network requests. The settings "Playback → Lyrics" section lets you switch source mode (built-in / external lyrics app) and configure instance URLs, with a header note explaining the fallback order and instance configuration; in "external lyrics app" mode lookups are handled by a compatible app (QuickLyric intent protocol) and the built-in source options (instance URLs, NetEase toggle) are disabled automatically.
+Lyrics are cached in the local Room database keyed by artist+track (30-day expiry) to reduce repeated network requests. The settings "Lyrics" section lets you switch source mode (built-in / external lyrics app) and configure instance URLs, with a header note explaining the fallback order and instance configuration; in "external lyrics app" mode lookups are handled by a compatible app (QuickLyric intent protocol) and the built-in source options (instance URLs, NetEase toggle) are disabled automatically.
+
+**Optional auto-fetch**: "Auto-fetch lyrics" in Settings → Lyrics is off by default. When enabled, lyrics are looked up automatically only while the full-screen player is visible and playing, and only when both artist and title are available. A found result adds an accent dot to the lyrics button; no result, instrumental tracks, or missing metadata keep the button unchanged and send no request. Lookups are debounced (1.5 s), cache-first, backed by a 7-day negative cache, coalesced per song, and cancelled when the track changes, so tracks without lyrics are not requested repeatedly.
 
 #### Station Icons
 

@@ -464,6 +464,13 @@
             search:ignore="true"
             android:summary="@string/pref_lyrics_header_summary" />
 
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="lyrics_auto_query_enabled"
+            android:summaryOff="@string/lyrics_auto_query_summary_off"
+            android:summaryOn="@string/lyrics_auto_query_summary_on"
+            android:title="@string/lyrics_auto_query_title" />
+
         <ListPreference
             android:defaultValue="internal"
             android:entries="@array/lyrics_source_mode_entries"

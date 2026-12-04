@@ -982,6 +982,11 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="pref_lyrics_lrcapi_instance_summary">URL completa, p. ej. https://host:port/path. Déjelo vacío para usar el api.lrc.cx público</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (experimental)</string>
     <string name="pref_lyrics_netease_summary">API pública no oficial, se usa como fuente alternativa después de LRCLIB y LrcAPI. Activada de forma predeterminada.</string>
+    <string name="lyrics_auto_query_title">Búsqueda automática de letras</string>
+    <string name="lyrics_auto_query_summary_on">Con el reproductor a pantalla completa abierto, se busca automáticamente la letra de la canción actual; el botón de letras se ilumina cuando se encuentra. Solo se buscan canciones con artista y título; si falta información, no se hace ninguna solicitud, para ahorrar batería.</string>
+    <string name="lyrics_auto_query_summary_off">La letra no se busca automáticamente. Aún puedes tocar el botón de letras para buscarla manualmente.</string>
+    <string name="lyrics_auto_query_summary_external">No disponible mientras uses una aplicación externa de letras.</string>
+    <string name="lyrics_button_found">Letras (encontradas)</string>
 <!-- 列表加载态文案（UI 美化 Phase 7） -->
     <string name="state_loading">Cargando…</string>
     <string name="empty_recordings">Aún no hay grabaciones</string>

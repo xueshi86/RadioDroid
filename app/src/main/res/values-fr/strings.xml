@@ -640,6 +640,11 @@
     <string name="pref_lyrics_lrcapi_instance_summary">URL complète, ex. https://hote:port/chemin. Laissez vide pour utiliser l\'api.lrc.cx public</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (expérimental)</string>
     <string name="pref_lyrics_netease_summary">API publique non officielle, utilisée comme source de repli après LRCLIB et LrcAPI. Activée par défaut.</string>
+    <string name="lyrics_auto_query_title">Recherche automatique des paroles</string>
+    <string name="lyrics_auto_query_summary_on">Lorsque le lecteur plein écran est ouvert, les paroles du morceau en cours sont recherchées automatiquement ; le bouton Paroles s\'allume lorsque des paroles sont trouvées. La recherche n\'a lieu que si l\'artiste et le titre sont disponibles ; sans ces informations, aucune requête n\'est envoyée, pour économiser la batterie.</string>
+    <string name="lyrics_auto_query_summary_off">Les paroles ne sont pas recherchées automatiquement. Vous pouvez toujours appuyer sur le bouton Paroles pour lancer une recherche manuelle.</string>
+    <string name="lyrics_auto_query_summary_external">Indisponible lorsqu\'une application de paroles externe est sélectionnée.</string>
+    <string name="lyrics_button_found">Paroles (trouvées)</string>
     <string name="progress_importing_database">Importation de la base de données principale, veuillez patienter...</string>
     <string name="import_success_title">Importation réussie</string>
     <string name="import_success_message">La base de données principale a été importée avec succès, contenant %d stations.

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 歌词按钮「已找到歌词」高亮态：沿用常态半透明白圆底，右上角叠加主题色小圆点，
+     以形状 + 颜色双重提示，避免仅靠颜色区分。白描边保证在深色/浅色 Hero 背景上都可辨识。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#4DFFFFFF" />
+                </shape>
+            </item>
+            <item
+                android:width="9dp"
+                android:height="9dp"
+                android:end="1dp"
+                android:gravity="top|end"
+                android:top="1dp">
+                <shape android:shape="oval">
+                    <solid android:color="?attr/presetAccentBrightColor" />
+                    <stroke
+                        android:width="1dp"
+                        android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#2BFFFFFF" />
+                </shape>
+            </item>
+            <item
+                android:width="9dp"
+                android:height="9dp"
+                android:end="1dp"
+                android:gravity="top|end"
+                android:top="1dp">
+                <shape android:shape="oval">
+                    <solid android:color="?attr/presetAccentBrightColor" />
+                    <stroke
+                        android:width="1dp"
+                        android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

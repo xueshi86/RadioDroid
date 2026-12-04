@@ -348,6 +348,11 @@
     <string name="pref_lyrics_lrcapi_instance_summary">填写完整地址，如 https://host:port/path；留空使用公共 api.lrc.cx</string>
     <string name="pref_lyrics_netease">网易云音乐（实验性）</string>
     <string name="pref_lyrics_netease_summary">非官方公开接口，作为 LRCLIB 和 LrcAPI 失败后的备用来源，默认开启。</string>
+    <string name="lyrics_auto_query_title">自动查询歌词</string>
+    <string name="lyrics_auto_query_summary_on">打开全屏播放器时，自动为正在播放的歌曲查找歌词；找到后歌词按钮会亮起。只在歌曲带有歌手和歌名时查询，信息不全时不会联网，以节省电量。</string>
+    <string name="lyrics_auto_query_summary_off">不会自动查找歌词；你仍可随时点击歌词按钮手动查询。</string>
+    <string name="lyrics_auto_query_summary_external">当前使用外部歌词应用，自动查询不可用。</string>
+    <string name="lyrics_button_found">歌词（已找到）</string>
 
     <string name="alert_delete_history">您真的要删除历史吗？</string>
     <string name="alert_delete_favorites">您真的要删除所有收藏吗？</string>

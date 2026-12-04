@@ -47,6 +47,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
@@ -199,6 +200,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         final Preference lrclibPref = findPreference("lyrics_lrclib_base_url");
         final Preference lrcapiPref = findPreference("lyrics_lrcapi_base_url");
         final Preference neteasePref = findPreference("lyrics_netease_enabled");
+        final CheckBoxPreference autoQueryPref = findPreference("lyrics_auto_query_enabled");
         if (sourceModePref == null || lrclibPref == null || lrcapiPref == null || neteasePref == null) {
             return;
         }
@@ -209,6 +211,18 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             lrclibPref.setEnabled(!external);
             lrcapiPref.setEnabled(!external);
             neteasePref.setEnabled(!external);
+            // 自动查询依赖内置来源；外部模式下无法在后台静默查询，禁用并说明原因
+            if (autoQueryPref != null) {
+                autoQueryPref.setEnabled(!external);
+                if (external) {
+                    CharSequence externalSummary = getString(R.string.lyrics_auto_query_summary_external);
+                    autoQueryPref.setSummaryOn(externalSummary);
+                    autoQueryPref.setSummaryOff(externalSummary);
+                } else {
+                    autoQueryPref.setSummaryOn(getString(R.string.lyrics_auto_query_summary_on));
+                    autoQueryPref.setSummaryOff(getString(R.string.lyrics_auto_query_summary_off));
+                }
+            }
             return true;
         };
         sourceModePref.setOnPreferenceChangeListener(listener);

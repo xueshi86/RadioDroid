@@ -974,6 +974,11 @@
     <string name="pref_lyrics_lrcapi_instance_summary">Полный адрес, например https://host:port/path. Оставьте пустым, чтобы использовать публичный api.lrc.cx</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (экспериментально)</string>
     <string name="pref_lyrics_netease_summary">Неофициальный публичный API, используется как резервный источник после LRCLIB и LrcAPI. По умолчанию включено.</string>
+    <string name="lyrics_auto_query_title">Автопоиск текста песни</string>
+    <string name="lyrics_auto_query_summary_on">При открытом полноэкранном плеере автоматически ищется текст текущей песни; кнопка текста подсвечивается, если текст найден. Поиск выполняется только при наличии исполнителя и названия; если данных нет, запрос не отправляется — это экономит батарею.</string>
+    <string name="lyrics_auto_query_summary_off">Текст песни не ищется автоматически. Вы по-прежнему можете нажать кнопку текста, чтобы найти его вручную.</string>
+    <string name="lyrics_auto_query_summary_external">Недоступно, пока выбрано внешнее приложение для текстов песен.</string>
+    <string name="lyrics_button_found">Текст песни (найден)</string>
 <!-- 列表加载态文案（UI 美化 Phase 7） -->
     <string name="state_loading">Загрузка…</string>
     <string name="empty_recordings">Записей пока нет</string>

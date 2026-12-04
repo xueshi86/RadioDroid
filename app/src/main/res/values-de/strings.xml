@@ -547,6 +547,11 @@
     <string name="pref_lyrics_lrcapi_instance_summary">Vollständige URL, z. B. https://host:port/pfad. Leer lassen, um das öffentliche api.lrc.cx zu verwenden</string>
     <string name="pref_lyrics_netease">NetEase Cloud Music (experimentell)</string>
     <string name="pref_lyrics_netease_summary">Inoffizielle öffentliche API, wird als Fallback nach LRCLIB und LrcAPI verwendet. Standardmäßig aktiviert.</string>
+    <string name="lyrics_auto_query_title">Songtext automatisch suchen</string>
+    <string name="lyrics_auto_query_summary_on">Im Vollbild-Player wird automatisch der Songtext des aktuellen Titels gesucht; wird ein Text gefunden, leuchtet die Songtext-Schaltfläche auf. Gesucht wird nur mit Interpret und Titel; fehlen sie, wird nichts gesendet – das spart Akku.</string>
+    <string name="lyrics_auto_query_summary_off">Songtexte werden nicht automatisch gesucht. Du kannst weiterhin auf die Songtext-Schaltfläche tippen, um manuell zu suchen.</string>
+    <string name="lyrics_auto_query_summary_external">Nicht verfügbar, solange eine externe Songtext-App ausgewählt ist.</string>
+    <string name="lyrics_button_found">Songtext (gefunden)</string>
     <string name="progress_importing_database">Hauptdatenbank wird importiert, bitte warten...</string>
     <string name="import_success_title">Import erfolgreich</string>
     <string name="import_success_message">Die Hauptdatenbank wurde erfolgreich mit %d Sendern importiert.

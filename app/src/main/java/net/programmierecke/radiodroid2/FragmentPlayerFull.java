@@ -76,6 +76,7 @@ import net.programmierecke.radiodroid2.history.TrackHistoryEntry;
 import net.programmierecke.radiodroid2.history.TrackHistoryInfoDialog;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.history.TrackHistoryViewModel;
+import net.programmierecke.radiodroid2.lyrics.LyricsAutoQueryController;
 import net.programmierecke.radiodroid2.lyrics.LyricsSheetDialog;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.recording.DataRecording;
@@ -271,6 +272,10 @@ public class FragmentPlayerFull extends Fragment {
             heroBreathAnimator.cancel();
             heroBreathAnimator = null;
         }
+        if (lyricsAutoQueryController != null) {
+            lyricsAutoQueryController.destroy();
+            lyricsAutoQueryController = null;
+        }
         super.onDestroyView();
     }
 
@@ -312,6 +317,9 @@ public class FragmentPlayerFull extends Fragment {
     private String sleepTimerChipText = "";
     /** 歌词：Hero 底部备注行右方，点击复用内置歌词面板 */
     private ImageButton btnLyrics;
+    /** 歌词自动查询：开关开启时按当前曲目预取，找到歌词则点亮按钮 */
+    @Nullable
+    private LyricsAutoQueryController lyricsAutoQueryController;
     private ImageButton btnPreviousStation;
     private ImageButton btnNextStation;
     private ImageButton btnSwitchStation;
@@ -736,8 +744,11 @@ public class FragmentPlayerFull extends Fragment {
         // fullUpdate 调 updateHeroFlow 时 isVisible() 往往还不为真，于是播放中的
         // 呼吸被跳过、且此后没有新的状态广播把它唤醒——表现就是「展开播放器后
         // 背景一动不动」。这里在事务落定后补一次判定，让呼吸必然起得来。
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                () -> updateHeroFlow(PlayerServiceUtil.isPlaying()), 250);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            updateHeroFlow(PlayerServiceUtil.isPlaying());
+            // 同理：show() 落定后再判定自动查歌词，避免展开瞬间 isHidden 仍为 true 导致错过本次曲目
+            updateLyricsAutoQuery();
+        }, 250);
     }
 
     @Override
@@ -846,6 +857,7 @@ public class FragmentPlayerFull extends Fragment {
         btnNextStation.setOnClickListener(v -> PlayerServiceUtil.skipToNext());
 
         // 歌词：打开内置歌词面板（复用曲目详情中的歌词弹层）
+        lyricsAutoQueryController = new LyricsAutoQueryController(requireContext(), btnLyrics);
         btnLyrics.setOnClickListener(v -> showLyricsForCurrentTrack());
     }
 
@@ -957,6 +969,10 @@ public class FragmentPlayerFull extends Fragment {
 
         // 播放器退到后台/收起：一并停掉 Hero 呼吸（隐藏后不会再收到 fullUpdate）
         setHeroBreathing(false);
+
+        if (lyricsAutoQueryController != null) {
+            lyricsAutoQueryController.stop();
+        }
 
         refreshHandler.cancel();
 
@@ -1190,7 +1206,22 @@ public class FragmentPlayerFull extends Fragment {
         updateListenChip(station);
         updateSleepTimerChip();
 
+        updateLyricsAutoQuery();
+
         initialized = true;
+    }
+
+    /**
+     * 自动查询仅在"全屏播放器可见 + 正在播放 + 开关开启 + 内置来源"时触发；
+     * 元数据是否有效由控制器统一复用歌词仓库的校验逻辑。
+     */
+    private void updateLyricsAutoQuery() {
+        if (lyricsAutoQueryController == null) {
+            return;
+        }
+        boolean active = isAdded() && isResumed() && !isHidden() && PlayerServiceUtil.isPlaying();
+        final StreamLiveInfo liveInfo = PlayerServiceUtil.getMetadataLive();
+        lyricsAutoQueryController.update(active, liveInfo.getArtist(), liveInfo.getTrack());
     }
 
     /**
