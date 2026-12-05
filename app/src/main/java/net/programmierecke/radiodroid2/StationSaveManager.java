@@ -66,6 +66,15 @@ public class StationSaveManager {
     // 收藏/历史可能被播放线程、导入线程与主线程并发访问，使用写时复制列表保证遍历安全
     List<DataRadioStation> listStations = new CopyOnWriteArrayList<>();
 
+    /**
+     * 电台索引：UUID（含别名解析结果）→ 电台。
+     * 列表绑定时每个可见条目会调用 has() 多次，若每次都线性遍历并逐个解析别名，
+     * 滚动开销会变成 O(可见条目 × 收藏数)。索引只在列表内容变化时重建（O(N)），
+     * 查询降为 O(1)；列表本身仍以 CopyOnWriteArrayList 保证并发遍历安全。
+     */
+    private volatile Map<String, DataRadioStation> stationIndex = Collections.emptyMap();
+    private volatile Set<String> uuidIndex = Collections.emptySet();
+
     protected StationStatusListener stationStatusListener;
     private List<StationUpdateListener> updateListeners = new CopyOnWriteArrayList<>();
 
@@ -243,6 +252,7 @@ public class StationSaveManager {
             station.queue = this;
         }
         listStations.addAll(stations);
+        rebuildIndex();
     }
     
     public DataRadioStation getLast() {
@@ -262,11 +272,26 @@ public class StationSaveManager {
     }
 
     public DataRadioStation getById(String id) {
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        // 先查索引（命中为 O(1)）；未命中才走别名解析后的二次查找，
+        // 最后保留线性扫描兜底，保证别名表刚变化、索引尚未重建时结果依然正确
+        DataRadioStation station = stationIndex.get(id);
+        if (station != null) {
+            return station;
+        }
         // UUID 可能因数据库重建而变化，按别名表解析后再比较，避免同一电台重复入列
         String resolvedId = StationUuidAliases.resolve(context, id);
-        for (DataRadioStation station : listStations) {
-            if (resolvedId.equals(StationUuidAliases.resolve(context, station.StationUuid))) {
+        if (!resolvedId.equals(id)) {
+            station = stationIndex.get(resolvedId);
+            if (station != null) {
                 return station;
+            }
+        }
+        for (DataRadioStation candidate : listStations) {
+            if (resolvedId.equals(StationUuidAliases.resolve(context, candidate.StationUuid))) {
+                return candidate;
             }
         }
         return null;
@@ -395,6 +420,7 @@ public class StationSaveManager {
      * 避免在非 UI 线程操作 RecyclerView。
      */
     public void notifyAllListeners() {
+        rebuildIndex();
         if (Looper.myLooper() == Looper.getMainLooper()) {
             dispatchNotifyAllListeners();
         } else {
@@ -417,8 +443,32 @@ public class StationSaveManager {
     }
 
     public boolean has(String id) {
-        DataRadioStation station = getById(id);
-        return station != null;
+        if (id == null || id.isEmpty()) {
+            return false;
+        }
+        // O(1) 命中；未命中时再解析别名，避免绑定期间对每个条目做全表扫描
+        Set<String> index = uuidIndex;
+        if (index.contains(id)) {
+            return true;
+        }
+        String resolvedId = StationUuidAliases.resolve(context, id);
+        return !resolvedId.equals(id) && index.contains(resolvedId);
+    }
+
+    /** 依据当前列表重建 UUID 索引；列表内容变化后调用（顺序变化无需重建）。 */
+    private void rebuildIndex() {
+        Map<String, DataRadioStation> map = new HashMap<>(Math.max(16, listStations.size() * 2));
+        // putIfAbsent：与原先线性扫描「返回第一条匹配」的语义保持一致
+        for (DataRadioStation station : listStations) {
+            if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
+                continue;
+            }
+            String resolved = StationUuidAliases.resolve(context, station.StationUuid);
+            map.putIfAbsent(resolved, station);
+            map.putIfAbsent(station.StationUuid, station);
+        }
+        stationIndex = map;
+        uuidIndex = map.keySet();
     }
 
     /**
@@ -602,6 +652,7 @@ public class StationSaveManager {
         } else {
             Log.w("SAVE", "Load() no stations to load");
         }
+        rebuildIndex();
     }
 
     /**

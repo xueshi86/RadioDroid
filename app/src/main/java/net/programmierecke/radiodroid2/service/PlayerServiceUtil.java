@@ -9,7 +9,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.util.Log;
 import android.util.TypedValue;
@@ -749,6 +751,16 @@ public class PlayerServiceUtil {
     private static final List<HdDiscoveryRequest> pendingHdDiscoveries = new ArrayList<>();
     private static final Set<String> hdDiscoveryAttempted = Collections.synchronizedSet(new HashSet<>());
     private static final ExecutorService discoveryExecutor = Executors.newSingleThreadExecutor();
+
+    /**
+     * 图标落盘线程：PNG 压缩 + 文件写入在 Picasso 回调（主线程）中执行会阻塞滚动，
+     * 统一移到单线程串行执行，写完再回主线程刷新已登记的图标视图。
+     */
+    private static final ExecutorService iconWriteExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "StationIconWriter");
+        thread.setPriority(Thread.MIN_PRIORITY);
+        return thread;
+    });
     private static final android.os.Handler flushHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final long FLUSH_DELAY_MS = 500;
     private static final Runnable flushRunnable = () -> flushPendingRetries();
@@ -1035,13 +1047,23 @@ public class PlayerServiceUtil {
                 bitmap = drawableToBitmap(drawable);
             }
             if (bitmap != null && stationUuid != null && !stationUuid.isEmpty()) {
-                if (isTruncatedBitmap(bitmap)) {
-                    Log.w(TAG, "saveIconToCacheFromView: skipping save, bitmap appears truncated for " + stationUuid);
-                    return;
-                }
-                boolean isFavorite = isStationFavorited(stationUuid);
-                StationIconCache.getInstance(mainContext).saveIcon(stationUuid, bitmap, isFavorite);
-                refreshRegisteredIconViews(stationUuid);
+                final Bitmap bitmapToSave = bitmap;
+                final String uuidToSave = stationUuid;
+                final boolean isFavorite = isStationFavorited(stationUuid);
+                // 截断检测（逐像素扫描）与 PNG 压缩/落盘都很耗时，移到后台线程；
+                // 完成后回主线程刷新已登记视图，避免在滚动时阻塞 UI 线程
+                iconWriteExecutor.execute(() -> {
+                    try {
+                        if (isTruncatedBitmap(bitmapToSave)) {
+                            Log.w(TAG, "saveIconToCacheFromView: skipping save, bitmap appears truncated for " + uuidToSave);
+                            return;
+                        }
+                        StationIconCache.getInstance(mainContext).saveIcon(uuidToSave, bitmapToSave, isFavorite);
+                        new Handler(Looper.getMainLooper()).post(() -> refreshRegisteredIconViews(uuidToSave));
+                    } catch (Exception e) {
+                        Log.w(TAG, "saveIconToCacheFromView failed: " + uuidToSave, e);
+                    }
+                });
             } else {
                 Log.w(TAG, "saveIconToCacheFromView: bitmap is null for " + stationUuid);
             }

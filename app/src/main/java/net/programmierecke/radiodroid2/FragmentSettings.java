@@ -421,6 +421,37 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 }
         );
 
+        // 备用导入方案（小米等忽略 EXTRA_INITIAL_URI 的厂商）：选择备份文件夹后
+        // 持久化授权并续跑挂起的导入类型；取消则回退系统文件选择器
+        importTreePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocumentTree(),
+                uri -> {
+                    Runnable saf = pendingImportSafAction;
+                    String extension = pendingImportExtension;
+                    ImportUriConsumer consumer = pendingImportConsumer;
+                    clearPendingImportState();
+                    if (uri == null || extension == null || consumer == null) {
+                        // 用户取消选文件夹：回退系统文件选择器
+                        if (saf != null) {
+                            saf.run();
+                        }
+                        return;
+                    }
+                    Context appContext = requireContext().getApplicationContext();
+                    DocumentPicker.rememberImportTree(appContext, uri);
+                    java.util.List<DocumentPicker.BackupDocument> files =
+                            DocumentPicker.listTreeBackups(appContext, uri, extension);
+                    if (files.isEmpty()) {
+                        Toast.makeText(requireContext(), R.string.import_backup_folder_empty, Toast.LENGTH_LONG).show();
+                        if (saf != null) {
+                            saf.run();
+                        }
+                        return;
+                    }
+                    showTreeImportListDialog(extension, consumer, files, saf);
+                }
+        );
+
 
         refreshToolbar();
         if (s == null) {
@@ -626,8 +657,11 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     
                     confirmBuilder.setPositiveButton(getString(R.string.import_database_button), (dialog, which) -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                            // API 19+ 使用系统 SAF 文件选择器，兼容Android 13+
-                            filePickerLauncher.launch(new String[]{"*/*"});
+                            // 原生设备：SAF 选择器带初始目录定位，行为不变；
+                            // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
+                            importFromTreeOrPicker("db",
+                                    uri -> importDatabase(uri),
+                                    () -> filePickerLauncher.launch(new String[]{"*/*"}));
                         } else {
                             // API 16-18 使用自定义文件对话框，需先申请存储权限
                             withStoragePermission(FragmentSettings.this::showDatabaseOpenFileDialog);
@@ -741,12 +775,12 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     }
 
     private void checkForAppUpdate() {
+        // 后台线程不能直接调用 requireContext()/requireActivity()：Fragment 可能在检查期间 detach
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        final androidx.fragment.app.FragmentActivity activity = requireActivity();
         new Thread(() -> {
-            final UpdateInfo info = UpdateChecker.check(requireContext());
-            if (!isAdded()) {
-                return;
-            }
-            requireActivity().runOnUiThread(() -> {
+            final UpdateInfo info = UpdateChecker.check(appContext);
+            activity.runOnUiThread(() -> {
                 if (!isAdded()) {
                     return;
                 }
@@ -1019,7 +1053,10 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     }
     
     private void startDatabaseUpdate() {
-        DatabaseUpdateManager.startUpdate(requireContext());
+        // startUpdate 返回 false 表示已有更新在运行（已提示用户），此时不要再弹出进度对话框
+        if (!DatabaseUpdateManager.startUpdate(requireContext())) {
+            return;
+        }
         if (updateDialog != null && updateDialog.isShowing()) {
             // 对话框已在显示
         } else if (isActivityUsable()) {
@@ -1111,6 +1148,8 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
     // Method to perform a new network test
     private void performNewNetworkTest() {
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        final androidx.fragment.app.FragmentActivity activity = requireActivity();
         // Show progress dialog
         androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()));
         builder.setTitle(R.string.settings_check_network_connection);
@@ -1122,18 +1161,24 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         new Thread(() -> {
             try {
                 // Test all connection speeds
-                Map<String, Long> results = RadioBrowserServerManager.testAllConnectionSpeeds(requireContext());
+                Map<String, Long> results = RadioBrowserServerManager.testAllConnectionSpeeds(appContext);
                 
                 // Save the results
                 long currentTime = System.currentTimeMillis();
                 saveNetworkCheckResults(results, currentTime);
                 
-                requireActivity().runOnUiThread(() -> {
+                activity.runOnUiThread(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     dialog.dismiss();
                     showNetworkConnectionResults(results, currentTime);
                 });
             } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> {
+                activity.runOnUiThread(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     dialog.dismiss();
                     androidx.appcompat.app.AlertDialog.Builder errorBuilder = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()));
                     errorBuilder.setTitle(R.string.network_check_failed);

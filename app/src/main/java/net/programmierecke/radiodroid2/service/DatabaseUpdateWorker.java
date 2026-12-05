@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.util.Log;
 
@@ -93,7 +94,11 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
             .setProgress(total, progress, false)
             .build();
         
-        return new ForegroundInfo(NOTIFICATION_ID, notification);
+        // Android 10+ 前台服务必须携带类型；targetSdk 34+ 未声明类型会在启动前台服务时
+        // 抛 MissingForegroundServiceTypeException 崩溃，故显式传入 dataSync 类型
+        int foregroundServiceType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC : 0;
+        return new ForegroundInfo(NOTIFICATION_ID, notification, foregroundServiceType);
     }
     
     private void updateForegroundNotification(String message, int progress, int total) {
@@ -135,28 +140,53 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
         Log.d(TAG, "Starting database update work on thread: " + CompatUtils.threadId(Thread.currentThread()) + ", name: " + Thread.currentThread().getName());
         
         // 使用锁确保只有一个DatabaseUpdateWorker实例在运行。
-        // 采用有界等待：若旧实例异常长期未释放锁，快速失败并给出明确提示，
-        // 避免后续任务永久阻塞在锁上（WorkManager 一直报 RUNNING，UI 卡在"正在准备更新"）。
-        boolean lockAcquired;
+        // 采用有界等待（最长15秒）：取消更新时在途请求会被立即中止、解析与入库阶段也会响应取消，
+        // 旧任务通常 1~3 秒内释放锁；15 秒为异常情况的兜底。等待期间显示"正在恢复现场"提示；
+        // 等待中被取消则立即退出。
+        boolean lockAcquired = false;
         try {
-            lockAcquired = sLock.tryLock(5, TimeUnit.SECONDS);
+            boolean waitHintShown = false;
+            for (int waited = 0; waited < 15; waited += 1) {
+                if (isStopped()) {
+                    Log.d(TAG, "Cancelled while waiting for update lock, aborting");
+                    prefs.edit()
+                            .putBoolean(KEY_IS_UPDATING, false)
+                            .putString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(R.string.update_cancelled))
+                            .apply();
+                    return Result.failure();
+                }
+                if (sLock.tryLock(1, TimeUnit.SECONDS)) {
+                    lockAcquired = true;
+                    break;
+                }
+                if (!waitHintShown && waited >= 1) {
+                    waitHintShown = true;
+                    prefs.edit()
+                            .putString(KEY_PROGRESS_MESSAGE,
+                                    getApplicationContext().getString(R.string.update_waiting_previous))
+                            .apply();
+                }
+            }
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             lockAcquired = false;
         }
         if (!lockAcquired) {
-            Log.e(TAG, "Could not acquire update lock within 5s, another update instance may be stuck; aborting");
+            Log.e(TAG, "Could not acquire update lock within 15s, another update instance may be stuck; aborting");
             // 若确有更新在正常运行（如全量更新持锁数分钟），不得篡改其状态——
             // 此时写 is_updating=false/"更新失败" 会把运行中的更新误标为失败，
-            // 导致 UI 状态与实际脱节。仅当状态已陈旧（无运行中更新）时才清理。
+            // 导致 UI 状态与实际脱节。仅当状态已陈旧（无运行中更新）或已取消时才清理。
             boolean runningUpdate = prefs.getBoolean(KEY_IS_UPDATING, false);
             long runningStartTime = prefs.getLong(KEY_UPDATE_START_TIME, 0);
             boolean recent = runningUpdate && runningStartTime > 0
                     && (System.currentTimeMillis() - runningStartTime) < 30 * 60 * 1000;
-            if (!recent) {
+            boolean cancelled = prefs.getBoolean(KEY_UPDATE_CANCELLED, false);
+            if (cancelled || !recent) {
                 prefs.edit()
                         .putBoolean(KEY_IS_UPDATING, false)
-                        .putString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(R.string.update_failed))
+                        .putString(KEY_PROGRESS_MESSAGE, cancelled
+                                ? getApplicationContext().getString(R.string.update_cancelled)
+                                : getApplicationContext().getString(R.string.update_failed))
                         .apply();
             }
             return Result.failure();
@@ -363,9 +393,18 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
     }
 
     @Override
+    public boolean isCancelled() {
+        return isStopped() || prefs.getBoolean(KEY_UPDATE_CANCELLED, false);
+    }
+
+    @Override
     public void onProgress(String message) {
         Log.d(TAG, "Progress: " + message);
-        
+
+        if (isCancelled()) {
+            throw new RuntimeException(getApplicationContext().getString(R.string.update_cancelled));
+        }
+
         prefs.edit()
             .putString(KEY_PROGRESS_MESSAGE, message)
             .putInt(KEY_PROGRESS_MESSAGE_RES_ID, 0)
@@ -376,12 +415,7 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
     public void onProgress(String message, int progress, int total) {
         Log.d(TAG, "Progress: " + message + " (" + progress + "/" + total + ")");
         
-        if (isStopped()) {
-            throw new RuntimeException(getApplicationContext().getString(R.string.update_cancelled));
-        }
-        
-        boolean isCancelled = prefs.getBoolean(KEY_UPDATE_CANCELLED, false);
-        if (isCancelled) {
+        if (isCancelled()) {
             throw new RuntimeException(getApplicationContext().getString(R.string.update_cancelled));
         }
         
@@ -498,14 +532,9 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
                                 }
                             }
                             
-                            // 如果SharedPreferences显示正在更新但WorkManager中没有任务，可能是状态不一致
-                            Log.d(TAG, "SharedPreferences shows updating but no WorkManager task found, checking if recently in foreground");
-                            long appLastForegroundTime = prefs.getLong(KEY_APP_LAST_FOREGROUND_TIME, 0);
-                            if (appLastForegroundTime > 0 && (currentTime - appLastForegroundTime) < 5 * 60 * 1000) {
-                                Log.d(TAG, "App was recently in foreground, assuming update is still in progress");
-                                return true;
-                            }
-                            
+                            // WorkManager 中没有 RUNNING/ENQUEUED 任务：状态已陈旧，直接清理。
+                            // 不再用"应用最近在前台"作为仍在上传的依据——该依据会让失败任务
+                            // 的 is_updating=true 永久残留，导致 UI 卡在"准备中（可能被系统暂停）"。
                             Log.d(TAG, "No evidence of active update found, resetting state");
                             prefs.edit().putBoolean(KEY_IS_UPDATING, false).commit();
                             return false;
@@ -619,6 +648,19 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
     }
     
     /**
+     * 探测更新锁是否被占用（非阻塞，探测后立即释放）。
+     * 供 startUpdate 在入队前给用户即时反馈："上一次更新正在退出，将自动开始"。
+     */
+    public static boolean isUpdateLockHeld() {
+        boolean acquired = sLock.tryLock();
+        if (acquired) {
+            sLock.unlock();
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * 取消更新
      */
     public static void cancelUpdate(Context context) {
@@ -628,26 +670,16 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
         // 有界等待：doWork 全程持锁（增量同步一轮可达数分钟），cancelUpdate 在主线程调用，
         // 无界 lock() 会阻塞 UI 直至 ANR；超时后仍继续清理状态——onProgress 每页都会
         // 复查取消标志，运行中的同步会被及时中断
-        boolean lockAcquired = false;
-        try {
-            lockAcquired = sLock.tryLock(3, TimeUnit.SECONDS);
-        } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-        }
-        if (!lockAcquired) {
-            Log.w(TAG, "cancelUpdate: could not acquire update lock within 3s");
-            return;
-        }
-        try {
-            Log.d(TAG, "Starting cancelUpdate process");
-            
-            // 清除更新状态，包括所有相关字段，确保下次启动新更新而不是恢复
-            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            
-            // 设置取消标志，防止恢复逻辑误判
-            prefs.edit()
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
+        // 记录本次取消针对的更新：等待锁期间用户可能已经开始新的更新。
+        long cancelTargetId = prefs.getLong(KEY_UPDATE_ID, 0);
+
+        // 先无条件写入取消状态：运行中的 Worker 全程持有 sLock，取消线程很可能拿不到锁。
+        // 若把状态清理放在锁内，取消会静默失效，残留 is_updating=true 让 UI 永久停在"准备中"。
+        // 注意不要清空 KEY_UPDATE_ID：等待锁后用它与当前 update_id 比对，识别新启动的更新。
+        prefs.edit()
                 .putBoolean(KEY_IS_UPDATING, false)
-                .putLong(KEY_UPDATE_ID, 0)
                 .putLong(KEY_UPDATE_START_TIME, 0)
                 .putLong(KEY_APP_LAST_FOREGROUND_TIME, 0)
                 .putString(KEY_PROGRESS_MESSAGE, context.getString(R.string.update_cancelled))
@@ -655,7 +687,39 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
                 .putInt(KEY_PROGRESS_TOTAL, 0)
                 .putBoolean(KEY_UPDATE_CANCELLED, true)
                 .putLong("cancel_timestamp", System.currentTimeMillis())
-                .apply();
+                .commit();
+
+        // 立即中止在途下载请求：旧任务无需等 HTTP 超时，毫秒级退出并释放更新锁，
+        // 用户"取消后立即再更新"的锁交接从几十秒缩短到 1~2 秒
+        try {
+            RadioStationRepository.getInstance(context).cancelInFlightUpdateRequests();
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to cancel in-flight download requests", e);
+        }
+
+        boolean lockAcquired = false;
+        try {
+            lockAcquired = sLock.tryLock(3, TimeUnit.SECONDS);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+        if (!lockAcquired) {
+            Log.w(TAG, "cancelUpdate: could not acquire update lock within 3s, skip temp db cleanup");
+        }
+
+        // 等待锁的 3 秒内用户可能已经点击「更新」启动了新任务。此时若继续执行
+        // cancelUniqueWork/cancelAllWorkByTag，会把刚入队的新任务一并取消，
+        // 表现为第二次更新短暂显示"暂停"后直接提示"更新失败"。
+        if (prefs.getLong(KEY_UPDATE_ID, 0) != cancelTargetId) {
+            Log.d(TAG, "cancelUpdate: a new update has started, skip stale cancellation");
+            if (lockAcquired) {
+                sLock.unlock();
+            }
+            return;
+        }
+
+        try {
+            Log.d(TAG, "Starting cancelUpdate process");
             
             // 取消WorkManager任务 - 使用多种方式确保彻底取消
             androidx.work.WorkManager workManager = androidx.work.WorkManager.getInstance(context);
@@ -704,13 +768,17 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
             NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             notificationManager.cancel(NOTIFICATION_ID);
             
-            // 额外措施：清空临时数据库，确保取消后不会从上次进度恢复
-            try {
-                RadioStationRepository repository = RadioStationRepository.getInstance(context);
-                repository.clearTempDatabase();
-                Log.d(TAG, "Successfully cleared temporary database to prevent resume after cancellation");
-            } catch (Exception e) {
-                Log.e(TAG, "Error clearing temporary database", e);
+            // 额外措施：清空临时数据库，确保取消后不会从上次进度恢复。
+            // 需要独占更新锁；拿不到锁时跳过即可，取消标志已写入，运行中的 Worker 会在下次
+            // 进度回调时中止，不能因此让整个取消流程失效。
+            if (lockAcquired) {
+                try {
+                    RadioStationRepository repository = RadioStationRepository.getInstance(context);
+                    repository.clearTempDatabase();
+                    Log.d(TAG, "Successfully cleared temporary database to prevent resume after cancellation");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error clearing temporary database", e);
+                }
             }
             
             Log.d(TAG, "CancelUpdate process completed");

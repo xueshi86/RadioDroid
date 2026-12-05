@@ -2171,8 +2171,14 @@ public class FragmentPlayerFull extends Fragment {
 
             FragmentPlayerFull fragment = fragmentWeakReference.get();
             if (fragment != null) {
-                fragment.requireActivity().runOnUiThread(() -> {
-                    if (fragment.isResumed()) {
+                // 不能直接 requireActivity()：异步回调返回时 Fragment 可能已 detach，
+                // 会抛 IllegalStateException 导致崩溃
+                final androidx.fragment.app.FragmentActivity activity = fragment.getActivity();
+                if (activity == null) {
+                    return;
+                }
+                activity.runOnUiThread(() -> {
+                    if (fragment.isAdded() && fragment.isResumed()) {
                         fragment.trackMetadataCallback = new PlayerTrackMetadataCallback(fragmentWeakReference, trackHistoryEntry);
                         trackMetadataSearcher.fetchTrackMetadata(LastFMApiKey, liveInfo.getArtist(), liveInfo.getTrack(), fragment.trackMetadataCallback);
                     }
@@ -2211,8 +2217,12 @@ public class FragmentPlayerFull extends Fragment {
         public void onFailure(@NonNull FailureType failureType) {
             FragmentPlayerFull fragment = fragmentWeakReference.get();
             if (fragment != null) {
-                fragment.requireActivity().runOnUiThread(() -> {
-                    if (canceled) {
+                final androidx.fragment.app.FragmentActivity activity = fragment.getActivity();
+                if (activity == null) {
+                    return;
+                }
+                activity.runOnUiThread(() -> {
+                    if (canceled || !fragment.isAdded()) {
                         return;
                     }
 
@@ -2246,8 +2256,12 @@ public class FragmentPlayerFull extends Fragment {
         public void onSuccess(@NonNull final TrackMetadata trackMetadata) {
             FragmentPlayerFull fragment = fragmentWeakReference.get();
             if (fragment != null) {
-                fragment.requireActivity().runOnUiThread(() -> {
-                    if (canceled) {
+                final androidx.fragment.app.FragmentActivity activity = fragment.getActivity();
+                if (activity == null) {
+                    return;
+                }
+                activity.runOnUiThread(() -> {
+                    if (canceled || !fragment.isAdded()) {
                         return;
                     }
 

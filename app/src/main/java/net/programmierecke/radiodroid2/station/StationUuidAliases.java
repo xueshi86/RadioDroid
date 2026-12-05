@@ -26,7 +26,21 @@ public final class StationUuidAliases {
     private static final String PREF_KEY = "station_uuid_aliases";
     private static final int MAX_HOPS = 8;
 
+    /**
+     * 别名表内存缓存：resolve() 在列表绑定等热路径上会被高频调用
+     * （收藏查询、收藏/历史索引重建），此前每次都从 SharedPreferences 取出字符串并
+     * 重新 JSON 解析一次。别名表只在 record() 时变化，缓存后 resolve 变为纯内存查表。
+     */
+    private static volatile JSONObject cachedAliases;
+
     private StationUuidAliases() {
+    }
+
+    /** 设置备份恢复等直接改写偏好的场景调用，丢弃缓存以便下次重新读取。 */
+    public static void invalidate() {
+        synchronized (StationUuidAliases.class) {
+            cachedAliases = null;
+        }
     }
 
     /** 沿别名链解析出当前 UUID；无别名或入参为空时原样返回。 */
@@ -53,8 +67,18 @@ public final class StationUuidAliases {
             return;
         }
         synchronized (StationUuidAliases.class) {
-            JSONObject aliases = load(context);
             try {
+                // 写时复制：resolve() 在热路径上无锁读取缓存实例（JSONObject 非线程安全），
+                // 不能在共享实例上原地修改；先拷贝快照、在副本上修改，最后整体发布。
+                // Android org.json 没有 JSONObject(JSONObject) 拷贝构造，逐键复制；
+                // 快照一经发布只会被读取，遍历复制安全
+                JSONObject snapshot = load(context);
+                JSONObject aliases = new JSONObject();
+                Iterator<String> snapshotKeys = snapshot.keys();
+                while (snapshotKeys.hasNext()) {
+                    String key = snapshotKeys.next();
+                    aliases.put(key, snapshot.opt(key));
+                }
                 List<String> keys = new ArrayList<>();
                 Iterator<String> iterator = aliases.keys();
                 while (iterator.hasNext()) {
@@ -66,18 +90,31 @@ public final class StationUuidAliases {
                     }
                 }
                 aliases.put(oldUuid, newUuid);
+                PreferenceManager.getDefaultSharedPreferences(context)
+                        .edit()
+                        .putString(PREF_KEY, aliases.toString())
+                        .apply();
+                cachedAliases = aliases;
             } catch (Exception e) {
                 Log.e(TAG, "record alias failed", e);
-                return;
             }
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit()
-                    .putString(PREF_KEY, aliases.toString())
-                    .apply();
         }
     }
 
     private static JSONObject load(Context context) {
+        JSONObject cached = cachedAliases;
+        if (cached != null) {
+            return cached;
+        }
+        synchronized (StationUuidAliases.class) {
+            if (cachedAliases == null) {
+                cachedAliases = readFromPreferences(context);
+            }
+            return cachedAliases;
+        }
+    }
+
+    private static JSONObject readFromPreferences(Context context) {
         String raw = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_KEY, "");
         if (raw == null || raw.isEmpty()) {
             return new JSONObject();

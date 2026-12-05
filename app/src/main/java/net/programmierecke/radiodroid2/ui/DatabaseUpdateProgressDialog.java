@@ -169,6 +169,8 @@ public class DatabaseUpdateProgressDialog {
     private int lastProgressValue = 0;
     private long lastProgressTime = 0;
     private int mProgressPercentage = 0;
+    // "可能被系统暂停"状态首次出现的时刻，用于识别残留的僵尸状态
+    private long pausedSince = 0;
     
     public DatabaseUpdateProgressDialog(Context context) {
         this.context = context;
@@ -192,6 +194,7 @@ public class DatabaseUpdateProgressDialog {
                   ", dialog.isShowing=" + (dialog != null ? dialog.isShowing() : "N/A"));
 
         errorToastShown = false;
+        pausedSince = 0;
 
         if (dialog != null && dialog.isShowing()) {
             Log.d(TAG, "Dialog already showing, returning");
@@ -573,6 +576,27 @@ public class DatabaseUpdateProgressDialog {
         Log.d(TAG, "updateProgress called: 强制刷新后 isUpdating=" + progress.isUpdating + ", current=" + progress.current + ", total=" + progress.total + 
                   ", isShowing=" + isShowing + ", dialog.isShowing=" + (dialog != null ? dialog.isShowing() : "null") + ", workManagerUpdating=" + workManagerUpdating);
         
+        // 僵尸状态保护：prefs 显示正在更新，但 WorkManager 已无任何运行/排队任务时，
+        // 若该状态持续超过 10 秒，说明 Worker 已失败/被杀但状态未清理。
+        // 直接按失败收尾，避免永久卡在"准备中（可能被系统暂停）"。
+        if (progress.isUpdating && !workManagerUpdating && !isNewUpdate) {
+            if (pausedSince == 0) {
+                pausedSince = currentTime;
+            } else if (currentTime - pausedSince > 10000) {
+                Log.w(TAG, "更新状态陈旧超过 10 秒，按失败收尾");
+                SharedPreferences stalePrefs = context.getSharedPreferences("database_update_prefs", Context.MODE_PRIVATE);
+                stalePrefs.edit()
+                        .putBoolean("is_updating", false)
+                        .putString("progress_message", context.getString(R.string.update_failed))
+                        .commit();
+                Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show();
+                dismiss();
+                return;
+            }
+        } else {
+            pausedSince = 0;
+        }
+
         // 确保进度信息是最新的
         if (progress.current >= progress.total && progress.total > 0) {
             // 进度已完成，但WorkManager仍在运行，可能是进度更新延迟
@@ -588,7 +612,7 @@ public class DatabaseUpdateProgressDialog {
             if (isError) {
                 messageText.setText(progressMessage);
                 Log.d(TAG, "Displaying error message: " + progressMessage);
-            } else if (progress.isUpdating && !workManagerUpdating) {
+            } else if (progress.isUpdating && !workManagerUpdating && !isNewUpdate) {
                 // SharedPreferences显示正在更新，但WorkManager没有运行的任务，说明可能被系统暂停
                 messageText.setText(progress.message + context.getString(R.string.progress_system_paused_suffix));
                 Log.d(TAG, "Detected possible system pause: SharedPreferences shows updating but WorkManager has no running task");

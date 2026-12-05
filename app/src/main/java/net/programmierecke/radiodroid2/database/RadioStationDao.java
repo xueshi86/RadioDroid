@@ -244,6 +244,14 @@ public interface RadioStationDao {
     @Query("SELECT * FROM radio_stations")
     List<DataRadioStation> getAllStations();
 
+    /**
+     * 按页读取电台（全量更新时把临时库逐批搬运到主库用）。
+     * 避免一次性把数万条电台全部加载到内存造成几十 MB 的峰值占用。
+     * 按 rowid 排序保证无并发写入时跨页结果稳定，避免无序查询分页丢行。
+     */
+    @Query("SELECT * FROM radio_stations ORDER BY rowid LIMIT :limit OFFSET :offset")
+    List<DataRadioStation> getStationsPage(int limit, int offset);
+
     @Query("SELECT * FROM radio_stations WHERE station_uuid = :stationId")
     DataRadioStation getStationById(String stationId);
 

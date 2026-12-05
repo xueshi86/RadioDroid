@@ -398,6 +398,8 @@ public class ItemAdapterStation
         boolean useCircularIcons = Utils.useCircularIcons(getContext());
         // 电台自定义备注（Issue #54）：独立存储，按 uuid 读取；紧凑/网格模式不展示
         final String customNote = stationNoteManager.getNote(station.StationUuid);
+        // 收藏状态每个条目只查一次：绑定路径上此前会重复查询 2~3 次
+        final boolean inFavourites = favouriteManager.has(station.StationUuid);
         // 列表项根节点已是卡片：直接对 itemView 设背景色会抹掉圆角与卡片面色，改为设置卡片背景色。
         // 失效/已删除的标记底色统一走主题属性：亮色主题浅底深字，暗色主题深底浅字，避免文字与底色撞色。
         if (holder.itemView instanceof MaterialCardView) {
@@ -453,8 +455,7 @@ public class ItemAdapterStation
 
             if (prefs.getBoolean("icon_click_toggles_favorite", true)) {
 
-                final boolean isInFavorites = favouriteManager.has(station.StationUuid);
-                holder.imageViewIcon.setContentDescription(getContext().getApplicationContext().getString(isInFavorites ? R.string.detail_unstar : R.string.detail_star));
+                holder.imageViewIcon.setContentDescription(getContext().getApplicationContext().getString(inFavourites ? R.string.detail_unstar : R.string.detail_star));
                 holder.imageViewIcon.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -562,10 +563,8 @@ public class ItemAdapterStation
         }
 
 
-        boolean inFavourites = favouriteManager.has(station.StationUuid);
         holder.starredStatusIcon.setVisibility(inFavourites ? View.VISIBLE : View.GONE);
         holder.starredStatusIcon.setContentDescription(inFavourites ? getContext().getString(R.string.action_favorite) : "");
-
         if (prefs.getBoolean("click_trend_icon_visible", true)) {
             if (station.ClickTrend < 0) {
                 holder.imageTrend.setImageResource(R.drawable.ic_trending_down_black_24dp);
@@ -611,7 +610,7 @@ public class ItemAdapterStation
                 }
             });
 
-            if (favouriteManager.has(station.StationUuid)) {
+            if (inFavourites) {
                 // favorite stations should only be removed in the favorites view
                 holder.wrapperBookmark.setVisibility(View.GONE);
             } else {

@@ -98,6 +98,7 @@ import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 
 import okhttp3.Authenticator;
+import okhttp3.Call;
 import okhttp3.ConnectionSpec;
 import okhttp3.Credentials;
 import okhttp3.HttpUrl;
@@ -108,6 +109,9 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.Route;
 import okhttp3.TlsVersion;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Utils {
     private static int loadIcons = -1;
@@ -179,6 +183,10 @@ public class Utils {
     }
 
     private static String downloadFeed(OkHttpClient httpClient, Context ctx, String theURI, boolean forceUpdate, Map<String, String> dictParams) {
+        return downloadFeed(httpClient, ctx, theURI, forceUpdate, dictParams, null);
+    }
+
+    private static String downloadFeed(OkHttpClient httpClient, Context ctx, String theURI, boolean forceUpdate, Map<String, String> dictParams, Set<Call> callRegistry) {
         Log.i("DOWN", "Url=" + theURI);
         if (!forceUpdate) {
             String cache = getCacheFile(ctx, theURI);
@@ -206,9 +214,24 @@ public class Utils {
             }
 
             Request request = requestBuilder.build();
-            okhttp3.Response response = httpClient.newCall(request).execute();
-
-            String responseStr = response.body().string();
+            Call call = httpClient.newCall(request);
+            if (callRegistry != null) {
+                callRegistry.add(call);
+                Log.d("UTIL", "call registered: " + theURI + ", registrySize=" + callRegistry.size());
+            }
+            String responseStr;
+            okhttp3.Response response;
+            try {
+                response = call.execute();
+                // 响应体读取必须保持在注册区间内：多 MB 响应在慢网络下要数秒到数十秒，
+                // 若在 execute() 返回（仅收到响应头）后立即移出注册表，取消更新将无法中止
+                // 正在进行的响应体读取，旧任务会迟迟不释放更新锁
+                responseStr = response.body().string();
+            } finally {
+                if (callRegistry != null) {
+                    callRegistry.remove(call);
+                }
+            }
 
             if (!response.isSuccessful()) {
                 Log.e("UTIL", "HTTP请求失败: URL=" + theURI + ", 状态码=" + response.code() + ", 消息=" + response.message() + ", 响应=" + responseStr);
@@ -273,9 +296,32 @@ public class Utils {
     /**
      * Download from a specific server with specified protocol
      */
+    /**
+     * 数据库更新在途请求注册表。取消更新时立即中止这些请求（Call.cancel），
+     * 使旧任务毫秒级退出并尽快释放更新锁，避免用户"取消后再更新"要等几十秒。
+     */
+    public static final Set<Call> sDatabaseUpdateCalls = ConcurrentHashMap.newKeySet();
+
+    public static void cancelDatabaseUpdateCalls() {
+        Log.w("UTIL", "cancelDatabaseUpdateCalls: registry size=" + sDatabaseUpdateCalls.size());
+        int cancelled = 0;
+        for (Call call : sDatabaseUpdateCalls) {
+            try {
+                call.cancel();
+                cancelled++;
+            } catch (Exception ignored) {
+            }
+        }
+        Log.d("UTIL", "cancelDatabaseUpdateCalls: aborted " + cancelled + " in-flight request(s)");
+    }
+
     public static String downloadFeedFromServer(OkHttpClient httpClient, Context ctx, String server, String theRelativeUri, boolean useHttps, boolean forceUpdate, Map<String, String> dictParams) {
+        return downloadFeedFromServer(httpClient, ctx, server, theRelativeUri, useHttps, forceUpdate, dictParams, null);
+    }
+
+    public static String downloadFeedFromServer(OkHttpClient httpClient, Context ctx, String server, String theRelativeUri, boolean useHttps, boolean forceUpdate, Map<String, String> dictParams, Set<Call> callRegistry) {
         String endpoint = RadioBrowserServerManager.constructEndpoint(server, theRelativeUri, useHttps);
-        return downloadFeed(httpClient, ctx, endpoint, forceUpdate, dictParams);
+        return downloadFeed(httpClient, ctx, endpoint, forceUpdate, dictParams, callRegistry);
     }
 
     /**

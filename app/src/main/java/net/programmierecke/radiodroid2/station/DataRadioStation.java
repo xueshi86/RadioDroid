@@ -2,6 +2,8 @@ package net.programmierecke.radiodroid2.station;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.IOException;
+import java.io.StringReader;
 
 import android.content.Context;
 
@@ -22,6 +24,7 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.JsonReader;
 
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.Target;
@@ -214,102 +217,134 @@ public class DataRadioStation implements Parcelable {
 	}
 
 	public static List<DataRadioStation> DecodeJson(String result) {
+		return DecodeJson(result, null);
+	}
+
+	/**
+	 * 解析取消检查接口：每解析若干条记录回调一次，用于在解析大国（上万条记录）时
+	 * 响应"取消更新"，避免旧任务因解析耗时十几秒而迟迟不释放更新锁。
+	 */
+	public interface ParseCancelCheck {
+		boolean isCancelled();
+	}
+
+	public static List<DataRadioStation> DecodeJson(String result, ParseCancelCheck cancelCheck) {
 		List<DataRadioStation> aList = new ArrayList<DataRadioStation>();
-		if (result != null) {
-			if (TextUtils.isGraphic(result)) {
-				try {
-					JSONArray jsonArray = new JSONArray(result);
-					for (int i = 0; i < jsonArray.length(); i++) {
-						try {
-							JSONObject anObject = jsonArray.getJSONObject(i);
-
-							DataRadioStation aStation = new DataRadioStation();
-							// 检查是否有name字段
-							if (anObject.has("name")) {
-								aStation.Name = anObject.optString("name", "Unknown Station");
-						} else {
-							aStation.Name = "Unknown Station";
-						}
-							aStation.StreamUrl = "";
-							if (anObject.has("url")) {
-								aStation.StreamUrl = anObject.getString("url");
-							}
-							if (anObject.has("stationuuid")) {
-								aStation.StationUuid = anObject.getString("stationuuid");
-							}
-							if (!aStation.hasValidUuid()) {
-								if (anObject.has("id")) {
-									aStation.StationId = anObject.getString("id");
-								}
-							}
-							if (anObject.has("changeuuid")) {
-								aStation.ChangeUuid = anObject.getString("changeuuid");
-							}
-							if (anObject.has("votes")) {
-								aStation.Votes = anObject.getInt("votes");
-							}
-							if (anObject.has("refreshretrycount")) {
-								aStation.RefreshRetryCount = anObject.getInt("refreshretrycount");
-							} else {
-								aStation.RefreshRetryCount = 0;
-							}
-							if (anObject.has("homepage")) {
-								aStation.HomePageUrl = anObject.getString("homepage");
-							}
-							if (anObject.has("tags")) {
-								aStation.TagsAll = anObject.getString("tags");
-							}
-							if (anObject.has("country")) {
-								aStation.Country = anObject.getString("country");
-							}
-							if (anObject.has("countrycode")) {
-								aStation.CountryCode = anObject.getString("countrycode");
-							}
-							if (anObject.has("state")) {
-								aStation.State = anObject.getString("state");
-							}
-							if (anObject.has("favicon")) {
-								aStation.IconUrl = anObject.getString("favicon");
-							}
-							if (anObject.has("language")) {
-								aStation.Language = anObject.getString("language");
-							}
-							if (anObject.has("lastchangetime")) {
-								aStation.LastChangeTime = anObject.getString("lastchangetime");
-							}
-							if (anObject.has("clickcount")) {
-								aStation.ClickCount = anObject.getInt("clickcount");
-							}
-							if (anObject.has("clicktrend")) {
-								aStation.ClickTrend = anObject.getInt("clicktrend");
-							}
-							if (anObject.has("bitrate")) {
-								aStation.Bitrate = anObject.getInt("bitrate");
-							}
-							if (anObject.has("codec")) {
-								aStation.Codec = anObject.getString("codec");
-							}
-							if (anObject.has("lastcheckok")){
-								aStation.Working = anObject.getInt("lastcheckok") != 0;
-							}
-							if (anObject.has("hls")){
-								aStation.Hls = anObject.getInt("hls") != 0;
-							}
-							if (anObject.has("DeletedOnServer")){
-								aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0;
-							}
-
-							aStation.fixStationFields();
-
-							aList.add(aStation);
-						}catch(Exception e){
-							Log.e(TAG, "DecodeJson() #2 "+e);
-						}
-					}
-
-				} catch (JSONException e) {
-					Log.e(TAG, "DecodeJson() #1 "+e);
+		if (result == null || !TextUtils.isGraphic(result)) {
+			return aList;
+		}
+		// 流式解析（JsonReader）：不一次性构建整棵 JSON DOM，且可在任意两条记录之间响应取消。
+		// 数据库全量更新的大国响应可达数 MB，org.json 的一次性解析不可中断，
+		// 会导致"取消更新"后旧任务还要解析十几秒才释放更新锁。
+		JsonReader reader = new JsonReader(new StringReader(result));
+		try {
+			reader.beginArray();
+			int stationIndex = 0;
+			while (reader.hasNext()) {
+				if (cancelCheck != null && cancelCheck.isCancelled()) {
+					Log.d(TAG, "DecodeJson(): cancelled at station " + stationIndex + ", aborting parse");
+					return null;
 				}
+				DataRadioStation aStation = new DataRadioStation();
+				aStation.Name = "Unknown Station";
+				aStation.StreamUrl = "";
+				aStation.RefreshRetryCount = 0;
+				String stationId = null;
+
+				reader.beginObject();
+				while (reader.hasNext()) {
+					String field = reader.nextName();
+					switch (field) {
+						case "name":
+							aStation.Name = reader.nextString();
+							break;
+						case "url":
+							aStation.StreamUrl = reader.nextString();
+							break;
+						case "stationuuid":
+							aStation.StationUuid = reader.nextString();
+							break;
+						case "id":
+							stationId = reader.nextString();
+							break;
+						case "changeuuid":
+							aStation.ChangeUuid = reader.nextString();
+							break;
+						case "votes":
+							aStation.Votes = reader.nextInt();
+							break;
+						case "refreshretrycount":
+							aStation.RefreshRetryCount = reader.nextInt();
+							break;
+						case "homepage":
+							aStation.HomePageUrl = reader.nextString();
+							break;
+						case "tags":
+							aStation.TagsAll = reader.nextString();
+							break;
+						case "country":
+							aStation.Country = reader.nextString();
+							break;
+						case "countrycode":
+							aStation.CountryCode = reader.nextString();
+							break;
+						case "state":
+							aStation.State = reader.nextString();
+							break;
+						case "favicon":
+							aStation.IconUrl = reader.nextString();
+							break;
+						case "language":
+							aStation.Language = reader.nextString();
+							break;
+						case "lastchangetime":
+							aStation.LastChangeTime = reader.nextString();
+							break;
+						case "clickcount":
+							aStation.ClickCount = reader.nextInt();
+							break;
+						case "clicktrend":
+							aStation.ClickTrend = reader.nextInt();
+							break;
+						case "bitrate":
+							aStation.Bitrate = reader.nextInt();
+							break;
+						case "codec":
+							aStation.Codec = reader.nextString();
+							break;
+						case "lastcheckok":
+							aStation.Working = reader.nextInt() != 0;
+							break;
+						case "hls":
+							aStation.Hls = reader.nextInt() != 0;
+							break;
+						case "DeletedOnServer":
+							aStation.DeletedOnServer = reader.nextInt() != 0;
+							break;
+						default:
+							reader.skipValue();
+							break;
+					}
+				}
+				reader.endObject();
+
+				// 与旧实现一致：stationuuid 缺失或无效时回退到 id 字段
+				if (!aStation.hasValidUuid()) {
+					aStation.StationId = stationId;
+				}
+
+				aStation.fixStationFields();
+				aList.add(aStation);
+				stationIndex++;
+			}
+			reader.endArray();
+		} catch (Exception e) {
+			Log.e(TAG, "DecodeJson(stream) " + e);
+			return null;
+		} finally {
+			try {
+				reader.close();
+			} catch (IOException ignored) {
 			}
 		}
 		return aList;

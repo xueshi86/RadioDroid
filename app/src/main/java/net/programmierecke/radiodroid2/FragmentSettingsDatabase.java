@@ -306,9 +306,15 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
 
     // 导出主数据库（使用SAF让用户选择保存位置）
     protected void exportDatabase() {
+        // 后台线程内不能调用 requireContext()/requireActivity()：导出期间用户离开页面会崩溃
+        final Context appContext = requireContext().getApplicationContext();
+        final Activity hostActivity = getActivity();
+        if (hostActivity == null) {
+            return;
+        }
         new Thread(() -> {
             try {
-                RadioStationRepository repository = RadioStationRepository.getInstance(requireContext());
+                RadioStationRepository repository = RadioStationRepository.getInstance(appContext);
                 repository.ensureUpdateTimestampTable();
                 int stationCount = repository.getStationCountSync();
                 long timestamp = repository.getDatabaseUpdateTime();
@@ -321,14 +327,20 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 }
                 String defaultFileName = "radio_droid_database_" + updateTime + "_" + stationCount + ".db";
                 
-                requireActivity().runOnUiThread(() -> {
+                hostActivity.runOnUiThread(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     try {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                            // API 19+ 使用系统 SAF 文件选择器
+                            // API 19+ 使用系统 SAF 文件选择器；与导入一致，优先定位到上次导出目录
                             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                             intent.addCategory(Intent.CATEGORY_OPENABLE);
                             intent.setType("application/octet-stream");
                             intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+                            net.programmierecke.radiodroid2.utils.DocumentPicker.applyInitialUri(
+                                    requireContext(), intent,
+                                    net.programmierecke.radiodroid2.utils.DocumentPicker.KEY_DATABASE);
                             exportFileLauncher.launch(intent);
                         } else {
                             // API 16-18 使用自定义文件对话框，需先申请存储权限
@@ -341,7 +353,10 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 });
             } catch (Exception e) {
                 Log.e("FragmentSettings", "Error preparing export", e);
-                requireActivity().runOnUiThread(() -> {
+                hostActivity.runOnUiThread(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     String errorMsg = e.getMessage() != null ? e.getMessage() : getString(R.string.export_failed_title);
                     Toast.makeText(requireContext(), getString(R.string.export_failed_message, errorMsg), Toast.LENGTH_LONG).show();
                 });
@@ -656,6 +671,8 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 }
                 repository.reinitializeDatabase(context);
                 repository.ensureUpdateTimestampTable();
+                // 整库已替换为导入快照：旧增量水位失效，必须重置（否则下次增量重放/漏变更）
+                repository.resetIncrementalWatermark(context);
                 int stationCount = repository.getStationCountSync();
                 // 替换后若电台数为 0：数据库被自动迁移清空或不含数据，明确报错而非"成功但零电台"假成功
                 if (stationCount <= 0) {
@@ -669,7 +686,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 if (finalUpdateTime <= 0) {
                     try {
                         String fileName = null;
-                        try (android.database.Cursor cursor = requireContext().getContentResolver().query(uri, null, null, null, null)) {
+                        try (android.database.Cursor cursor = context.getContentResolver().query(uri, null, null, null, null)) {
                             if (cursor != null && cursor.moveToFirst()) {
                                 int nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
                                 if (nameIndex >= 0) {
@@ -708,7 +725,10 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                 
                 final long finalUpdateTimeForLambda = finalUpdateTime;
                 
-                requireActivity().runOnUiThread(() -> {
+                activity.runOnUiThread(() -> {
+                    if (!isAdded()) {
+                        return;
+                    }
                     progressDialog.dismiss();
                     
                     String updateTime;

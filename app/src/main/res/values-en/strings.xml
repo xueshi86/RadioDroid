@@ -434,7 +434,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening statistics yet</string>
-    <string name="listen_stats_scope_toggle">Stats scope</string>
+    <string name="listen_stats_scope_toggle">Switch range</string>
     <string name="listen_stats_scope_all">Total (incl. imported sources)</string>
     <string name="listen_stats_scope_local">This device only</string>
     <string name="settings_about">About RadioDroid</string>
@@ -838,6 +838,7 @@ The app will automatically restart to load the new database.</string>
 %s</string>
     <string name="export_success_title">Export Successful</string>
     <string name="import_database_button">Select File</string>
+
     <string name="import_database_message">Import main database from external storage?
 
 Note: The app will automatically restart after import to load the new database.
@@ -967,8 +968,14 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="update_notification_channel_description">Shows database update progress</string>
     <string name="update_notification_channel_name">Database Update</string>
     <string name="update_preparing">Preparing...</string>
+    <string name="update_already_running">An update is already in progress. Please wait.</string>
+    <string name="update_waiting_previous">Waiting for the previous update to finish...</string>
     <string name="update_system_paused">Update paused by system, waiting to resume...</string>
     <string name="warning_low_battery">Low battery (%1$d%%), please connect charger before updating database</string>
     <string name="warning_low_external_storage">Low external storage, please free up some space to ensure the update completes smoothly</string>
     <string name="content_desc_scroll_to_top">Scroll to top</string>
+    <string name="import_backup_list_title">Select Backup File to Import</string>
+    <string name="import_backup_pick_folder">Choose Another Folder</string>
+    <string name="import_backup_use_system_picker">Use System File Picker</string>
+    <string name="import_backup_folder_empty">No importable backup files found in this folder</string>
 </resources>

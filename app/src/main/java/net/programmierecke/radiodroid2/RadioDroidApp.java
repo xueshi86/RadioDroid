@@ -256,6 +256,8 @@ public class RadioDroidApp extends MultiDexApplication {
      * 旧数据、且下一次保存会用旧内存覆盖刚导入的内容；收听统计自带偏好监听会自动重载。
      */
     public void reloadUserDataFromPreferences() {
+        // 设置/备份恢复直接改写了偏好里的别名表，丢弃内存缓存后重新加载
+        net.programmierecke.radiodroid2.station.StationUuidAliases.invalidate();
         favouriteManager.reloadFromPreferences();
         historyManager.reloadFromPreferences();
         favouriteManager.updateShortcuts();

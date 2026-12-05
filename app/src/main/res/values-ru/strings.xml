@@ -195,6 +195,7 @@
 
 Это перезапишет текущую основную базу данных, убедитесь, что вы сделали резервную копию важных данных.</string>
     <string name="import_database_button">Выбрать файл</string>
+
     <string name="export_database_summary">Экспортировать основную базу данных в внешнее хранилище, создать резервную копию данных радиостанций</string>
     <string name="import_database_summary">Импортировать основную базу данных из внешнего хранилища, быстро восстановить данные радиостанций</string>
     <string name="database_not_updated">База данных еще не обновлена</string>
@@ -546,7 +547,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Статистика прослушивания станций</string>
     <string name="listen_stats_empty">Записей прослушивания пока нет</string>
-    <string name="listen_stats_scope_toggle">Диапазон статистики</string>
+    <string name="listen_stats_scope_toggle">Сменить диапазон</string>
     <string name="listen_stats_scope_all">Суммарно (вкл. импортированные источники)</string>
     <string name="listen_stats_scope_local">Только это устройство</string>
     <string name="settings_about">О RadioDroid</string>
@@ -651,6 +652,8 @@
     <string name="update_system_paused">Обновление приостановлено системой, ожидание возобновления...</string>
     <string name="update_interrupted_message">Обновление базы данных было прервано. Пожалуйста, попробуйте снова или проверьте подключение к сети.</string>
     <string name="update_preparing">Подготовка...</string>
+    <string name="update_already_running">Обновление уже выполняется. Подождите.</string>
+    <string name="update_waiting_previous">Ожидание завершения предыдущего обновления…</string>
     <string name="update_confirm_cancel_title">Отмена обновления</string>
     <string name="update_confirm_cancel_message">Вы уверены, что хотите отменить обновление базы данных?</string>
     <string name="update_confirm_cancel_positive">Подтвердить</string>
@@ -1007,4 +1010,8 @@
     <string name="settings_loudness_leveling_summary_conflict">Чтобы работать, эта функция должна слушать звук прямо во время воспроизведения, поэтому аудио-разгрузка была отключена.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости: эти две функции не могут работать одновременно.</string>
     <string name="content_desc_scroll_to_top">Прокрутить наверх</string>
+    <string name="import_backup_list_title">Выберите файл резервной копии</string>
+    <string name="import_backup_pick_folder">Выбрать другую папку</string>
+    <string name="import_backup_use_system_picker">Использовать системный выбор файлов</string>
+    <string name="import_backup_folder_empty">В этой папке нет файлов резервных копий</string>
 </resources>

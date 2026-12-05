@@ -145,6 +145,19 @@ public class RadioStationRepository {
     private static final int INCREMENTAL_MAX_PAGES = 600;
 
     /**
+     * 重置增量水位：全量更新、数据库导入、WebDAV 数据库恢复等"整库替换"完成后必须调用。
+     * 替换后的本地库已是某个时刻的完整快照，旧水位（上次增量同步到的变更时间）不再代表
+     * 本地数据状态——若继续沿用，增量会把水位以来的全部变更重放一遍（表现为把整个库
+     * 几乎重更一遍）；若替换用的快照比水位旧，还会静默漏掉水位与快照之间的变更。
+     * 清除后下一次增量以本地库最大 lastchangetime 重新锚定。
+     */
+    public void resetIncrementalWatermark(Context context) {
+        PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+                .edit().remove(PREF_INC_LASTCHANGE_TIME).apply();
+        Log.d(TAG, "Incremental watermark reset (database wholesale replaced)");
+    }
+
+    /**
      * 增量同步：官方服务器实测（v0.7.45）忽略 lastchangeuuid 游标参数，
      * lastchange 端点行为等价于 order=changetimestamp&reverse=true 的降序变更日志。
      * 因此实现为「时间水位 + offset 分页」：
@@ -409,6 +422,15 @@ public class RadioStationRepository {
             }
         }
     }
+
+    /**
+     * 立即中止所有在途的数据库更新下载请求。
+     * 取消更新时调用：在途 HTTP 请求被 OkHttp Call.cancel() 毫秒级中止，
+     * 旧任务迅速退出并释放更新锁，用户"取消后立即再更新"无需长时间等待。
+     */
+    public void cancelInFlightUpdateRequests() {
+        Utils.cancelDatabaseUpdateCalls();
+    }
     
     /**
      * 获取临时数据库中的电台数量
@@ -465,7 +487,7 @@ public class RadioStationRepository {
         callback.onProgress(context.getString(R.string.progress_getting_station_count), 0, 100);
     // 首先获取电台总数
     Log.d(TAG, "Attempting to download stats from: " + fastestServer.server + "/json/stats");
-    String statsResult = Utils.downloadFeedFromServer(httpClient, radioDroidApp, fastestServer.server, "json/stats", fastestServer.useHttps, true, null);
+    String statsResult = Utils.downloadFeedFromServer(httpClient, radioDroidApp, fastestServer.server, "json/stats", fastestServer.useHttps, true, null, Utils.sDatabaseUpdateCalls);
     Log.d(TAG, "Download completed, result is " + (statsResult == null ? "null" : "non-null"));
     if (statsResult == null) {
         Log.e(TAG, "获取服务器统计信息失败，服务器返回空结果");
@@ -688,6 +710,11 @@ public class RadioStationRepository {
             
             for (final String countryCode : countryCodes) {
                 downloadTasks.add(() -> {
+                    if (callback.isCancelled()) {
+                        Log.d(TAG, "更新已取消，跳过国家 " + countryCode);
+                        return null;
+                    }
+
                     String urlWithParams = "json/stations/search?hidebroken=false&countrycode=" + countryCode + "&limit=100000&offset=0";
 
                     
@@ -703,6 +730,10 @@ public class RadioStationRepository {
                     boolean threadCurrentUseHttps = fastestServer.useHttps;
                     
                     while (retryCount < maxRetries && resultString == null && serverSwitchCount < maxServerSwitches) {
+                        if (callback.isCancelled()) {
+                            Log.d(TAG, "更新已取消，中止下载国家 " + countryCode);
+                            return null;
+                        }
                         if (retryCount > 0) {
                         Log.w(TAG, "国家 " + countryCode + " 第 " + retryCount + " 次重试");
                         try {
@@ -744,7 +775,7 @@ public class RadioStationRepository {
                         }
                     }
                         
-                        resultString = Utils.downloadFeedFromServer(httpClient, radioDroidApp, threadCurrentServer, urlWithParams, threadCurrentUseHttps, true, null);
+                        resultString = Utils.downloadFeedFromServer(httpClient, radioDroidApp, threadCurrentServer, urlWithParams, threadCurrentUseHttps, true, null, Utils.sDatabaseUpdateCalls);
                         
                         if (resultString == null) {
                             // 如果当前服务器请求失败，切换到下一个服务器
@@ -762,7 +793,13 @@ public class RadioStationRepository {
                     }
                     
                     if (resultString != null) {
-                        List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString);
+                        if (callback.isCancelled()) {
+                            // 响应已下载完成但更新已取消：跳过 JSON 解析（大国有上万条记录，
+                            // 解析可达十几秒），让 invokeAll 尽快返回并释放更新锁
+                            Log.d(TAG, "更新已取消，放弃解析国家 " + countryCode);
+                            return null;
+                        }
+                        List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString, callback::isCancelled);
                         
                         if (dataStations != null && !dataStations.isEmpty()) {
                             commonStations.addAll(dataStations);
@@ -799,7 +836,13 @@ public class RadioStationRepository {
                 downloadExecutor.shutdownNow();
                 throw e;
             }
-            
+
+            // 下载期间被取消：立即中止，不再进入补重试与主库替换阶段
+            if (callback.isCancelled()) {
+                downloadExecutor.shutdownNow();
+                throw new RuntimeException(context.getString(R.string.update_cancelled));
+            }
+
             // 关闭线程池
             downloadExecutor.shutdown();
 
@@ -809,6 +852,9 @@ public class RadioStationRepository {
             if (!failedCountries.isEmpty()) {
                 Log.w(TAG, "存在 " + failedCountries.size() + " 个国家首次下载失败，开始补充重试");
                 for (String failedCountry : failedCountries) {
+                    if (callback.isCancelled()) {
+                        throw new RuntimeException(context.getString(R.string.update_cancelled));
+                    }
                     boolean countryOk = false;
                     for (int attempt = 0; attempt < 3 && !countryOk; attempt++) {
                         if (attempt > 0) {
@@ -823,7 +869,7 @@ public class RadioStationRepository {
                         String resultString = Utils.downloadFeedFromServer(httpClient, radioDroidApp,
                                 fastestServer.server, retryUrl, fastestServer.useHttps, true, null);
                         if (resultString != null) {
-                            List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString);
+                            List<DataRadioStation> dataStations = DataRadioStation.DecodeJson(resultString, callback::isCancelled);
                             if (dataStations != null && !dataStations.isEmpty()) {
                                 commonStations.addAll(dataStations);
                                 totalDownloadedAtomic.addAndGet(dataStations.size());
@@ -859,6 +905,10 @@ public class RadioStationRepository {
                 // 分批插入，减少内存占用
                 final int insertBatchSize = 1000;
                 for (int i = 0; i < allDownloadedStations.size(); i += insertBatchSize) {
+                    if (callback.isCancelled()) {
+                        // 插入阶段同样响应取消：否则旧任务要把几万条全部插完才释放更新锁
+                        throw new RuntimeException(context.getString(R.string.update_cancelled));
+                    }
                     int endIndex = Math.min(i + insertBatchSize, allDownloadedStations.size());
                     List<DataRadioStation> batchToInsert = allDownloadedStations.subList(i, endIndex);
                     tempRadioStationDao.insertAll(batchToInsert);
@@ -881,10 +931,12 @@ public class RadioStationRepository {
                     
                     tempRadioStationDao.deleteAll();
                     Log.d(TAG, "已清空临时数据库");
-                    
+
                     updateDatabaseTimestamp(context);
+                    // 整库已替换为最新快照：旧增量水位失效，必须重置（否则下次增量重放水位以来全部变更）
+                    resetIncrementalWatermark(context);
                     Log.d(TAG, "已更新数据库时间戳");
-                    
+
                     callback.onProgress(context.getString(R.string.progress_switching_db), totalDownloaded, totalDownloaded);
                     
                     Intent databaseUpdatedIntent = new Intent("net.programmierecke.radiodroid2.DATABASE_UPDATED");
@@ -908,8 +960,10 @@ public class RadioStationRepository {
                         callback.onProgress(context.getString(R.string.progress_processing_data), totalDownloaded, totalDownloaded);
                         
                         replaceMainFromTemp();
-                        
+
                         updateDatabaseTimestamp(context);
+                        // 整库已替换为最新快照：旧增量水位失效，必须重置（否则下次增量重放水位以来全部变更）
+                        resetIncrementalWatermark(context);
                         Log.d(TAG, "已更新数据库时间戳");
                         
                         callback.onProgress(context.getString(R.string.progress_switching_db), totalDownloaded, totalDownloaded);
@@ -959,22 +1013,29 @@ public class RadioStationRepository {
     private void replaceMainFromTemp() {
         synchronized (sSyncLock) {
             try {
-                List<DataRadioStation> allStationsFromTemp = tempRadioStationDao.getAllStations();
-                Log.d(TAG, "从临时数据库获取到 " + allStationsFromTemp.size() + " 个电台");
-                
-                if (allStationsFromTemp.isEmpty()) {
+                int tempCount = tempRadioStationDao.getCount();
+                Log.d(TAG, "从临时数据库获取到 " + tempCount + " 个电台");
+
+                if (tempCount <= 0) {
                     Log.w(TAG, "临时数据库为空，跳过替换");
                     return;
                 }
-                
+
                 radioStationDao.deleteAll();
-                
-                final int insertBatchSize = 2000;
-                for (int i = 0; i < allStationsFromTemp.size(); i += insertBatchSize) {
-                    int endIndex = Math.min(i + insertBatchSize, allStationsFromTemp.size());
-                    List<DataRadioStation> batch = new ArrayList<>(allStationsFromTemp.subList(i, endIndex));
-                    radioStationDao.insertAll(batch);
+
+                // 分页搬运：此前一次性 getAllStations() 会把数万条电台全部读入内存，
+                // 峰值可达数十 MB，低内存设备上容易 OOM，GC 压力也会拖慢整个替换过程
+                final int pageSize = 2000;
+                int copied = 0;
+                for (int offset = 0; offset < tempCount; offset += pageSize) {
+                    List<DataRadioStation> page = tempRadioStationDao.getStationsPage(pageSize, offset);
+                    if (page.isEmpty()) {
+                        break;
+                    }
+                    radioStationDao.insertAll(page);
+                    copied += page.size();
                 }
+                Log.d(TAG, "主数据库写入完成，数量: " + copied);
 
                 // F-1 修复：FTS4 外部内容表不会随主表自动同步，全量替换后重建索引，
                 // 否则新入库电台在 FTS 搜索（searchStationsFast）中不可见。
@@ -1621,6 +1682,14 @@ public class RadioStationRepository {
         void onSuccess(String message);
         void onError(String error);
         boolean onConfirmReplace(String message, int tempCount, int mainCount);
+
+        /**
+         * 用户已取消或 Worker 已被停止。全量同步在下载批次之间检查该标记，
+         * 尽快释放更新锁，避免取消后仍继续下载数分钟。
+         */
+        default boolean isCancelled() {
+            return false;
+        }
     }
     
     // 进度回调接口

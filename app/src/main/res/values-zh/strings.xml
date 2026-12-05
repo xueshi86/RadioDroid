@@ -516,7 +516,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">电台收听统计</string>
     <string name="listen_stats_empty">暂无收听统计</string>
-    <string name="listen_stats_scope_toggle">统计范围</string>
+    <string name="listen_stats_scope_toggle">切换统计范围</string>
     <string name="listen_stats_scope_all">合计（含导入来源）</string>
     <string name="listen_stats_scope_local">仅本机</string>
     <string name="statistics_total_stations">全部电台数（含损坏）</string>
@@ -651,6 +651,7 @@
     <string name="import_database_title">导入主数据库</string>
     <string name="import_database_message">是否从外部存储导入主数据库？\n\n注意：导入完成后应用将自动重启以加载新数据库。\n\n这将覆盖当前的主数据库，请确保已备份重要数据。</string>
     <string name="import_database_button">选择文件</string>
+
     <string name="export_database_summary">将主数据库导出到外部存储，备份电台数据</string>
     <string name="import_database_summary">从外部存储导入主数据库，快速恢复电台数据</string>
     <string name="export_success_title">导出成功</string>
@@ -722,6 +723,8 @@
     <string name="progress_stalled">更新进度停滞，尝试恢复...</string>
     <string name="progress_system_paused_suffix">（可能被系统暂停）</string>
     <string name="update_preparing">准备中...</string>
+    <string name="update_already_running">更新正在进行，请稍候。</string>
+    <string name="update_waiting_previous">正在等待上一次更新退出…</string>
     <string name="progress_preparing_update">正在准备更新...</string>
     <string name="progress_resuming_update">正在恢复更新...</string>
     
@@ -1002,4 +1005,8 @@
     <string name="settings_loudness_leveling_summary_conflict">这项功能需要一边播放一边监听声音才能调整，因此音频卸载已被自动关闭。</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">响度均衡开启期间不可用，两者无法同时生效。</string>
     <string name="content_desc_scroll_to_top">回到顶部</string>
+    <string name="import_backup_list_title">选择要导入的备份文件</string>
+    <string name="import_backup_pick_folder">选择其他文件夹</string>
+    <string name="import_backup_use_system_picker">使用系统文件选择器</string>
+    <string name="import_backup_folder_empty">该文件夹中没有找到可导入的备份文件</string>
 </resources>

@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.work.BackoffPolicy;
@@ -29,13 +30,23 @@ public class DatabaseUpdateManager {
     private static final int NOTIFICATION_ID = 1002;
     
     /**
-     * 启动数据库更新
+     * 启动数据库更新。
+     *
+     * @return true 表示已入队新的更新任务；false 表示已有更新在运行，本次未启动。
      */
-    public static void startUpdate(Context context) {
+    public static boolean startUpdate(Context context) {
         // 检查是否已经有更新在进行中
         if (DatabaseUpdateWorker.isUpdating(context)) {
             Log.d(TAG, "Update already in progress, not starting new update");
-            return;
+            Toast.makeText(context, context.getString(R.string.update_already_running), Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        // 更新锁被上一个任务占用（通常是刚被取消、正在收尾）：即时告知用户"正在恢复现场"，
+        // 新任务入队后会自动等锁接管，无需用户手动重试
+        if (DatabaseUpdateWorker.isUpdateLockHeld()) {
+            Log.d(TAG, "Update lock busy (previous update finishing), new work will wait and take over");
+            Toast.makeText(context, context.getString(R.string.update_waiting_previous), Toast.LENGTH_SHORT).show();
         }
         
         // 彻底清除所有状态，确保新更新可以正常进行
@@ -93,6 +104,7 @@ public class DatabaseUpdateManager {
         
         Log.d(TAG, "Started new database update work");
         // 不再显示初始通知，让应用内进度对话框处理用户界面
+        return true;
     }
 
     /**
@@ -148,6 +160,16 @@ public class DatabaseUpdateManager {
      * 取消数据库更新
      */
     public static void cancelUpdate(Context context) {
+        // 先无条件写入取消状态：运行中的 Worker 持有更新锁，Worker 侧清理可能拿不到锁。
+        // 若等待 Worker 侧清理，取消会静默失效并让 UI 卡在"准备中"。
+        SharedPreferences prefs = context.getSharedPreferences("database_update_prefs", Context.MODE_PRIVATE);
+        prefs.edit()
+                .putBoolean("update_cancelled", true)
+                .putLong("cancel_timestamp", System.currentTimeMillis())
+                .putBoolean("is_updating", false)
+                .putString("progress_message", context.getString(R.string.update_cancelled))
+                .commit();
+
         // 取消WorkManager任务 - 使用多种方式确保彻底取消
         WorkManager workManager = WorkManager.getInstance(context);
         

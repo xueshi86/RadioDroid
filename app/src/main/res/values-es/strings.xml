@@ -417,7 +417,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Estadísticas de escucha por emisora</string>
     <string name="listen_stats_empty">Aún no hay estadísticas de escucha</string>
-    <string name="listen_stats_scope_toggle">Ámbito de estadísticas</string>
+    <string name="listen_stats_scope_toggle">Cambiar ámbito</string>
     <string name="listen_stats_scope_all">Total (incl. orígenes importados)</string>
     <string name="listen_stats_scope_local">Solo este dispositivo</string>
     <string name="settings_about">Acerca de RadioDroid</string>
@@ -631,6 +631,7 @@ Nota: La aplicación se reiniciará automáticamente después de la importación
 
 Esto sobrescribirá la base de datos principal actual, asegúrese de haber realizado una copia de seguridad de los datos importantes.</string>
     <string name="import_database_button">Seleccionar archivo</string>
+
     <string name="export_database_summary">Exportar la base de datos principal al almacenamiento externo, hacer copia de seguridad de los datos de estaciones de radio</string>
     <string name="import_database_summary">Importar la base de datos principal desde el almacenamiento externo, restaurar rápidamente los datos de estaciones de radio</string>
 
@@ -726,6 +727,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="update_system_paused">Actualización en pausa por el sistema, esperando para reanudar...</string>
     <string name="update_interrupted_message">La actualización de la base de datos fue interrumpida. Inténtelo de nuevo o compruebe su conexión de red.</string>
     <string name="update_preparing">Preparando...</string>
+    <string name="update_already_running">Ya hay una actualización en curso. Espere.</string>
+    <string name="update_waiting_previous">Esperando a que finalice la actualización anterior…</string>
     <string name="update_confirm_cancel_title">Cancelar actualización</string>
     <string name="update_confirm_cancel_message">¿Está seguro de que desea cancelar la actualización de la base de datos?</string>
     <string name="update_confirm_cancel_positive">Confirmar</string>
@@ -1015,4 +1018,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_loudness_leveling_summary_conflict">Para funcionar, esta característica debe escuchar el sonido durante la reproducción, por lo que la descarga de audio se desactivó.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">No disponible mientras la nivelación de sonoridad está activa: ambas no pueden funcionar a la vez.</string>
     <string name="content_desc_scroll_to_top">Desplazar al inicio</string>
+    <string name="import_backup_list_title">Seleccionar archivo de copia de seguridad</string>
+    <string name="import_backup_pick_folder">Elegir otra carpeta</string>
+    <string name="import_backup_use_system_picker">Usar el selector de archivos del sistema</string>
+    <string name="import_backup_folder_empty">No se encontraron copias de seguridad importables en esta carpeta</string>
 </resources>

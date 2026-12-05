@@ -291,6 +291,7 @@ Note: The app will automatically restart after import to load the new database.
 
 This will overwrite the current main database, please ensure you have backed up important data.</string>
     <string name="import_database_button">Select File</string>
+
     <string name="export_database_summary">Export main database to external storage, backup radio station data</string>
     <string name="import_database_summary">Import main database from external storage, quickly restore radio station data</string>
     <string name="database_not_updated">Database Not Updated Yet</string>
@@ -716,7 +717,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening statistics yet</string>
-    <string name="listen_stats_scope_toggle">Stats scope</string>
+    <string name="listen_stats_scope_toggle">Switch range</string>
     <string name="listen_stats_scope_all">Total (incl. imported sources)</string>
     <string name="listen_stats_scope_local">This device only</string>
     <string name="statistics_total_stations">Total stations (incl. broken)</string>
@@ -850,6 +851,8 @@ The app will automatically restart to load the new database.</string>
     <string name="update_system_paused">Update paused by system, waiting to resume...</string>
     <string name="update_interrupted_message">Database update was interrupted. Please try again or check your network connection.</string>
     <string name="update_preparing">Preparing...</string>
+    <string name="update_already_running">An update is already in progress. Please wait.</string>
+    <string name="update_waiting_previous">Waiting for the previous update to finish...</string>
     <string name="update_confirm_cancel_title">Cancel Update</string>
     <string name="update_confirm_cancel_message">Are you sure you want to cancel the database update?</string>
     <string name="update_confirm_cancel_positive">Confirm</string>
@@ -1012,4 +1015,8 @@ The app will automatically restart to load the new database.</string>
     <string name="settings_loudness_leveling_summary_conflict">To measure the sound this way, this feature has to work alongside playback, so audio offload was switched off.</string>
     <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on, because the two cannot work at the same time.</string>
     <string name="content_desc_scroll_to_top">Scroll to top</string>
+    <string name="import_backup_list_title">Select Backup File to Import</string>
+    <string name="import_backup_pick_folder">Choose Another Folder</string>
+    <string name="import_backup_use_system_picker">Use System File Picker</string>
+    <string name="import_backup_folder_empty">No importable backup files found in this folder</string>
 </resources>

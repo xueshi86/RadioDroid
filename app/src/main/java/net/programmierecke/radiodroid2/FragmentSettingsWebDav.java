@@ -204,6 +204,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/json");
                 intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+                // 与导入一致：优先定位到上次导出目录
+                DocumentPicker.applyInitialUri(requireContext(), intent, DocumentPicker.KEY_SETTINGS);
                 exportSettingsLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching settings export dialog", e);
@@ -221,7 +223,11 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 .setMessage(R.string.settings_import_message)
                 .setPositiveButton(R.string.import_settings_title, (dialog, which) -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                        importSettingsLauncher.launch(new String[]{"*/*"});
+                        // 原生设备：SAF 选择器带初始目录定位，行为不变；
+                        // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
+                        importFromTreeOrPicker(SettingsBackupHelper.FILE_EXTENSION,
+                                FragmentSettingsWebDav.this::importSettings,
+                                () -> importSettingsLauncher.launch(new String[]{"*/*"}));
                     } else {
                         withStoragePermission(FragmentSettingsWebDav.this::showSettingsOpenFileDialog);
                     }
@@ -390,6 +396,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/json");
                 intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+                // 与导入一致：优先定位到上次导出目录
+                DocumentPicker.applyInitialUri(requireContext(), intent, DocumentPicker.KEY_NOTES);
                 exportNotesLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching notes export dialog", e);
@@ -403,7 +411,11 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
     protected void startNotesImport() {
         if (!isActivityUsable()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            importNotesLauncher.launch(new String[]{"*/*"});
+            // 原生设备：SAF 选择器带初始目录定位，行为不变；
+            // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
+            importFromTreeOrPicker("json",
+                    this::importNotesFromUri,
+                    () -> importNotesLauncher.launch(new String[]{"*/*"}));
         } else {
             withStoragePermission(this::showNotesOpenFileDialog);
         }
@@ -539,6 +551,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("audio/x-mpegurl");
                 intent.putExtra(Intent.EXTRA_TITLE, defaultFileName);
+                // 与导入一致：优先定位到上次导出目录
+                DocumentPicker.applyInitialUri(requireContext(), intent, DocumentPicker.KEY_FAVOURITES);
                 exportFavouritesLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching favourites export dialog", e);
@@ -552,7 +566,11 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
     protected void startFavouritesImport() {
         if (!isActivityUsable()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            importFavouritesLauncher.launch(new String[]{"*/*"});
+            // 原生设备：SAF 选择器带初始目录定位，行为不变；
+            // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
+            importFromTreeOrPicker("m3u",
+                    this::prepareFavouritesImportFromUri,
+                    () -> importFavouritesLauncher.launch(new String[]{"*/*"}));
         } else {
             withStoragePermission(this::showFavouritesOpenFileDialog);
         }
@@ -982,6 +1000,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 copyFile(importedFile, target);
                 WebDavBackupManager.validateDatabase(target);
                 RadioStationRepository.getInstance(context).reinitializeDatabase(context);
+                // 整库已替换为恢复快照：旧增量水位失效，必须重置（否则下次增量重放/漏变更）
+                RadioStationRepository.getInstance(context).resetIncrementalWatermark(context);
                 pending.edit().clear().apply();
                 importedFile.delete();
                 backup.delete();

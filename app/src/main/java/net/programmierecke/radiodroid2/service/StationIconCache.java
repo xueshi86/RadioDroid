@@ -153,16 +153,13 @@ public class StationIconCache {
             return null;
         }
 
-        // 1. 内存缓存命中（含校验状态），零磁盘 IO 直接返回
+        // 1. 内存缓存命中：直接返回。
+        // 所有会删除/替换缓存文件的路径（写入新图标、取消收藏、清理过期、清空缓存）
+        // 都会调用 invalidateMemoryCache()，因此这里无需在每个条目绑定时做文件 stat，
+        // 滚动长列表时可省掉每行 2 次文件系统调用
         String cachedPath = pathCache.get(stationUuid);
         if (cachedPath != null) {
-            File cachedFile = new File(cachedPath);
-            if (cachedFile.exists() && cachedFile.length() > 0) {
-                Log.d(TAG, "getIconPath HIT memory: " + stationUuid);
-                return cachedPath;
-            }
-            // 文件已被外部删除，清除内存缓存
-            invalidateMemoryCache(stationUuid);
+            return cachedPath;
         }
 
         String fileName = getCacheFileName(stationUuid);
@@ -177,7 +174,6 @@ public class StationIconCache {
             return resolvedPath;
         }
 
-        Log.d(TAG, "getIconPath MISS: " + stationUuid);
         return null;
     }
 
@@ -218,7 +214,6 @@ public class StationIconCache {
             // 命中半永久缓存，重置TTL
             file.setLastModified(System.currentTimeMillis());
         }
-        Log.d(TAG, "getIconPath HIT disk: " + stationUuid + " size=" + file.length() + "B");
         return file.getAbsolutePath();
     }
 

@@ -1662,7 +1662,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         if (!mediaSession.isActive()) {
 
             IntentFilter becomingNoisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-            registerReceiver(becomingNoisyReceiver, becomingNoisyFilter);
+            registerSystemReceiver(becomingNoisyReceiver, becomingNoisyFilter);
 
             mediaSession.setActive(true);
 
@@ -3046,7 +3046,21 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         };
 
         IntentFilter filter = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
-        registerReceiver(volumeChangeReceiver, filter);
+        registerSystemReceiver(volumeChangeReceiver, filter);
+    }
+
+    /**
+     * 注册只监听系统广播的接收器。
+     * Android 13+ 对 context-registered receiver 要求显式声明导出标志，
+     * targetSdk 34+ 的设备上缺省标志会抛 SecurityException 导致播放服务崩溃。
+     * 这些广播只由系统发出，用 NOT_EXPORTED 即可收到，同时不允许其它应用伪造。
+     */
+    private void registerSystemReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(receiver, filter);
+        }
     }
 
     /**

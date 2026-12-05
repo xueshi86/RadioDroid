@@ -149,7 +149,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Hörstatistik der Sender</string>
     <string name="listen_stats_empty">Noch keine Hörstatistik</string>
-    <string name="listen_stats_scope_toggle">Statistikbereich</string>
+    <string name="listen_stats_scope_toggle">Bereich wechseln</string>
     <string name="listen_stats_scope_all">Gesamt (inkl. importierter Quellen)</string>
     <string name="listen_stats_scope_local">Nur dieses Gerät</string>
     <string name="settings_about">Über RadioDroid</string>
@@ -748,6 +748,7 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="hostname">Hostname</string>
     <string name="ignore_proxy_settings_invalid">Ungültige Proxy-Einstellungen wurden ignoriert</string>
     <string name="import_database_button">Datei auswählen</string>
+
     <string name="import_database_message">Hauptdatenbank aus dem externen Speicher importieren?
 
 Hinweis: Die App startet nach dem Import automatisch neu, um die neue Datenbank zu laden.
@@ -939,9 +940,15 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="update_notification_channel_description">Zeigt den Fortschritt der Datenbankaktualisierung</string>
     <string name="update_notification_channel_name">Datenbankaktualisierung</string>
     <string name="update_preparing">Wird vorbereitet...</string>
+    <string name="update_already_running">Eine Aktualisierung läuft bereits. Bitte warten.</string>
+    <string name="update_waiting_previous">Warte auf das Ende der vorherigen Aktualisierung…</string>
     <string name="update_system_paused">Aktualisierung vom System pausiert, wartet auf Fortsetzung...</string>
     <string name="warning_low_battery">Geringer Akkustand (%1$d%%), bitte Ladegerät anschließen, bevor die Datenbank aktualisiert wird</string>
     <string name="warning_low_external_storage">Zu wenig externer Speicher, bitte etwas Platz freigeben, damit die Aktualisierung reibungslos abgeschlossen werden kann</string>
     <string name="warning_no_network_trying_resume">Keine Netzwerkverbindung. Fortsetzung wird versucht, sobald die Verbindung wiederhergestellt ist.</string>
     <string name="content_desc_scroll_to_top">Nach oben scrollen</string>
+    <string name="import_backup_list_title">Sicherungsdatei zum Import auswählen</string>
+    <string name="import_backup_pick_folder">Anderen Ordner wählen</string>
+    <string name="import_backup_use_system_picker">System-Dateiauswahl verwenden</string>
+    <string name="import_backup_folder_empty">Keine importierbaren Sicherungsdateien in diesem Ordner gefunden</string>
 </resources>

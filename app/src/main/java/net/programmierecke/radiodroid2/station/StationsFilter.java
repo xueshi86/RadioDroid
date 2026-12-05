@@ -182,9 +182,12 @@ public class StationsFilter extends CustomFilter {
                     int maxLength = Math.max(query.length(), stationName.length());
                     weight = maxLength > 0 ? (int) ((1 - distance / maxLength) * 100) : 100;
                 } else {
-                    // 名称不包含时使用 Levenshtein 距离模糊匹配
-                    double distance = levenshtein.distance(query, stationName);
+                    // 名称不包含时使用 Levenshtein 距离模糊匹配。
+                    // 阈值 80% 等价于「编辑距离不超过名称长度的 20%」，超过该上限的候选必然不命中；
+                    // 用带早停的限定距离算法在超出上限时立即返回，避免对数万条候选做完整矩阵计算。
                     int maxLength = Math.max(query.length(), stationName.length());
+                    int maxDistance = (int) Math.floor(maxLength * (100 - FUZZY_SEARCH_THRESHOLD) / 100.0);
+                    double distance = boundedLevenshtein(query, stationName, maxDistance);
                     weight = maxLength > 0 ? (int) ((1 - distance / maxLength) * 100) : 100;
 
                     isMatch = weight > FUZZY_SEARCH_THRESHOLD;
@@ -231,5 +234,46 @@ public class StationsFilter extends CustomFilter {
     @Override
     protected void publishResults(CharSequence constraint, FilterResults results) {
         dataProvider.notifyFilteredStationsChanged(lastRemoteSearchStatus, (List<DataRadioStation>) results.values);
+    }
+
+    /**
+     * 带早停的 Levenshtein 距离：结果只会被用于判断 distance ≤ maxDistance，
+     * 因此当某一行最小代价已超过上限时可直接返回 maxDistance + 1。
+     * 早期（前几行）即可淘汰大量明显不相似的电台，搜索输入时开销明显低于完整矩阵。
+     */
+    private static int boundedLevenshtein(CharSequence a, CharSequence b, int maxDistance) {
+        final int n = a.length();
+        final int m = b.length();
+        if (n == 0) return m <= maxDistance ? m : maxDistance + 1;
+        if (m == 0) return n <= maxDistance ? n : maxDistance + 1;
+        if (Math.abs(n - m) > maxDistance) {
+            return maxDistance + 1;
+        }
+        int[] prev = new int[m + 1];
+        int[] curr = new int[m + 1];
+        for (int j = 0; j <= m; j++) {
+            prev[j] = j;
+        }
+        for (int i = 1; i <= n; i++) {
+            curr[0] = i;
+            int rowMin = curr[0];
+            final char ca = a.charAt(i - 1);
+            for (int j = 1; j <= m; j++) {
+                final int cost = ca == b.charAt(j - 1) ? 0 : 1;
+                int value = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+                curr[j] = value;
+                if (value < rowMin) {
+                    rowMin = value;
+                }
+            }
+            if (rowMin > maxDistance) {
+                return maxDistance + 1;
+            }
+            int[] swap = prev;
+            prev = curr;
+            curr = swap;
+        }
+        int result = prev[m];
+        return result <= maxDistance ? result : maxDistance + 1;
     }
 }

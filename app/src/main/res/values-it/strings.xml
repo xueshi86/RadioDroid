@@ -346,7 +346,7 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Statistiche di ascolto delle stazioni</string>
     <string name="listen_stats_empty">Nessuna statistica di ascolto</string>
-    <string name="listen_stats_scope_toggle">Ambito delle statistiche</string>
+    <string name="listen_stats_scope_toggle">Cambia ambito</string>
     <string name="listen_stats_scope_all">Totale (incl. origini importate)</string>
     <string name="listen_stats_scope_local">Solo questo dispositivo</string>
     <string name="settings_about">Circa RadioDroid</string>
@@ -809,6 +809,7 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <string name="export_success_title">Esportazione riuscita</string>
     <string name="icon_cache_cleared">Cache delle icone svuotata</string>
     <string name="import_database_button">Seleziona file</string>
+
     <string name="import_database_message">Importare il database principale dall\'archiviazione esterna?
 
 Nota: l\'app si riavvierà automaticamente dopo l\'importazione per caricare il nuovo database.
@@ -961,8 +962,14 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="update_notification_channel_description">Mostra l\'avanzamento dell\'aggiornamento del database</string>
     <string name="update_notification_channel_name">Aggiornamento del database</string>
     <string name="update_preparing">Preparazione...</string>
+    <string name="update_already_running">È già in corso un aggiornamento. Attendere.</string>
+    <string name="update_waiting_previous">In attesa del termine dell\'aggiornamento precedente…</string>
     <string name="update_system_paused">Aggiornamento sospeso dal sistema, in attesa di ripresa...</string>
     <string name="warning_low_battery">Batteria scarica (%1$d%%), collegare il caricabatterie prima di aggiornare il database</string>
     <string name="warning_low_external_storage">Spazio di archiviazione esterno scarico; liberare spazio per garantire il corretto completamento dell\'aggiornamento</string>
     <string name="content_desc_scroll_to_top">Scorri in alto</string>
+    <string name="import_backup_list_title">Seleziona il file di backup da importare</string>
+    <string name="import_backup_pick_folder">Scegli un\'altra cartella</string>
+    <string name="import_backup_use_system_picker">Usa il selettore di file di sistema</string>
+    <string name="import_backup_folder_empty">Nessun file di backup importabile trovato in questa cartella</string>
 </resources>

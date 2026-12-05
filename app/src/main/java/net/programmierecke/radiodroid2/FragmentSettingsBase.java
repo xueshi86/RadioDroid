@@ -37,6 +37,7 @@ import android.text.style.ForegroundColorSpan;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
@@ -69,6 +70,7 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -87,6 +89,7 @@ import net.programmierecke.radiodroid2.ui.DatabaseUpdateProgressDialog;
 import net.programmierecke.radiodroid2.updater.UpdateChecker;
 import net.programmierecke.radiodroid2.updater.UpdateDownloader;
 import net.programmierecke.radiodroid2.updater.UpdateInfo;
+import net.programmierecke.radiodroid2.utils.DocumentPicker;
 import net.programmierecke.radiodroid2.webdav.WebDavBackupManager;
 import net.programmierecke.radiodroid2.webdav.WebDavBackupType;
 import net.programmierecke.radiodroid2.webdav.WebDavBackupWorker;
@@ -156,6 +159,91 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
         return isAdded() && currentActivity != null && !currentActivity.isFinishing()
                 && (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN
                 || !currentActivity.isDestroyed());
+    }
+
+    /** 导入文件回调：接收文件 URI 执行导入。 */
+    protected interface ImportUriConsumer {
+        void accept(Uri uri);
+    }
+
+    protected ActivityResultLauncher<Uri> importTreePickerLauncher;
+    /** 备用导入方案（小米等厂商）挂起状态：文件夹选择结果返回后续跑对应类型的列表展示 */
+    protected String pendingImportExtension;
+    protected ImportUriConsumer pendingImportConsumer;
+    protected Runnable pendingImportSafAction;
+
+    /**
+     * 导入入口统一调度：
+     * <ul>
+     * <li>原生等支持 {@code EXTRA_INITIAL_URI} 的设备：直接执行 {@code safAction}
+     * （SAF 选择器带初始目录定位），行为与原先完全一致；</li>
+     * <li>小米/Redmi/POCO 等厂商选择器忽略该参数的设备：走备用方案——已记住备份
+     * 文件夹时在应用内直接列出对应类型文件供点选（不经过厂商选择器），否则先经
+     * {@code ACTION_OPEN_DOCUMENT_TREE} 选一次文件夹（持久化授权，仅首次）。</li>
+     * </ul>
+     *
+     * @param extension    目标文件扩展名（如 "db"、"json"、"m3u"）
+     * @param importAction 备用方案点选文件后的导入动作
+     * @param safAction    原生设备与兜底路径：启动 SAF 文件选择器的动作
+     */
+    protected void importFromTreeOrPicker(@NonNull String extension,
+                                          @NonNull ImportUriConsumer importAction,
+                                          @NonNull Runnable safAction) {
+        if (!DocumentPicker.needsAltImportFlow()) {
+            safAction.run();
+            return;
+        }
+        final Context appContext = requireContext().getApplicationContext();
+        final Uri treeUri = DocumentPicker.getImportTreeUri(appContext);
+        if (treeUri != null) {
+            List<DocumentPicker.BackupDocument> files =
+                    DocumentPicker.listTreeBackups(appContext, treeUri, extension);
+            if (!files.isEmpty()) {
+                showTreeImportListDialog(extension, importAction, files, safAction);
+                return;
+            }
+        }
+        // 首次使用备用方案（或记住的文件夹里没有对应类型文件）：选一次备份文件夹
+        pendingImportExtension = extension;
+        pendingImportConsumer = importAction;
+        pendingImportSafAction = safAction;
+        if (importTreePickerLauncher != null) {
+            importTreePickerLauncher.launch(null);
+        } else {
+            safAction.run();
+        }
+    }
+
+    /** 备用方案的应用内文件列表对话框：点选即导入，可更换文件夹或退回系统选择器。 */
+    protected void showTreeImportListDialog(@NonNull String extension,
+                                            @NonNull ImportUriConsumer importAction,
+                                            @NonNull List<DocumentPicker.BackupDocument> files,
+                                            @NonNull Runnable safAction) {
+        CharSequence[] items = new CharSequence[files.size()];
+        for (int i = 0; i < files.size(); i++) {
+            items[i] = files.get(i).displayName;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
+                .setTitle(R.string.import_backup_list_title)
+                .setItems(items, (dialog, which) -> importAction.accept(files.get(which).uri))
+                .setNeutralButton(R.string.import_backup_pick_folder, (dialog, which) -> {
+                    // 更换备份文件夹：重新走一次文件夹选择并续跑当前导入类型
+                    pendingImportExtension = extension;
+                    pendingImportConsumer = importAction;
+                    pendingImportSafAction = safAction;
+                    if (importTreePickerLauncher != null) {
+                        importTreePickerLauncher.launch(null);
+                    }
+                })
+                .setNegativeButton(R.string.import_backup_use_system_picker, (dialog, which) -> safAction.run())
+                .show();
+    }
+
+    /** 清理备用导入方案的挂起状态（文件夹选择结果返回后由 FragmentSettings 调用）。 */
+    protected void clearPendingImportState() {
+        pendingImportExtension = null;
+        pendingImportConsumer = null;
+        pendingImportSafAction = null;
     }
 
     // 将URI转换为友好的文件路径显示
