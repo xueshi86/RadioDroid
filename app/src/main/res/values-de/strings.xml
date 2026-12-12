@@ -942,11 +942,12 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="adaptive_reason_warmup">Verbindung wird geprüft…</string>
     <string name="adaptive_reason_buffering">Daten kommen langsam an; Pufferung läuft.</string>
     <string name="adaptive_reason_low_bandwidth">Die verfügbare Bandbreite liegt nahe an der Bitrate des Senders.</string>
-    <string name="adaptive_reason_unstable">Die Verbindung war kürzlich instabil.</string>
+    <string name="adaptive_reason_unstable">Die Wiedergabe wurde gerade unterbrochen und hat sich erholt.</string>
     <string name="adaptive_reason_offline">Keine Netzwerkverbindung.</string>
     <string name="adaptive_reason_stalled">Der Sender sendet derzeit keine Daten.</string>
     <string name="adaptive_reason_url_invalid">Die Senderadresse ist möglicherweise ungültig.</string>
     <string name="adaptive_behind_live">Etwa %1$d s hinter dem Live-Stream</string>
+    <string name="adaptive_buffer_depth">Etwa %1$d s im Puffer</string>
     <string name="adaptive_back_to_live">Neu verbinden</string>
     <string name="adaptive_dialog_close">Schließen</string>
     <string name="adaptive_reparse_address">Senderadresse aktualisieren</string>

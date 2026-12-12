@@ -969,11 +969,12 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="adaptive_reason_warmup">Checking the connection…</string>
     <string name="adaptive_reason_buffering">Data is arriving slowly; buffering.</string>
     <string name="adaptive_reason_low_bandwidth">Available bandwidth is close to the stream bitrate.</string>
-    <string name="adaptive_reason_unstable">The connection was unstable recently.</string>
+    <string name="adaptive_reason_unstable">Playback was interrupted just now and has recovered.</string>
     <string name="adaptive_reason_offline">No network connection.</string>
     <string name="adaptive_reason_stalled">The station is not sending data right now.</string>
     <string name="adaptive_reason_url_invalid">The station address may be invalid.</string>
     <string name="adaptive_behind_live">About %1$d s behind live</string>
+    <string name="adaptive_buffer_depth">About %1$d s buffered</string>
     <string name="adaptive_back_to_live">Reconnect</string>
     <string name="adaptive_dialog_close">Close</string>
     <string name="adaptive_reparse_address">Refresh station address</string>

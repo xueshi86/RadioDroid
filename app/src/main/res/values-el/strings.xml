@@ -931,11 +931,12 @@
     <string name="adaptive_reason_warmup">Έλεγχος σύνδεσης…</string>
     <string name="adaptive_reason_buffering">Τα δεδομένα φτάνουν αργά· γίνεται προσωρινή αποθήκευση.</string>
     <string name="adaptive_reason_low_bandwidth">Το διαθέσιμο εύρος ζώνης είναι κοντά στο bitrate του σταθμού.</string>
-    <string name="adaptive_reason_unstable">Η σύνδεση ήταν ασταθής πρόσφατα.</string>
+    <string name="adaptive_reason_unstable">Η αναπαραγωγή διακόπηκε πριν λίγο και αποκαταστάθηκε.</string>
     <string name="adaptive_reason_offline">Δεν υπάρχει σύνδεση δικτύου.</string>
     <string name="adaptive_reason_stalled">Ο σταθμός δεν στέλνει δεδομένα αυτή τη στιγμή.</string>
     <string name="adaptive_reason_url_invalid">Η διεύθυνση του σταθμού μπορεί να μην είναι έγκυρη.</string>
     <string name="adaptive_behind_live">Περίπου %1$d δευτ. πίσω από τη ζωντανή μετάδοση</string>
+    <string name="adaptive_buffer_depth">Περίπου %1$d δευτ. στην προσωρινή μνήμη</string>
     <string name="adaptive_back_to_live">Επανασύνδεση</string>
     <string name="adaptive_dialog_close">Κλείσιμο</string>
     <string name="adaptive_reparse_address">Ενημέρωση διεύθυνσης σταθμού</string>

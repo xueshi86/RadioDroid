@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
+import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 
@@ -91,7 +92,13 @@ public final class AdaptiveQualityDialog {
         String message = context.getString(reasonStringRes(reason));
         if (PlayerServiceUtil.isPlaying()) {
             long buffered = PlayerServiceUtil.getBufferedSeconds();
-            message += "\n" + context.getString(R.string.adaptive_behind_live, (int) buffered);
+            // 只有 HLS 直播才有「落后直播」的语义；普通直连流（mp3/aac）这秒数就是缓冲深度，
+            // 说成「落后直播」会让人以为听的不是当前节目
+            DataRadioStation station = PlayerServiceUtil.getCurrentStation();
+            boolean liveHls = station != null && Utils.urlIndicatesHlsStream(station.StreamUrl);
+            message += "\n" + context.getString(
+                    liveHls ? R.string.adaptive_behind_live : R.string.adaptive_buffer_depth,
+                    (int) buffered);
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(context)
                 .setTitle(R.string.adaptive_quality_title)

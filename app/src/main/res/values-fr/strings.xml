@@ -964,11 +964,12 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="adaptive_reason_warmup">Vérification de la connexion…</string>
     <string name="adaptive_reason_buffering">Les données arrivent lentement ; mise en mémoire tampon.</string>
     <string name="adaptive_reason_low_bandwidth">La bande passante disponible est proche du débit de la station.</string>
-    <string name="adaptive_reason_unstable">La connexion a été instable récemment.</string>
+    <string name="adaptive_reason_unstable">La lecture a été interrompue à l\'instant et a repris.</string>
     <string name="adaptive_reason_offline">Aucune connexion réseau.</string>
     <string name="adaptive_reason_stalled">La station n\'envoie pas de données pour le moment.</string>
     <string name="adaptive_reason_url_invalid">L\'adresse de la station est peut-être invalide.</string>
     <string name="adaptive_behind_live">Environ %1$d s de retard sur le direct</string>
+    <string name="adaptive_buffer_depth">Environ %1$d s en mémoire tampon</string>
     <string name="adaptive_back_to_live">Se reconnecter</string>
     <string name="adaptive_dialog_close">Fermer</string>
     <string name="adaptive_reparse_address">Rafra\u00eechir l\'adresse de la station</string>

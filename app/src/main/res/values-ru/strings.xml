@@ -1005,11 +1005,12 @@
     <string name="adaptive_reason_warmup">Проверка соединения…</string>
     <string name="adaptive_reason_buffering">Данные поступают медленно; идёт буферизация.</string>
     <string name="adaptive_reason_low_bandwidth">Доступная пропускная способность близка к битрейту станции.</string>
-    <string name="adaptive_reason_unstable">Недавно соединение было нестабильным.</string>
+    <string name="adaptive_reason_unstable">Воспроизведение только что прерывалось и восстановилось.</string>
     <string name="adaptive_reason_offline">Нет подключения к сети.</string>
     <string name="adaptive_reason_stalled">Станция сейчас не передаёт данные.</string>
     <string name="adaptive_reason_url_invalid">Адрес станции может быть недействительным.</string>
     <string name="adaptive_behind_live">Отставание от прямого эфира около %1$d с</string>
+    <string name="adaptive_buffer_depth">В буфере около %1$d с</string>
     <string name="adaptive_back_to_live">Переподключиться</string>
     <string name="adaptive_dialog_close">Закрыть</string>
     <string name="adaptive_reparse_address">Обновить адрес станции</string>

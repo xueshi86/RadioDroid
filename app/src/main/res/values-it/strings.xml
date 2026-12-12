@@ -963,11 +963,12 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="adaptive_reason_warmup">Verifica della connessione…</string>
     <string name="adaptive_reason_buffering">I dati arrivano lentamente; buffering in corso.</string>
     <string name="adaptive_reason_low_bandwidth">La larghezza di banda disponibile è vicina al bitrate della stazione.</string>
-    <string name="adaptive_reason_unstable">La connessione è stata instabile di recente.</string>
+    <string name="adaptive_reason_unstable">La riproduzione è stata interrotta poco fa e si è ripresa.</string>
     <string name="adaptive_reason_offline">Nessuna connessione di rete.</string>
     <string name="adaptive_reason_stalled">La stazione non sta inviando dati in questo momento.</string>
     <string name="adaptive_reason_url_invalid">L\'indirizzo della stazione potrebbe non essere valido.</string>
     <string name="adaptive_behind_live">Circa %1$d s dietro il live</string>
+    <string name="adaptive_buffer_depth">Circa %1$d s in buffer</string>
     <string name="adaptive_back_to_live">Riconnetti</string>
     <string name="adaptive_dialog_close">Chiudi</string>
     <string name="adaptive_reparse_address">Aggiorna l\'indirizzo della stazione</string>

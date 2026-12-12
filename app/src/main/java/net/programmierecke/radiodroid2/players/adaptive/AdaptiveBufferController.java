@@ -418,9 +418,9 @@ public final class AdaptiveBufferController {
         if (candidate == quality) {
             candidateSince = 0L;
             candidateQuality = candidate;
-            if (candidate == Quality.GOOD) {
-                reason = Reason.NONE;
-            }
+            // 颜色档位保持（防抖），但「原因」必须每拍跟上：黄灯/红灯的弹窗文案要描述
+            // 此刻的真实成因，否则会出现「因刚中断转黄，弹窗却说缓冲余量偏少」的错配
+            reason = candidateReason;
             return;
         }
         if (candidate.ordinal() > quality.ordinal()) {

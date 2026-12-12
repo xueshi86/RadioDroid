@@ -1000,11 +1000,12 @@
     <string name="adaptive_reason_warmup">正在检测网络状况…</string>
     <string name="adaptive_reason_buffering">数据到达较慢，正在缓冲。</string>
     <string name="adaptive_reason_low_bandwidth">可用带宽接近电台码率。</string>
-    <string name="adaptive_reason_unstable">最近连接不稳定。</string>
+    <string name="adaptive_reason_unstable">刚出现过播放中断，已自动恢复。</string>
     <string name="adaptive_reason_offline">当前没有网络连接。</string>
     <string name="adaptive_reason_stalled">该电台暂时没有返回数据。</string>
     <string name="adaptive_reason_url_invalid">电台地址可能已失效。</string>
     <string name="adaptive_behind_live">落后直播约 %1$d 秒</string>
+    <string name="adaptive_buffer_depth">当前缓冲约 %1$d 秒</string>
     <string name="adaptive_back_to_live">重新连接</string>
     <string name="adaptive_dialog_close">关闭</string>
     <string name="adaptive_reparse_address">重新解析地址</string>

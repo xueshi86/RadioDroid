@@ -1013,11 +1013,12 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="adaptive_reason_warmup">Comprobando la conexión…</string>
     <string name="adaptive_reason_buffering">Los datos llegan despacio; almacenando en búfer.</string>
     <string name="adaptive_reason_low_bandwidth">El ancho de banda disponible está cerca del bitrate de la emisora.</string>
-    <string name="adaptive_reason_unstable">La conexión ha sido inestable recientemente.</string>
+    <string name="adaptive_reason_unstable">La reproducción se interrumpió hace un momento y ya se ha recuperado.</string>
     <string name="adaptive_reason_offline">No hay conexión de red.</string>
     <string name="adaptive_reason_stalled">La emisora no está enviando datos en este momento.</string>
     <string name="adaptive_reason_url_invalid">La dirección de la emisora puede no ser válida.</string>
     <string name="adaptive_behind_live">Unos %1$d s por detrás del directo</string>
+    <string name="adaptive_buffer_depth">Unos %1$d s en búfer</string>
     <string name="adaptive_back_to_live">Reconectar</string>
     <string name="adaptive_dialog_close">Cerrar</string>
     <string name="adaptive_reparse_address">Actualizar direccion de la emisora</string>
