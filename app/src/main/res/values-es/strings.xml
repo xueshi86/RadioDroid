@@ -21,6 +21,7 @@
     <string name="action_label_equalizer">Ecualizador</string>
     <string name="action_label_relay">Abrir</string>
     <string name="action_label_refresh">Actualizar</string>
+    <string name="action_label_vote">Votar</string>
     <string name="detail_play_in_radiodroid">Reproducir en RadioDroid</string>
 
     
@@ -845,9 +846,17 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_auto_incremental_wifi_only">Actualización incremental solo por Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_on">Sincronizar automáticamente solo por Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_off">Permitir sincronización automática con datos móviles</string>
-    <string name="settings_report_click_counts">Notificar clics de reproducción</string>
-    <string name="settings_report_click_counts_on">Notificar las reproducciones de emisoras a la comunidad de radio-browser (mantiene el ranking de clics actualizado)</string>
-    <string name="settings_report_click_counts_off">Las reproducciones no se notifican; el contador local de clics sigue funcionando</string>
+    <string name="settings_report_click_counts">Enviar datos a la comunidad</string>
+    <string name="settings_report_click_counts_on">Los clics de reproducción y los votos se envían de forma anónima a radio-browser para el ranking de popularidad</string>
+    <string name="settings_report_click_counts_off">No se envía nada a la comunidad; los botones de voto quedan desactivados</string>
+    <string name="settings_report_stats_title">Contribución de este dispositivo</string>
+    <string name="settings_report_stats_summary">%1$d clics enviados · %2$d emisoras votadas</string>
+    <string name="action_vote">Votar por esta emisora</string>
+    <string name="action_voted">Votada</string>
+    <string name="vote_success">Voto registrado: gracias por apoyar el ranking de la comunidad</string>
+    <string name="vote_failed">No se pudo votar, comprueba tu red e inténtalo de nuevo</string>
+    <string name="vote_already">Ya has votado por esta emisora</string>
+    <string name="vote_disabled">El envío a la comunidad está desactivado; actívalo en Ajustes → Interacción</string>
     <string name="update_completed_incremental">Actualización incremental completada</string>
     <string name="progress_incremental_update">Actualización incremental: sincronizando cambios</string>
     <string name="error_inc_update_need_full">Aún no hay marca de sincronización. Ejecuta primero una actualización completa de la base de datos.</string>

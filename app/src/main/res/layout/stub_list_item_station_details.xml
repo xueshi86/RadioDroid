@@ -273,6 +273,38 @@
                 android:ellipsize="end"
                 android:text="@string/action_label_refresh" />
         </LinearLayout>
+
+        <!-- 社区点赞投票：未投票为空心心形，已投票为红色实心心形（与黄色收藏星区分），
+             与上方各操作按钮同尺寸、同样带短标签 -->
+        <LinearLayout
+                android:id="@+id/wrapperVote"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+            <ImageButton
+                android:id="@+id/buttonVote"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="@dimen/touch_target_min"
+                android:minHeight="@dimen/touch_target_min"
+                android:padding="@dimen/space_xs"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_vote"
+                app:tint="?attr/iconsInItemBackgroundColor"
+                app:srcCompat="@drawable/ic_heart_border_24dp" />
+
+            <TextView
+                style="@style/TextAppearance.RadioDroid.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorTextSecondary"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/action_label_vote" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

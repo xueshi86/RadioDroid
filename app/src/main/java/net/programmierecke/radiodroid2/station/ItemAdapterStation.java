@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -20,6 +21,8 @@ import android.text.TextUtils;
 import android.util.SparseIntArray;
 
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
@@ -47,6 +50,7 @@ import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.utils.RecyclerItemMoveAndSwipeHelper;
 import net.programmierecke.radiodroid2.service.PlayerService;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.service.VoteReporter;
 import net.programmierecke.radiodroid2.ui.EqualizerActivity;
 import net.programmierecke.radiodroid2.utils.RecyclerItemSwipeHelper;
 import net.programmierecke.radiodroid2.utils.SwipeableViewHolder;
@@ -128,6 +132,7 @@ public class ItemAdapterStation
         ImageView imageViewIcon;
         ImageView transparentImageView;
         ImageView starredStatusIcon;
+        ImageButton buttonVote;
         ImageView playingOverlay;
         TextView textViewTitle;
         TextView textViewShortDescription;
@@ -656,6 +661,10 @@ public class ItemAdapterStation
             holder.buttonRefreshIcon.setOnClickListener(v -> {
                 PlayerServiceUtil.forceRefreshStationIcon(station, holder.imageViewIcon);
             });
+
+            // 社区投票按钮位于展开的详情操作行末位，与其它操作按钮同列
+            holder.buttonVote = holder.viewDetails.findViewById(R.id.buttonVote);
+            bindVoteButton(holder, station);
             String[] tags = station.TagsAll == null || station.TagsAll.isEmpty() ? new String[0] : station.TagsAll.split(",");
             holder.viewTags.setTags(Arrays.asList(tags));
             holder.viewTags.setTagSelectionCallback(tagSelectionCallback);
@@ -851,6 +860,25 @@ public class ItemAdapterStation
         return new IconicsDrawable(getContext(), GoogleMaterial.Icon.gmd_description)
                 .size(IconicsSize.dp(12))
                 .color(IconicsColor.colorInt(getThemeColor(R.attr.presetAccentColor)));
+    }
+
+    /**
+     * 社区点赞投票按钮（位于展开的详情操作行）：未投票为空心心形，已投票为红色实心心形
+     * （与黄色收藏五角星区分）。点击即投一票，成功后经广播回到本行刷新。
+     */
+    private void bindVoteButton(final StationViewHolder holder, final DataRadioStation station) {
+        if (holder.buttonVote == null) {
+            return;
+        }
+        final Context voteContext = holder.itemView.getContext();
+        final boolean voted = VoteReporter.isVoted(voteContext, station.StationUuid);
+        holder.buttonVote.setImageResource(voted ? R.drawable.ic_heart_24dp : R.drawable.ic_heart_border_24dp);
+        ImageViewCompat.setImageTintList(holder.buttonVote, ColorStateList.valueOf(voted
+                ? ContextCompat.getColor(voteContext, R.color.vote_heart_red)
+                : getThemeColor(R.attr.iconsInItemBackgroundColor)));
+        holder.buttonVote.setContentDescription(voteContext.getString(voted ? R.string.action_voted : R.string.action_vote));
+        // 投票结果通过 RADIO_STATION_LOCAL_INFO_CHAGED 广播回来刷新本行（见 VoteReporter）
+        holder.buttonVote.setOnClickListener(v -> VoteReporter.vote(voteContext, station, null));
     }
 
     private void highlightCurrentStation() {

@@ -88,6 +88,7 @@ import net.programmierecke.radiodroid2.service.ConnectivityChecker;
 import net.programmierecke.radiodroid2.service.PauseReason;
 import net.programmierecke.radiodroid2.service.PlayerService;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.service.VoteReporter;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
 import net.programmierecke.radiodroid2.station.StationNoteDialog;
 import net.programmierecke.radiodroid2.station.StationNoteManager;
@@ -319,6 +320,8 @@ public class FragmentPlayerFull extends Fragment {
     private ImageButton btnRecord;
     /** 收藏：v1.15 起位于「电台信息」页 Hero 右上角 */
     private ImageButton btnFavourite;
+    /** Hero 左上角社区投票按钮：已投票点亮为红心（区别于黄色收藏星） */
+    private ImageButton btnVote;
     /** 睡眠定时：v1.15 起位于 Hero 底部备注行左方；计时中就地展开为「月亮 + 倒计时」胶囊 */
     private LinearLayout layoutSleepTimer;
     private ImageView imageSleepTimerIcon;
@@ -415,6 +418,11 @@ public class FragmentPlayerFull extends Fragment {
                     }
                     case PlayerService.PLAYER_SERVICE_META_UPDATE: {
                         fullUpdate();
+                        break;
+                    }
+                    case DataRadioStation.RADIO_STATION_LOCAL_INFO_CHAGED: {
+                        // 在列表里投票成功后回到本页：立即把心形点亮为红色
+                        updateVoteButton();
                         break;
                     }
                     case PlayerService.PLAYER_SERVICE_BOUND: {
@@ -657,6 +665,7 @@ public class FragmentPlayerFull extends Fragment {
         btnSwitchStation = view.findViewById(R.id.buttonSwitchStation);
         // 收藏/定时/歌词已迁入「电台信息」页 Hero，需从该页的视图树中查找
         btnFavourite = stationInfoPage.findViewById(R.id.buttonFavorite);
+        btnVote = stationInfoPage.findViewById(R.id.buttonVote);
         layoutSleepTimer = stationInfoPage.findViewById(R.id.layoutSleepTimer);
         imageSleepTimerIcon = stationInfoPage.findViewById(R.id.imageSleepTimerIcon);
         textSleepTimerCountdown = stationInfoPage.findViewById(R.id.textSleepTimerCountdown);
@@ -855,6 +864,19 @@ public class FragmentPlayerFull extends Fragment {
             }
         });
 
+        // 社区投票：为当前电台投一票，投过后心形保持红色，不再重复请求
+        btnVote.setOnClickListener(v -> {
+            DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
+            if (station == null) {
+                return;
+            }
+            VoteReporter.vote(requireContext(), station, success -> {
+                if (isAdded()) {
+                    updateVoteButton();
+                }
+            });
+        });
+
         // 睡眠定时：复用主界面「在选定的分钟后停止播放」对话框；
         // 计时中点击胶囊同样打开弹层，可查看剩余、调整或取消
         layoutSleepTimer.setOnClickListener(v -> {
@@ -980,6 +1002,7 @@ public class FragmentPlayerFull extends Fragment {
         filter.addAction(PlayerService.PLAYER_SERVICE_META_UPDATE);
         filter.addAction(PlayerService.PLAYER_SERVICE_CONNECTION_TYPE_CHANGED);
         filter.addAction(PlayerService.PLAYER_SERVICE_BOUND);
+        filter.addAction(DataRadioStation.RADIO_STATION_LOCAL_INFO_CHAGED);
 
         
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter);
@@ -1221,6 +1244,7 @@ public class FragmentPlayerFull extends Fragment {
 
         updateRecordButton(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording());
         updateFavouriteButton();
+        updateVoteButton();
 
         updateConnectionTypeIcon();
 
@@ -2251,11 +2275,41 @@ public class FragmentPlayerFull extends Fragment {
         DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
 
         if (station != null && favouriteManager.has(station.StationUuid)) {
+            // 已收藏：金黄色实心星（与列表中的收藏星标同色），
+            // 白色实心星在深色 Hero 上容易被误认为「未收藏」
             btnFavourite.setImageResource(R.drawable.ic_star_24dp);
+            ImageViewCompat.setImageTintList(btnFavourite, ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.favorite_star_gold)));
             btnFavourite.setContentDescription(requireContext().getApplicationContext().getString(R.string.detail_unstar));
         } else {
             btnFavourite.setImageResource(R.drawable.ic_star_border_24dp);
+            ImageViewCompat.setImageTintList(btnFavourite,
+                    ColorStateList.valueOf(android.graphics.Color.WHITE));
             btnFavourite.setContentDescription(requireContext().getApplicationContext().getString(R.string.detail_star));
+        }
+    }
+
+    /**
+     * 社区投票按钮状态：已投票为红色实心心形，未投票为白色空心心形。
+     * 每次播放/换台后按当前电台重新计算，避免残留上一台的投票状态。
+     */
+    private void updateVoteButton() {
+        if (btnVote == null) {
+            return;
+        }
+        DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
+        boolean voted = station != null && VoteReporter.isVoted(requireContext(), station.StationUuid);
+
+        if (voted) {
+            btnVote.setImageResource(R.drawable.ic_heart_24dp);
+            ImageViewCompat.setImageTintList(btnVote, ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.vote_heart_red)));
+            btnVote.setContentDescription(requireContext().getApplicationContext().getString(R.string.action_voted));
+        } else {
+            btnVote.setImageResource(R.drawable.ic_heart_border_24dp);
+            ImageViewCompat.setImageTintList(btnVote,
+                    ColorStateList.valueOf(android.graphics.Color.WHITE));
+            btnVote.setContentDescription(requireContext().getApplicationContext().getString(R.string.action_vote));
         }
     }
 

@@ -146,6 +146,11 @@
     <color name="placeholderColor1">#F44336</color>
     <color name="placeholderColor2">#FF9800</color>
     <color name="placeholderColor3">#FFC107</color>
+    <!-- 全屏播放器收藏按钮：已收藏时用金黄色实心星，与列表里的收藏星标一致，
+         避免「白色实心星」被误读为未收藏 -->
+    <color name="favorite_star_gold">#FFC107</color>
+    <!-- 社区点赞投票：已投票的红心，与收藏的黄色五角星明确区分 -->
+    <color name="vote_heart_red">#E53935</color>
     <color name="placeholderColor4">#4CAF50</color>
     <color name="placeholderColor5">#2196F3</color>
     <color name="placeholderColor6">#9C27B0</color>

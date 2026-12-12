@@ -20,6 +20,7 @@
     <string name="action_label_equalizer">Эквалайзер</string>
     <string name="action_label_relay">Открыть</string>
     <string name="action_label_refresh">Обновить</string>
+    <string name="action_label_vote">Голос</string>
     <string name="detail_play_in_radiodroid">Воспроизвести в RadioDroid</string>
 
     
@@ -834,9 +835,17 @@
     <string name="settings_auto_incremental_wifi_only">Инкрементальное обновление только через Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_on">Автосинхронизация только через Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_off">Разрешить автосинхронизацию по мобильным данным</string>
-    <string name="settings_report_click_counts">Сообщать о кликах воспроизведения</string>
-    <string name="settings_report_click_counts_on">Сообщать о прослушиваниях станции сообществу radio-browser (поддерживает актуальность рейтинга кликов)</string>
-    <string name="settings_report_click_counts_off">Прослушивания не сообщаются; локальный счётчик кликов продолжает работать</string>
+    <string name="settings_report_click_counts">Передавать данные сообществу</string>
+    <string name="settings_report_click_counts_on">Клики воспроизведения и голоса анонимно передаются radio-browser для рейтинга популярности</string>
+    <string name="settings_report_click_counts_off">Данные сообществу не передаются; кнопки голосования отключены</string>
+    <string name="settings_report_stats_title">Вклад этого устройства</string>
+    <string name="settings_report_stats_summary">Передано кликов: %1$d · проголосовано за станций: %2$d</string>
+    <string name="action_vote">Голосовать за станцию</string>
+    <string name="action_voted">Голос отдан</string>
+    <string name="vote_success">Голос учтён — спасибо за поддержку рейтинга сообщества</string>
+    <string name="vote_failed">Не удалось проголосовать, проверьте сеть и повторите</string>
+    <string name="vote_already">Вы уже голосовали за эту станцию</string>
+    <string name="vote_disabled">Передача данных сообществу отключена; включите её в «Настройки → Взаимодействие»</string>
     <string name="update_completed_incremental">Инкрементальное обновление завершено</string>
     <string name="progress_incremental_update">Инкрементальное обновление: синхронизация изменений</string>
     <string name="error_inc_update_need_full">Нет метки синхронизации. Сначала выполните полное обновление базы данных.</string>

@@ -81,9 +81,11 @@ import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog;
 import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.lyrics.LyricsRepository;
 import net.programmierecke.radiodroid2.players.exoplayer.OffloadSupportDetector;
+import net.programmierecke.radiodroid2.service.ClickReporter;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateManager;
 import net.programmierecke.radiodroid2.service.DatabaseUpdateWorker;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
+import net.programmierecke.radiodroid2.service.VoteReporter;
 import net.programmierecke.radiodroid2.ui.ActivityListenStats;
 import net.programmierecke.radiodroid2.ui.DatabaseUpdateProgressDialog;
 import net.programmierecke.radiodroid2.updater.UpdateChecker;
@@ -248,6 +250,20 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         findPreference("pref_category_local_database_update").setIcon(Utils.IconicsIcon(getContext(), CommunityMaterial.Icon2.cmd_refresh));
         findPreference("pref_category_webdav_backup_restore").setIcon(Utils.IconicsIcon(getContext(), GoogleMaterial.Icon.gmd_cloud_upload));
         findPreference("pref_category_other").setIcon(Utils.IconicsIcon(getContext(), CommunityMaterial.Icon2.cmd_information_outline));
+    }
+
+    /**
+     * 社区上报可见性：在开关下方显示本机已上报的播放点击次数与已投票电台数。
+     */
+    private void updateCommunityStatsSummary() {
+        Preference statsPref = findPreference("report_stats_summary");
+        Context context = getContext();
+        if (statsPref == null || context == null) {
+            return;
+        }
+        statsPref.setSummary(getString(R.string.settings_report_stats_summary,
+                ClickReporter.getReportedClickCount(context),
+                VoteReporter.getVotedCount(context)));
     }
 
     private void refreshToolbar() {
@@ -1319,6 +1335,8 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
 
         if(findPreference("shareapp_package") != null)
             findPreference("shareapp_package").setSummary(getAppDisplayName(getPreferenceManager().getSharedPreferences().getString("shareapp_package", "")));
+
+        updateCommunityStatsSummary();
 
         // 恢复数据库更新进度对话框
         checkAndRestoreUpdateDialog();

@@ -32,6 +32,7 @@
     <string name="action_label_equalizer">Ισοστάθμιση</string>
     <string name="action_label_relay">Άνοιγμα</string>
     <string name="action_label_refresh">Ανανέωση</string>
+    <string name="action_label_vote">Ψήφος</string>
 
     <string name="action_local">Τοπικοί</string>
     <string name="action_skip_to_next">Επόμενο</string>
@@ -858,9 +859,17 @@
     <string name="settings_proxy_not_working">Αποτυχία σύνδεσης με %1$s\n%2$s</string>
     <string name="settings_proxy_password">Κωδικός</string>
     <string name="settings_proxy_working">Επιτυχής σύνδεση με %s</string>
-    <string name="settings_report_click_counts">Αναφορά κλικ αναπαραγωγής</string>
-    <string name="settings_report_click_counts_off">Οι αναπαραγωγές δεν αναφέρονται· η τοπική μέτρηση κλικ εξακολουθεί να λειτουργεί</string>
-    <string name="settings_report_click_counts_on">Αναφορά αναπαραγωγών σταθμών στην κοινότητα radio-browser (διατηρεί φρέσκια την κατάταξη κλικ)</string>
+    <string name="settings_report_click_counts">Αποστολή δεδομένων στην κοινότητα</string>
+    <string name="settings_report_click_counts_off">Δεν αποστέλλονται δεδομένα στην κοινότητα· τα κουμπιά ψηφοφορίας απενεργοποιούνται</string>
+    <string name="settings_report_click_counts_on">Τα κλικ αναπαραγωγής και οι ψήφοι αποστέλλονται ανώνυμα στο radio-browser για την κατάταξη δημοτικότητας</string>
+    <string name="settings_report_stats_title">Συνεισφορά αυτής της συσκευής</string>
+    <string name="settings_report_stats_summary">%1$d κλικ εστάλησαν · %2$d σταθμοί ψηφίστηκαν</string>
+    <string name="action_vote">Ψηφίστε αυτόν τον σταθμό</string>
+    <string name="action_voted">Ψηφίστηκε</string>
+    <string name="vote_success">Η ψήφος καταχωρίστηκε — ευχαριστούμε για τη στήριξη της κατάταξης</string>
+    <string name="vote_failed">Η ψηφοφορία απέτυχε, ελέγξτε το δίκτυο και δοκιμάστε ξανά</string>
+    <string name="vote_already">Έχετε ήδη ψηφίσει αυτόν τον σταθμό</string>
+    <string name="vote_disabled">Η αποστολή στην κοινότητα είναι απενεργοποιημένη· ενεργοποιήστε την στις Ρυθμίσεις → Αλληλεπίδραση</string>
     <string name="settings_resume_timeout">Χρονικό όριο συνέχισης</string>
     <string name="settings_sleep_timer_desc_not_set">Πατήστε για ορισμό χρονοδιακόπτη ύπνου</string>
     <string name="settings_startup_behaviour">Συμπεριφορά εκκίνησης</string>

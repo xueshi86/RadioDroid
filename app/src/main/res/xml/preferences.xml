@@ -352,6 +352,13 @@
             android:summaryOn="@string/settings_report_click_counts_on"
             android:title="@string/settings_report_click_counts" />
 
+        <!-- 上报可见性：紧贴开关下方，以不可点击的汇总行展示本机已贡献的数据量，
+             内容由 FragmentSettings 在进入页面时刷新 -->
+        <Preference
+            android:key="report_stats_summary"
+            android:title="@string/settings_report_stats_title"
+            android:selectable="false" />
+
     </PreferenceScreen>
 
     <PreferenceScreen android:title="@string/settings_play"

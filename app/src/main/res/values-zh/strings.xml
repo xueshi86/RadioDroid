@@ -22,6 +22,7 @@
     <string name="action_label_equalizer">均衡器</string>
     <string name="action_label_relay">转播</string>
     <string name="action_label_refresh">刷新</string>
+    <string name="action_label_vote">投票</string>
     <string name="detail_play_in_radiodroid">使用睿卓播放</string>
 
     
@@ -947,9 +948,17 @@
     <string name="settings_auto_incremental_wifi_only">仅 Wi-Fi 下自动增量</string>
     <string name="settings_auto_incremental_wifi_only_on">仅在 Wi-Fi 下自动同步</string>
     <string name="settings_auto_incremental_wifi_only_off">允许移动数据下自动同步</string>
-    <string name="settings_report_click_counts">上报播放点击</string>
-    <string name="settings_report_click_counts_on">将播放行为上报到 radio-browser 社区（保持点击热度排名新鲜）</string>
-    <string name="settings_report_click_counts_off">不上报播放，本地点击计数仍正常工作</string>
+    <string name="settings_report_click_counts">向社区上报数据</string>
+    <string name="settings_report_click_counts_on">播放点击与点赞投票匿名上报到 radio-browser，用于社区热度排序</string>
+    <string name="settings_report_click_counts_off">不向社区发送任何数据，点赞投票按钮随之停用</string>
+    <string name="settings_report_stats_title">本机贡献</string>
+    <string name="settings_report_stats_summary">已上报 %1$d 次播放点击 · 已为 %2$d 台电台投票</string>
+    <string name="action_vote">为社区投一票</string>
+    <string name="action_voted">已投票</string>
+    <string name="vote_success">已投票，感谢你为社区热度做贡献</string>
+    <string name="vote_failed">投票失败，请检查网络后重试</string>
+    <string name="vote_already">你已为这台电台投过票</string>
+    <string name="vote_disabled">社区上报已关闭，可在「设置 → 交互」中开启</string>
     <string name="update_completed_incremental">增量更新完成</string>
     <string name="progress_incremental_update">增量更新：正在同步变更</string>
     <string name="error_inc_update_need_full">尚无同步水位，请先执行一次全量数据库更新</string>

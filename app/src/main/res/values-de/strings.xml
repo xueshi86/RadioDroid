@@ -56,6 +56,7 @@
     <string name="action_label_equalizer">Equalizer</string>
     <string name="action_label_relay">Öffnen</string>
     <string name="action_label_refresh">Aktualisieren</string>
+    <string name="action_label_vote">Abstimmen</string>
     <string name="detail_unstar">Als Favorit löschen</string>
     
 
@@ -415,9 +416,17 @@
     <string name="settings_auto_incremental_wifi_only">Inkrementelles Update nur per WLAN</string>
     <string name="settings_auto_incremental_wifi_only_on">Nur im WLAN automatisch synchronisieren</string>
     <string name="settings_auto_incremental_wifi_only_off">Automatische Synchronisierung im Mobilfunknetz erlauben</string>
-    <string name="settings_report_click_counts">Wiedergabe-Clicks melden</string>
-    <string name="settings_report_click_counts_on">Sender-Wiedergaben an die radio-browser-Community melden (hält das Click-Ranking aktuell)</string>
-    <string name="settings_report_click_counts_off">Wiedergaben werden nicht gemeldet, der lokale Click-Zähler funktioniert weiterhin</string>
+    <string name="settings_report_click_counts">Daten an die Community senden</string>
+    <string name="settings_report_click_counts_on">Wiedergabe-Clicks und Stimmen werden anonym an radio-browser gesendet (Community-Ranking)</string>
+    <string name="settings_report_click_counts_off">Es werden keine Daten gesendet; die Vote-Buttons sind deaktiviert</string>
+    <string name="settings_report_stats_title">Beitrag dieses Geräts</string>
+    <string name="settings_report_stats_summary">%1$d Clicks gesendet · %2$d Sender bewertet</string>
+    <string name="action_vote">Für diesen Sender stimmen</string>
+    <string name="action_voted">Abgestimmt</string>
+    <string name="vote_success">Stimme gezählt – danke für die Unterstützung des Community-Rankings</string>
+    <string name="vote_failed">Abstimmung fehlgeschlagen, bitte Netzwerk prüfen und erneut versuchen</string>
+    <string name="vote_already">Du hast bereits für diesen Sender gestimmt</string>
+    <string name="vote_disabled">Community-Meldungen sind aus; aktiviere sie unter Einstellungen → Interaktion</string>
     <string name="update_completed_incremental">Inkrementelles Update abgeschlossen</string>
     <string name="progress_incremental_update">Inkrementelles Update: Änderungen werden synchronisiert</string>
     <string name="error_inc_update_need_full">Noch kein Synchronisations-Wasserzeichen. Bitte führen Sie zuerst ein vollständiges Datenbank-Update durch.</string>

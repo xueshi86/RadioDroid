@@ -22,6 +22,7 @@
     <string name="action_label_equalizer">Égaliseur</string>
     <string name="action_label_relay">Ouvrir</string>
     <string name="action_label_refresh">Actualiser</string>
+    <string name="action_label_vote">Voter</string>
     <string name="detail_play_in_radiodroid">Lire avec RadioDroid</string>
 
     
@@ -508,9 +509,17 @@
     <string name="settings_auto_incremental_wifi_only">Mise à jour incrémentale Wi-Fi uniquement</string>
     <string name="settings_auto_incremental_wifi_only_on">Synchronisation automatique uniquement en Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_off">Autoriser la synchro automatique en données mobiles</string>
-    <string name="settings_report_click_counts">Signaler les clics de lecture</string>
-    <string name="settings_report_click_counts_on">Signaler les lectures de stations à la communauté radio-browser (maintient le classement des clics à jour)</string>
-    <string name="settings_report_click_counts_off">Les lectures ne sont pas signalées ; le compteur local de clics fonctionne toujours</string>
+    <string name="settings_report_click_counts">Envoyer des données à la communauté</string>
+    <string name="settings_report_click_counts_on">Les clics de lecture et les votes sont envoyés anonymement à radio-browser pour le classement de popularité</string>
+    <string name="settings_report_click_counts_off">Rien n\'est envoyé à la communauté ; les boutons de vote sont désactivés</string>
+    <string name="settings_report_stats_title">Contribution de cet appareil</string>
+    <string name="settings_report_stats_summary">%1$d clics envoyés · %2$d stations votées</string>
+    <string name="action_vote">Voter pour cette station</string>
+    <string name="action_voted">Votée</string>
+    <string name="vote_success">Vote enregistré — merci de soutenir le classement communautaire</string>
+    <string name="vote_failed">Échec du vote, vérifiez votre réseau et réessayez</string>
+    <string name="vote_already">Vous avez déjà voté pour cette station</string>
+    <string name="vote_disabled">L\'envoi à la communauté est désactivé ; activez-le dans Paramètres → Interaction</string>
     <string name="update_completed_incremental">Mise à jour incrémentale terminée</string>
     <string name="progress_incremental_update">Mise à jour incrémentale : synchronisation des changements</string>
     <string name="error_inc_update_need_full">Aucun jalon de synchronisation. Veuillez d\'abord effectuer une mise à jour complète de la base de données.</string>

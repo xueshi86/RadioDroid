@@ -37,9 +37,42 @@ public class ClickReporter {
     private static final String TAG = "AMA-Click";
     private static final long COOLDOWN_MS = 5000L;
 
+    /** 社区上报总开关（播放点击 + 点赞投票共用），关闭时不发任何社区请求 */
+    public static final String PREF_REPORTING_ENABLED = "report_click_counts";
+
+    /** 本机累计成功上报的播放点击次数（设置页可见性展示用，不含本地点击计数） */
+    private static final String PREF_REPORTED_CLICK_COUNT = "reported_click_count";
+
     private static final Map<String, Long> lastReportedAt = new ConcurrentHashMap<>();
 
     private ClickReporter() {
+    }
+
+    /**
+     * 社区上报总开关状态。关闭时播放点击与点赞投票都不发往社区。
+     */
+    public static boolean isReportingEnabled(Context context) {
+        if (context == null) {
+            return false;
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+                .getBoolean(PREF_REPORTING_ENABLED, true);
+    }
+
+    /**
+     * 本机已成功上报给社区的播放点击次数。
+     */
+    public static int getReportedClickCount(Context context) {
+        if (context == null) {
+            return 0;
+        }
+        return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+                .getInt(PREF_REPORTED_CLICK_COUNT, 0);
+    }
+
+    private static void countReportedClick(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
+        prefs.edit().putInt(PREF_REPORTED_CLICK_COUNT, prefs.getInt(PREF_REPORTED_CLICK_COUNT, 0) + 1).apply();
     }
 
     /**
@@ -54,7 +87,7 @@ public class ClickReporter {
         }
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
-        boolean enabled = prefs.getBoolean("report_click_counts", true);
+        boolean enabled = prefs.getBoolean(PREF_REPORTING_ENABLED, true);
         if (!enabled) {
             Log.d(TAG, "click reporting disabled by preference, skip: " + station.StationUuid);
             return;
@@ -63,6 +96,8 @@ public class ClickReporter {
         // 防双计：本次播放已通过 click 端点解析过链接（服务端已计数）
         if (Utils.lastResolveUsedClickEndpoint) {
             Utils.lastResolveUsedClickEndpoint = false;
+            // 服务端已完成计数，同样记入「本机已上报点击」统计
+            countReportedClick(context);
             Log.d(TAG, "click already counted via resolve endpoint, skip: " + station.StationUuid);
             return;
         }
@@ -100,6 +135,7 @@ public class ClickReporter {
                     try {
                         if (response.isSuccessful()) {
                             incrementLocalClick(context, stationUuid);
+                            countReportedClick(context);
                             Log.d(TAG, "click reported OK: " + stationUuid);
                         } else {
                             Log.d(TAG, "click report HTTP " + response.code() + ": " + stationUuid);

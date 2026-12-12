@@ -22,6 +22,7 @@
     <string name="action_label_equalizer">Equalizer</string>
     <string name="action_label_relay">Open</string>
     <string name="action_label_refresh">Refresh</string>
+    <string name="action_label_vote">Vote</string>
     <string name="detail_play_in_radiodroid">Play in RadioDroid</string>
 
     
@@ -380,9 +381,17 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_single_use_tags_desc_off">Rarely-used tags will not be shown</string>
     <string name="settings_single_use_tags_desc_on">Rarely-used tags will be shown</string>
 
-    <string name="settings_report_click_counts">Report play clicks</string>
-    <string name="settings_report_click_counts_on">Report station plays to radio-browser community (keeps click ranking fresh)</string>
-    <string name="settings_report_click_counts_off">Plays are not reported, local click count still works</string>
+    <string name="settings_report_click_counts">Report data to community</string>
+    <string name="settings_report_click_counts_on">Play clicks and votes are sent anonymously to radio-browser for community popularity ranking</string>
+    <string name="settings_report_click_counts_off">Nothing is sent to the community; voting buttons are disabled</string>
+    <string name="settings_report_stats_title">Community contribution</string>
+    <string name="settings_report_stats_summary">%1$d play clicks reported · %2$d stations voted for</string>
+    <string name="action_vote">Vote for this station</string>
+    <string name="action_voted">Voted</string>
+    <string name="vote_success">Voted — thanks for supporting the community ranking</string>
+    <string name="vote_failed">Vote failed, please check your network and try again</string>
+    <string name="vote_already">You already voted for this station</string>
+    <string name="vote_disabled">Community reporting is off; enable it in Settings → Interaction</string>
 
     <string name="settings_show_broken">Broken stations</string>
     <string name="settings_show_broken_on">Show broken stations in lists</string>

@@ -33,12 +33,12 @@
 <table align="center">
   <tr>
     <td align="center"><img src="docs/screenshots/player.png" width="220" alt="Full-screen player"><br><sub>Immersive player</sub></td>
-    <td align="center"><img src="docs/screenshots/favorites.png" width="220" alt="Favorites in grid view"><br><sub>Favorites, grid view</sub></td>
-    <td align="center"><img src="docs/screenshots/search.png" width="220" alt="Multi-criteria search"><br><sub>Search by country, language &amp; tag</sub></td>
+    <td align="center"><img src="docs/screenshots/favorites.png" width="220" alt="Favorites in list view"><br><sub>Favorites, list view</sub></td>
+    <td align="center"><img src="docs/screenshots/search.png" width="220" alt="Multi-criteria search"><br><sub>Search by country, language, tag &amp; keyword</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/stations.png" width="220" alt="Station list"><br><sub>Browse stations near you</sub></td>
-    <td align="center"><img src="docs/screenshots/history.png" width="220" alt="Track history"><br><sub>Track history</sub></td>
+    <td align="center"><img src="docs/screenshots/stations.png" width="220" alt="Top-clicked stations"><br><sub>Top-clicked stations</sub></td>
+    <td align="center"><img src="docs/screenshots/switch_station.png" width="220" alt="Switch station sheet"><br><sub>Switch stations without leaving the player</sub></td>
     <td align="center"><img src="docs/screenshots/themes.png" width="220" alt="Color schemes"><br><sub>8 color schemes</sub></td>
   </tr>
 </table>
