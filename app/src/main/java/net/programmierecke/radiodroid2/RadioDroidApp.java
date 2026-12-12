@@ -124,6 +124,9 @@ public class RadioDroidApp extends MultiDexApplication {
         // 后台执行，数据库尚未同步时自动跳过（与收藏/历史的补全逻辑互补）
         net.programmierecke.radiodroid2.station.StationSelfHealer.healAsync(this);
 
+        // 一次性清理已移除的 3 档手动缓冲偏好：缓冲已改为会话级全自动、不再记忆
+        cleanupLegacyBufferPreferences();
+
         UiModeManager uiModeManager = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         if (uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
             tvChannelManager = new TvChannelManager(this);
@@ -151,6 +154,25 @@ public class RadioDroidApp extends MultiDexApplication {
 
         maybeAutoIncrementalUpdate();
         maybeAutoCheckUpdate();
+    }
+
+    /**
+     * 一次性清理已废弃的按电台缓冲偏好。
+     * 3 档手动缓冲已移除，缓冲改为会话级全自动且不写入任何偏好；
+     * 旧键留着只会成为无主数据，因此标记迁移完成后批量删除。
+     */
+    private void cleanupLegacyBufferPreferences() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        if (prefs.getBoolean("adaptive_buffer_migration_done", false)) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith("station_buffer_strategy_") || key.startsWith("station_buffer_ms_")) {
+                editor.remove(key);
+            }
+        }
+        editor.putBoolean("adaptive_buffer_migration_done", true).apply();
     }
 
     /**

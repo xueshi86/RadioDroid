@@ -97,4 +97,22 @@ class StreamLiveInfoTest {
         assertEquals("Witwith", info.getArtist());
         assertEquals("Song", info.getTrack());
     }
+
+    @Test
+    void iHeartFieldFormat_spotBlockArtistNotKeptAsArtist() {
+        // iHeart 实际下发的字段串形如 title="End",artist="Spot Block",song_spot="T"...
+        // 串首是 title= 而不是 Spot Block，整串检测不命中，必须在解析后再复核拆出的艺术家
+        StreamLiveInfo info = parse("title=\"End\",artist=\"Spot Block\",song_spot=\"T\",MediaBaseId=\"0\"");
+        assertNotEquals("Spot Block", info.getArtist());
+        assertNotEquals("End", info.getTrack());
+        assertTrue(info.getTrack().contains("Spot Block"));
+    }
+
+    @Test
+    void quotedSpotBlock_stillDetectedAsProgramIdentifier() {
+        // 带引号/前置空白的标记不得绕过锚定匹配（曾因串首噪声被继续按「 - 」拆分）
+        StreamLiveInfo info = parse("\u00A0\"Spot Block - End\"");
+        assertNotEquals("Spot Block", info.getArtist());
+        assertTrue(info.getTrack().contains("Spot Block"));
+    }
 }

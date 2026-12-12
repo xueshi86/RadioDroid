@@ -349,6 +349,23 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
         return Math.max(0, bufferedMs) / 1000;
     }
 
+    /** 自适应网络质量：0 未知 / 1 良好 / 2 一般 / 3 较差 */
+    public int getAdaptiveQualityCode() {
+        return currentPlayer.getAdaptiveQualityCode();
+    }
+
+    public int getAdaptiveReasonCode() {
+        return currentPlayer.getAdaptiveReasonCode();
+    }
+
+    public boolean isAdaptivePulseActive() {
+        return currentPlayer.isAdaptivePulseActive();
+    }
+
+    public void seekToLiveEdge() {
+        playerThreadHandler.post(() -> currentPlayer.seekToLiveEdge());
+    }
+
     public boolean isLocal() {
         return currentPlayer.isLocal();
     }

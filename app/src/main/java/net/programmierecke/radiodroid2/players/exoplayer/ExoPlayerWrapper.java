@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.OptIn;
@@ -22,14 +23,15 @@ import androidx.preference.PreferenceManager;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.C;
 import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Metadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.common.Tracks;
 import androidx.media3.exoplayer.DefaultLoadControl;
-import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
@@ -48,18 +50,19 @@ import java.io.ByteArrayOutputStream;
 
 import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.Utils;
-import net.programmierecke.radiodroid2.station.BufferSettingsDialog;
-import net.programmierecke.radiodroid2.station.BufferStrategy;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.players.PlayerWrapper;
-import net.programmierecke.radiodroid2.players.loudness.LoudnessRenderersFactory;
+import net.programmierecke.radiodroid2.players.adaptive.AdaptiveBufferController;
+import net.programmierecke.radiodroid2.players.adaptive.AdaptiveParams;
 import net.programmierecke.radiodroid2.recording.RecordableListener;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import okhttp3.OkHttpClient;
 
@@ -70,8 +73,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     final private String TAG = "ExoPlayerWrapper";
 
-    /** 低内存机型（老/入门设备）最大缓冲上限（毫秒），仅压缩上限以免 OOM，不影响最小缓冲 */
-    private static final int LOW_RAM_MAX_BUFFER_MS = 15000;
+    /** 低内存机型的缓冲上限由自适应控制器在参数层钳制，这里不再单独维护上限常量 */
 
     private ExoPlayer player;
     private PlayListener stateListener;
@@ -83,6 +85,13 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     private String lastVorbisTitle;
 
     private DefaultBandwidthMeter bandwidthMeter;
+
+    /** 上一会话观测到的音频码率，作为新会话的码率先验；不落盘 */
+    private int lastKnownBitrateBps = 0;
+
+    /** 升档重建时需要复用的会话参数 */
+    private OkHttpClient lastHttpClient;
+    private String lastStationUuid = "";
 
     private volatile RecordableListener recordableListener;
 
@@ -108,11 +117,35 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     private Context context;
     private MediaSource audioSource;
 
-    // Current buffer strategy for this playback session
-    private BufferStrategy currentStrategy = BufferStrategy.LIGHT;
+    /** 会话级自适应缓冲控制器：不落盘、不记忆，换台即重置 */
+    private final AdaptiveBufferController adaptiveController = new AdaptiveBufferController();
+
+    /**
+     * 解码器看门狗：硬件解码器偶发「只吃缓冲不吐 PCM」（如部分骁龙设备上的
+     * c2.qti.aac.hw.decoder），表现为缓冲持续增长、位置始终不动、完全无声。
+     * 这类故障不能靠选择阶段预判，只能在播放阶段识别后，**仅对本次会话**改用软件解码器
+     * 重建一次播放器；识别不出来就继续用硬件解码（省电、延迟低）。
+     */
+    /** 缓冲充足（≥2.5 秒）却位置不动，说明数据没问题、卡在解码/输出 */
+    private static final long DECODER_WATCHDOG_MIN_BUFFER_MS = 2_500L;
+    /** 位置冻结持续该时长才判定为解码器卡死（起播正常解码会在 1~2 秒内出 PCM） */
+    private static final long DECODER_WATCHDOG_FROZEN_MS = 4_000L;
+    /**
+     * 判定「本机该编码硬解不可用」所需的最低缓冲量：比触发回退的门槛更高，
+     * 只有在数据非常充足、位置依然冻结时才把这台设备的该编码记进黑名单，
+     * 避免把一次慢起播误判成硬解不可用。
+     */
+    private static final long DECODER_WATCHDOG_BLACKLIST_MIN_BUFFER_MS = 5_000L;
+    /** 本会话已因解码器卡死切到软件解码（避免反复重建） */
+    private boolean audioSoftwareFallbackActive;
+    /** 本次会话因「本机该编码硬解不可用」的记忆而直接走软件解码的编码集合 */
+    @NonNull
+    private Set<String> sessionSoftwareOnlyAudioMimeTypes = Collections.emptySet();
+    private boolean decoderWatchdogFired;
+    private long watchdogLastPositionMs = -1L;
+    private long watchdogFrozenSince;
 
     private Runnable fullStopTask;
-    private Runnable playbackDelayRunnable;
     // 兜底轮询：STATE_READY 回调可能延迟/丢失（旧 Android 或特殊流），
     // 轮询检查播放器实际状态，READY 时补发 Playing 通知，避免"缓冲完成却一直静音"
     private Runnable readyPollRunnable;
@@ -138,18 +171,41 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         networkMonitorCallback = new ConnectivityManager.NetworkCallback() {
             @Override
             public void onAvailable(Network network) {
-                if (fullStopTask != null && player != null && audioSource != null) {
-                    Log.i(TAG, "Regained connection. Resuming playback.");
-
-                    cancelStopTask();
-
-                    player.setMediaSource(audioSource);
-                    player.prepare();
-                    player.setPlayWhenReady(true);
-                    // 与 playRemote 的兜底逻辑保持一致：网络恢复恢复播放后也启动轮询，
-                    // 避免 STATE_READY 回调延迟/丢失时长时间静音无 Playing 通知
-                    startReadyPolling(playSessionId);
+                adaptiveController.onConnectivityChanged(true);
+                if (playerThreadHandler == null) {
+                    playerThreadHandler = new Handler(Looper.getMainLooper());
                 }
+                // 网络回调运行在 ConnectivityThread，播放器只能在应用主线程访问，
+                // 必须切回主线程，否则会抛 "Player is accessed on the wrong thread" 崩溃
+                playerThreadHandler.post(() -> {
+                    if (player == null || audioSource == null) {
+                        return;
+                    }
+                    // registerNetworkCallback 注册后会立即回报一次当前网络，起播/正常播放
+                    // 期间也会走到这里。此时绝不能重新 setMediaSource/prepare：起播阶段重复
+                    // prepare 会重新配置解码器，硬件解码器（如 c2.qti.aac.hw.decoder）会在
+                    // 收到几帧后停住不再吐 PCM——正是「有缓冲、无声音、位置不动」的来源。
+                    if (fullStopTask == null) {
+                        return;
+                    }
+                    Log.i(TAG, "Regained connection, resume without dropping buffer if possible.");
+                    cancelStopTask();
+                    // 优先从现有缓冲续播：直接重连会把已蓄的缓冲全部丢弃，
+                    // 造成“网络刚恢复又断一次”的体验倒退。
+                    player.setPlayWhenReady(true);
+                    if (player.getPlaybackState() == Player.STATE_IDLE
+                            || getBufferedMs() < 1000L) {
+                        player.setMediaSource(audioSource);
+                        player.prepare();
+                        player.setPlayWhenReady(true);
+                    }
+                    startReadyPolling(playSessionId);
+                });
+            }
+
+            @Override
+            public void onLost(@NonNull Network network) {
+                adaptiveController.onConnectivityChanged(false);
             }
         };
         // 两参版本 API 21+ 即可用（三参 Handler 重载为 API 26+），回调默认经主线程 Handler 派发
@@ -211,50 +267,47 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             }, 100);
         }
 
-        // Get per-station buffer strategy
-        BufferStrategy strategy = BufferSettingsDialog.getStationStrategy(context, stationUuid);
-        currentStrategy = strategy;
-        Log.i(TAG, "playRemote: stationUuid=" + stationUuid + ", strategy=" + strategy.name()
-                + ", minBufferMs=" + strategy.minBufferMs + ", maxBufferMs=" + strategy.maxBufferMs);
+        // 会话级自适应缓冲：不读偏好、不记忆；先验只取当前设备/网络条件
+        isHls = Utils.urlIndicatesHlsStream(streamUrl);
+        boolean lowRam = isLowRamDevice();
+        boolean metered = isMeteredNetwork();
+        boolean bluetooth = isBluetoothOutput();
+        adaptiveController.onSessionStart(lowRam, metered, bluetooth, isHls, lastKnownBitrateBps);
+        // 解码器看门狗按会话重置：换台后重新信任硬件解码器
+        audioSoftwareFallbackActive = false;
+        decoderWatchdogFired = false;
+        watchdogLastPositionMs = -1L;
+        watchdogFrozenSince = 0L;
+        Log.i(TAG, "playRemote: adaptive session start, hls=" + isHls + ", lowRam=" + lowRam
+                + ", metered=" + metered + ", bluetooth=" + bluetooth
+                + ", params=" + adaptiveController.buildParams());
 
-        int minBufferMs;
-        int maxBufferMs;
-        int bufferForPlaybackMs;
-        int bufferForPlaybackAfterRebufferMs;
+        this.lastHttpClient = httpClient;
+        this.lastStationUuid = stationUuid;
 
-        // All strategies use fixed parameters
-        bufferForPlaybackMs = strategy.bufferForPlaybackMs;
-        bufferForPlaybackAfterRebufferMs = strategy.bufferForPlaybackAfterRebufferMs;
-        minBufferMs = strategy.minBufferMs;
-        maxBufferMs = strategy.maxBufferMs;
+        createAndPreparePlayer(httpClient, stationUuid, sessionId, adaptiveController.buildParams());
 
-        // 低内存机型（老/入门设备）适配：仅压缩缓冲上限以降低内存占用与 OOM 风险，
-        // 且不低于该策略自身的最小缓冲（如 EXTREME 的 min 为 30 秒），保证参数合法、
-        // 不削弱策略本身的抗抖动能力。普通设备保持原有基准不变。
-        // （isLowRamDevice 需 API 19+，minSdk 23 起无需再判版本）
-        int effectiveMaxBufferMs = maxBufferMs;
-        ActivityManager activityManager =
-                (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        if (activityManager != null && activityManager.isLowRamDevice()
-                && maxBufferMs > LOW_RAM_MAX_BUFFER_MS) {
-            effectiveMaxBufferMs = Math.max(minBufferMs, LOW_RAM_MAX_BUFFER_MS);
-            Log.i(TAG, "Low RAM device: max buffer reduced from " + maxBufferMs
-                    + "ms to " + effectiveMaxBufferMs + "ms");
-        }
+        registerNetworkMonitor(context);
+        startAdaptiveTicking();
 
+        // State changed will be called when audio session id is available.
+    }
+
+    /**
+     * 构建并准备播放器。自适应控制器升档时会用新参数重建播放器，
+     * 重建只发生在音频已经中断（缓冲/停滞超时）时，代价可接受。
+     */
+    private void createAndPreparePlayer(OkHttpClient httpClient, String stationUuid,
+                                        int sessionId, AdaptiveParams params) {
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                        minBufferMs,
-                        effectiveMaxBufferMs,
-                        bufferForPlaybackMs,
-                        bufferForPlaybackAfterRebufferMs
-                )
+                .setBufferDurationsMs(2500, 50000, 2500, 2500)
                 .build();
 
         // 解码优化（均可回退到历史行为）：
         //  - 硬解优先：默认开启，硬件解码器排前，初始化失败由 ExoPlayer 内建 fallback 自动换下一个候选；
         //  - 音频卸载：实验性开关，默认关闭，仅 Android 10+ 且用户手动开启时启用。
-        // 两者任一关闭时不注入自定义 RenderersFactory，播放器行为与历史版本完全一致。
+        // RenderersFactory 始终使用本项目的实现：它必须关掉系统 LoudnessCodecController，
+        // 否则 Android 15+ 上每次停止播放都会泄漏一个解码器实例（详见 RadioRenderersFactory）。
         SharedPreferences prefsBuild =
                 PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         boolean hardwareFirst = prefsBuild.getBoolean("settings_hardware_decoder_first", true);
@@ -271,18 +324,22 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(context)
                 .setLoadControl(loadControl);
-        if (hardwareFirst || loudnessLeveling) {
-            // 响度均衡需要自定义音频链，直接用其 RenderersFactory 承载（它继承
-            // DefaultRenderersFactory，硬解选择器仍可照常配置）
-            DefaultRenderersFactory renderersFactory = loudnessLeveling
-                    ? new LoudnessRenderersFactory(context, stationUuid)
-                    : new DefaultRenderersFactory(context);
-            if (hardwareFirst) {
-                renderersFactory.setMediaCodecSelector(new HardwareFirstMediaCodecSelector());
-                renderersFactory.setEnableDecoderFallback(true);
-            }
-            playerBuilder.setRenderersFactory(renderersFactory);
+        RadioRenderersFactory renderersFactory =
+                new RadioRenderersFactory(context, stationUuid, loudnessLeveling);
+        // 本机已确认硬解不可用的音频编码：命中即直接软件解码，不再先试硬件
+        sessionSoftwareOnlyAudioMimeTypes = hardwareFirst
+                ? DecoderCompatibilityStore.softwareOnlyAudioMimeTypes(context)
+                : Collections.emptySet();
+        // 用户关闭「硬解优先」时用系统默认顺序；看门狗回退优先于该设置，否则回退会失效
+        if (hardwareFirst || audioSoftwareFallbackActive) {
+            // 把「本机该编码硬解不可用」的记忆交给选择器：命中的编码直接走软件候选，
+            // 不再每次起播都先试硬件、等看门狗超时后才回落（那会让每个同类电台白等数秒）
+            renderersFactory.setMediaCodecSelector(audioSoftwareFallbackActive
+                    ? HardwareFirstMediaCodecSelector.softwareAudioFirst()
+                    : new HardwareFirstMediaCodecSelector(false, sessionSoftwareOnlyAudioMimeTypes));
+            renderersFactory.setEnableDecoderFallback(true);
         }
+        playerBuilder.setRenderersFactory(renderersFactory);
         player = playerBuilder.build();
         if (audioOffload) {
             // Media3 1.9+ 起 offload 改由 TrackSelectionParameters.AudioOffloadPreferences 控制
@@ -312,8 +369,6 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             playerThreadHandler = new Handler(Looper.getMainLooper());
         }
 
-        isHls = Utils.urlIndicatesHlsStream(streamUrl);
-
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
         final int retryTimeout = prefs.getInt("settings_retry_timeout", 10);
         final int retryDelay = prefs.getInt("settings_retry_delay", 100);
@@ -329,52 +384,65 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             audioSource = new ProgressiveMediaSource.Factory(dataSourceFactory)
                     .setLoadErrorHandlingPolicy(new CustomLoadErrorHandlingPolicy())
                     .createMediaSource(MediaItem.fromUri(Uri.parse(streamUrl)));
-            player.setMediaSource(audioSource);
-            player.prepare();
         } else {
             audioSource = new HlsMediaSource.Factory(dataSourceFactory)
                     .setLoadErrorHandlingPolicy(new CustomLoadErrorHandlingPolicy())
                     .createMediaSource(MediaItem.fromUri(Uri.parse(streamUrl)));
-            player.setMediaSource(audioSource);
-            player.prepare();
         }
+        player.setMediaSource(audioSource);
+        player.prepare();
 
         // 静音启动，渐入由 PlayerService 统一控制
         player.setVolume(0f);
 
-        // Real-time delay before playback starts.
-        // bufferForPlaybackMs is media-time (how much audio duration to buffer),
-        // not wall-clock time. For low-bitrate streams (e.g., 32kbps), 10s of audio
-        // is only ~40KB and can be downloaded in under 1 second. So we add a real-time
-        // delay to ensure the player buffers for the intended duration before playing.
-        int playbackDelayMs = bufferForPlaybackMs;
-        cancelPlaybackDelay();
+        // 不再用墙钟等待模拟缓冲：起播门槛交给 ExoPlayer 的媒体时长阈值（bufferForPlaybackMs），
+        // 韧性由后台缓冲增长与重缓冲阈值承担，避免“网络再好也要干等 10/30 秒”。
+        player.setPlayWhenReady(true);
+        // 兜底轮询：STATE_READY 回调可能延迟/丢失（旧 Android 或特殊流），READY 时补发 Playing，
+        // 避免"缓冲完成却一直静音"。
+        startReadyPolling(sessionId);
+    }
 
-        player.setPlayWhenReady(false); // Don't play yet, just buffer
+    private boolean isLowRamDevice() {
+        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        return am != null && am.isLowRamDevice();
+    }
 
-        playbackDelayRunnable = () -> {
-            if (playSessionId != sessionId) return;
-            if (player != null) {
-                // 启动前始终强制静音：音量统一由 PlayerService 在 STATE_READY → Playing
-                // 回调后通过 fadeInVolume 控制。若此处不静音，切换电台时旧 fade-in 任务
-                // 命中新播放器后，新 ExoPlayer 会以非零音量启动一帧（残留爆音）。
-                player.setVolume(0f);
-                player.setPlayWhenReady(true);
-                // 正常路径：Playing 由 STATE_READY 回调（AudioTrack 真正启动）触发，
-                // 避免提前渐入音量导致启动爆音被放大。
-                // 兜底：部分旧 Android（如 5.x）或特殊流上 STATE_READY 回调可能延迟/丢失，
-                // 若长期无 Playing 通知则轮询检查播放器实际状态，READY 时补发 Playing，
-                // 避免"缓冲完成却一直静音"。轮询同样只在 READY 后通知，不会提前渐入，
-                // 不会重新引入爆音（PlayerService 幂等守卫自动去重）。
-                startReadyPolling(sessionId);
+    private boolean isMeteredNetwork() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return false;
             }
-            playbackDelayRunnable = null;
-        };
-        playerThreadHandler.postDelayed(playbackDelayRunnable, playbackDelayMs);
+            Network network = cm.getActiveNetwork();
+            if (network == null) {
+                return false;
+            }
+            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+            return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
-        registerNetworkMonitor(context);
-
-        // State changed will be called when audio session id is available.
+    private boolean isBluetoothOutput() {
+        try {
+            android.media.AudioManager am =
+                    (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) {
+                return false;
+            }
+            for (android.media.AudioDeviceInfo device : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int type = device.getType();
+                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     @Override
@@ -383,6 +451,8 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         cancelStopTask();
         cancelPlaybackDelay();
+        stopAdaptiveTicking();
+        adaptiveController.onSessionEnd();
 
         if (player != null) {
             unregisterNetworkMonitor(context);
@@ -398,6 +468,8 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         cancelStopTask();
         cancelPlaybackDelay();
+        stopAdaptiveTicking();
+        adaptiveController.onSessionEnd();
 
         if (player != null) {
             unregisterNetworkMonitor(context);
@@ -407,6 +479,13 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         }
 
         stopRecording();
+
+        // 播放器内部主动停止（错误/放弃/断网超时）时，向上层补发 Idle：
+        // 否则 RadioPlayer.playState 永远停在 Playing，服务的 isPlaying() 恒为 true，
+        // 界面按钮一直显示「正在播放」却无声——正是用户反馈的「卡在这里」
+        if (stateListener != null) {
+            stateListener.onStateChanged(PlayState.Idle);
+        }
     }
 
     @Override
@@ -422,6 +501,204 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         }
 
         return 0;
+    }
+
+    public void onBufferedTick(long bufferedMs) {
+        if (checkDecoderWatchdog(bufferedMs)) {
+            // 已触发重建：本次 tick 的旧实例判定没有意义
+            return;
+        }
+        long positionMs = player != null ? player.getCurrentPosition() : 0L;
+        adaptiveController.onBufferTick(bufferedMs, positionMs);
+        // 升档次数用尽后仍长时间无数据：上游已死，停止播放并提示，
+        // 而不是维持「正在播放却无声」的假播放状态
+        if (adaptiveController.consumeGiveUpRequest()) {
+            Log.w(TAG, "Adaptive: unrecoverable buffering, giving up playback");
+            stop();
+            stateListener.onPlayerError(R.string.adaptive_station_unplayable);
+            return;
+        }
+        if (adaptiveController.consumeEscalationRequest()) {
+            restartWithEscalatedBuffer();
+        }
+    }
+
+    /** 会话期间每 2 秒驱动一次自适应检测；暂停/停止后立即取消，不产生后台耗电 */
+    private final Handler adaptiveTickHandler = new Handler(Looper.getMainLooper());
+    private final Runnable adaptiveTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!adaptiveController.isSessionActive()) {
+                return;
+            }
+            onBufferedTick(getBufferedMs());
+            if (adaptiveController.isSessionActive()) {
+                adaptiveTickHandler.postDelayed(this, 2000);
+            }
+        }
+    };
+
+    private void startAdaptiveTicking() {
+        adaptiveTickHandler.removeCallbacks(adaptiveTick);
+        adaptiveTickHandler.postDelayed(adaptiveTick, 2000);
+    }
+
+    private void stopAdaptiveTicking() {
+        adaptiveTickHandler.removeCallbacks(adaptiveTick);
+    }
+
+    /**
+     * 解码器看门狗：缓冲在涨（网络没问题）但播放位置长期不动，说明解码器不吐 PCM。
+     * 命中后本会话改用软件解码器重建一次，恢复正常播放；未命中则继续使用硬件解码。
+     *
+     * @return true 表示已触发重建，调用方应放弃本次 tick 的后续判定
+     */
+    private boolean checkDecoderWatchdog(long bufferedMs) {
+        if (decoderWatchdogFired || player == null) {
+            return false;
+        }
+        if (bufferedMs < DECODER_WATCHDOG_MIN_BUFFER_MS) {
+            // 缓冲都不够，位置不动是网络问题，不是解码器问题
+            watchdogFrozenSince = 0L;
+            return false;
+        }
+        final String audioMimeType = currentAudioMimeType();
+        if (audioMimeType != null && sessionSoftwareOnlyAudioMimeTypes.contains(audioMimeType)) {
+            // 本会话本来就在用软件解码（本机该编码硬解不可用），位置不动只可能是网络/流的问题，
+            // 再判「硬件解码器卡死」只会多一次无意义的重建
+            watchdogFrozenSince = 0L;
+            return false;
+        }
+        final long positionMs = player.getCurrentPosition();
+        final long now = SystemClock.elapsedRealtime();
+        if (positionMs > watchdogLastPositionMs + 200L) {
+            watchdogLastPositionMs = positionMs;
+            watchdogFrozenSince = 0L;
+            return false;
+        }
+        if (watchdogFrozenSince == 0L) {
+            watchdogFrozenSince = now;
+            return false;
+        }
+        if (now - watchdogFrozenSince < DECODER_WATCHDOG_FROZEN_MS) {
+            return false;
+        }
+
+        decoderWatchdogFired = true;
+        audioSoftwareFallbackActive = true;
+        Log.w(TAG, "Decoder watchdog: buffered=" + bufferedMs + "ms but position frozen at "
+                + positionMs + "ms for " + (now - watchdogFrozenSince) + "ms, "
+                + "rebuilding this session with software audio decoder");
+        // 数据非常充足却依然不吐 PCM：这不是网络问题，认定本机该编码硬解不可用。
+        // 记住后，之后所有该编码的电台在创建解码器时就直接走软件解码，不再逐个电台试错。
+        if (context != null && bufferedMs >= DECODER_WATCHDOG_BLACKLIST_MIN_BUFFER_MS) {
+            DecoderCompatibilityStore.markHardwareBroken(context, audioMimeType);
+        }
+        rebuildPlayer();
+        return true;
+    }
+
+    /** 当前选中音轨的编码格式（如 audio/mp4a-latm），用于按编码记住硬解不可用 */
+    @Nullable
+    private String currentAudioMimeType() {
+        if (player == null) {
+            return null;
+        }
+        for (Tracks.Group group : player.getCurrentTracks().getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_AUDIO) {
+                continue;
+            }
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSelected(i)) {
+                    continue;
+                }
+                final Format format = group.getTrackFormat(i);
+                if (format.sampleMimeType != null) {
+                    return format.sampleMimeType;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 升档重建：只在音频已经中断（缓冲/停滞超时）时触发，此时用户本来就听不到声音，
+     * 重建代价（一次重连）可接受；重建后沿用同一会话 id 与录音监听。
+     */
+    private void restartWithEscalatedBuffer() {
+        Log.i(TAG, "Rebuilding player with adaptive params, level=" + adaptiveController.getEscalationLevel()
+                + ", params=" + adaptiveController.buildParams());
+        rebuildPlayer();
+    }
+
+    /** 用当前会话参数重建播放器（升档、解码器回退、回到直播边缘共用） */
+    private void rebuildPlayer() {
+        if (player == null || playSessionId <= 0) {
+            return;
+        }
+        final int sessionId = playSessionId;
+
+        if (fullStopTask != null) {
+            cancelStopTask();
+        }
+
+        player.setVolume(0f);
+        player.setPlayWhenReady(false);
+        final ExoPlayer oldPlayer = player;
+        player = null;
+        if (playerThreadHandler == null) {
+            playerThreadHandler = new Handler(Looper.getMainLooper());
+        }
+        playerThreadHandler.postDelayed(() -> {
+            oldPlayer.stop();
+            oldPlayer.release();
+        }, 100);
+
+        adaptiveController.onPlayerRecreated();
+        // 新实例的播放位置从头开始，看门狗的冻结计时必须重置
+        watchdogLastPositionMs = -1L;
+        watchdogFrozenSince = 0L;
+        createAndPreparePlayer(lastHttpClient, lastStationUuid, sessionId, adaptiveController.buildParams());
+        startReadyPolling(sessionId);
+    }
+
+    @Override
+    public int getAdaptiveQualityCode() {
+        switch (adaptiveController.getQuality()) {
+            case GOOD:
+                return 1;
+            case FAIR:
+                return 2;
+            case POOR:
+                return 3;
+            case UNKNOWN:
+            default:
+                return 0;
+        }
+    }
+
+    @Override
+    public int getAdaptiveReasonCode() {
+        return adaptiveController.getReason().ordinal();
+    }
+
+    @Override
+    public boolean isAdaptivePulseActive() {
+        return adaptiveController.isPulseActive();
+    }
+
+    @Override
+    public void seekToLiveEdge() {
+        if (player == null) {
+            return;
+        }
+        if (isHls) {
+            player.seekToDefaultPosition();
+            player.setPlayWhenReady(true);
+        } else {
+            // 渐进式直播流没有可 seek 的窗口，用一次受控重连回到直播边缘
+            restartWithEscalatedBuffer();
+        }
     }
 
     @Override
@@ -748,10 +1025,6 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     private void cancelPlaybackDelay() {
         cancelReadyPolling();
-        if (playbackDelayRunnable != null) {
-            playerThreadHandler.removeCallbacks(playbackDelayRunnable);
-            playbackDelayRunnable = null;
-        }
     }
 
     /**
@@ -803,6 +1076,13 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     @Override
     public void onPlayerErrorChanged(PlaybackException error) {
         if (error != null) {
+            // 地址失效类错误单独标记，便于界面说明“电台可能已失效”，而不是笼统的网络错误
+            if (error.getCause() instanceof HttpDataSource.InvalidResponseCodeException) {
+                int responseCode = ((HttpDataSource.InvalidResponseCodeException) error.getCause()).responseCode;
+                if (responseCode == 404 || responseCode == 410) {
+                    adaptiveController.onUrlInvalid();
+                }
+            }
             // 无论 fullStopTask 是否为空，只要发生不可恢复的错误，都应停止播放并报告错误。
             // 之前的逻辑只处理 fullStopTask != null 的情况（网络断开），导致服务器返回错误码
             // 或 TLS 握手失败等场景下 ExoPlayer 静默停在错误状态，用户无提示且无声音。
@@ -839,6 +1119,16 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             if (exception instanceof HttpDataSource.InvalidContentTypeException) {
                 stateListener.onPlayerError(R.string.error_play_stream);
                 return C.TIME_UNSET; // Immediately surface error if we cannot play content type
+            }
+
+            // 地址失效（404/410）重试没有意义：标记为 URL 失效，交由界面提示，
+            // 同时停止重试，避免在弱网下反复打远端服务器。
+            if (exception instanceof HttpDataSource.InvalidResponseCodeException) {
+                int responseCode = ((HttpDataSource.InvalidResponseCodeException) exception).responseCode;
+                if (responseCode == 404 || responseCode == 410) {
+                    adaptiveController.onUrlInvalid();
+                    return C.TIME_UNSET;
+                }
             }
 
             if (!Utils.hasAnyConnection(context)) {
@@ -880,13 +1170,24 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             switch (playbackState) {
                 case Player.STATE_READY:
                     cancelStopTask();
+                    adaptiveController.onReady();
+                    if (player != null && player.getAudioFormat() != null
+                            && player.getAudioFormat().bitrate > 0) {
+                        lastKnownBitrateBps = player.getAudioFormat().bitrate;
+                        adaptiveController.onAudioBitrate(lastKnownBitrateBps);
+                    }
                     // 仅在真正开始出声（playWhenReady）时通知 Playing，避免过早触发闹钟音量交接后被后续逻辑覆盖
                     if (lastPlayWhenReady && stateListener != null) {
                         stateListener.onStateChanged(PlayState.Playing);
                     }
                     break;
                 case Player.STATE_BUFFERING:
+                    adaptiveController.onBuffering(true);
                     stateListener.onStateChanged(PlayState.PrePlaying);
+                    break;
+                case Player.STATE_ENDED:
+                case Player.STATE_IDLE:
+                    adaptiveController.onBuffering(false);
                     break;
             }
 
@@ -924,7 +1225,8 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         @Override
         public void onBandwidthEstimate(@NonNull EventTime eventTime, int totalLoadTimeMs, long totalBytesLoaded, long bitrateEstimate) {
-            // Not used - all strategies use fixed buffer parameters
+            if (playSessionId != sessionId) return;
+            adaptiveController.onBandwidthEstimate(bitrateEstimate);
         }
 
         @Override

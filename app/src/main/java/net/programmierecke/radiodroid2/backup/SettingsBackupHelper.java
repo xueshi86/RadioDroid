@@ -81,7 +81,9 @@ public final class SettingsBackupHelper {
             // 不允许混入设置备份文件
             "station_notes",
             // 收藏电台：走独立的收藏备份文件（M3U）导入导出，不再混入设置备份文件
-            "favourites"
+            "favourites",
+            // 一次性默认值迁移标记（v1.17 指示灯呼吸默认关闭）：只在首次启动判断一次
+            "network_indicator_pulse_default_off"
     ));
 
     private SettingsBackupHelper() {
@@ -218,20 +220,10 @@ public final class SettingsBackupHelper {
                 continue;
             }
             // 收听统计也不是普通设置项：按来源桶合并（同一来源取较大值，幂等不累积），
-            // 而不是整体替换。先校验后落盘：非法文件在此抛异常，任何设置都不会被写入
+            // 而不是整体替换。统计解析采用宽容策略，个别异常条目不会阻断其余设置导入
             if ("station_listen_stats".equals(key)) {
                 if ("string".equals(item.optString("type", ""))) {
                     statsJson = item.optString("value", null);
-                    if (statsJson != null && !statsJson.trim().isEmpty()) {
-                        Context appContext = context.getApplicationContext();
-                        if (appContext instanceof RadioDroidApp) {
-                            try {
-                                ((RadioDroidApp) appContext).getListenStatsManager().validateImported(statsJson);
-                            } catch (IllegalArgumentException e) {
-                                throw new IOException("Invalid listen stats data", e);
-                            }
-                        }
-                    }
                 }
                 continue;
             }
@@ -291,7 +283,7 @@ public final class SettingsBackupHelper {
             }
         }
 
-        // 合并收听统计：按来源桶取较大值（validateImported 已在写盘前校验过，此处不会失败）
+        // 合并收听统计：按来源桶取较大值；宽容解析，异常条目只跳过，不阻断设置导入
         if (statsJson != null && !statsJson.trim().isEmpty()) {
             Context appContext = context.getApplicationContext();
             if (appContext instanceof RadioDroidApp) {

@@ -163,7 +163,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     /**
      * 响度均衡开关切换后的播放器重建任务。
      *
-     * <p>是否挂响度处理器由 `LoudnessRenderersFactory` 在**创建播放器时**决定，运行中的播放器
+     * <p>是否挂响度处理器由 `RadioRenderersFactory` 在**创建播放器时**决定，运行中的播放器
      * 无法追加处理器。若开关切到"开"却不重建，本台会处于"开关已开、日志已打、实际零效果"
      * 的状态，必须切一次台才生效——静默失效，最难发现。因此开关变化时用同一台重走一次
      * 播放流程（`playRemote` 会新建 ExoPlayer 并按最新偏好装配音频链）。
@@ -563,6 +563,37 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                 return radioPlayer.getBufferedSeconds();
             }
             return 0;
+        }
+
+        @Override
+        public int getAdaptiveQuality() throws RemoteException {
+            if (radioPlayer != null) {
+                return radioPlayer.getAdaptiveQualityCode();
+            }
+            return 0;
+        }
+
+        @Override
+        public int getAdaptiveReason() throws RemoteException {
+            if (radioPlayer != null) {
+                return radioPlayer.getAdaptiveReasonCode();
+            }
+            return 0;
+        }
+
+        @Override
+        public boolean isAdaptivePulseActive() throws RemoteException {
+            if (radioPlayer != null) {
+                return radioPlayer.isAdaptivePulseActive();
+            }
+            return false;
+        }
+
+        @Override
+        public void seekToLiveEdge() throws RemoteException {
+            if (radioPlayer != null) {
+                radioPlayer.seekToLiveEdge();
+            }
         }
 
         @Override

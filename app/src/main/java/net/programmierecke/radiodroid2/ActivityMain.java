@@ -222,6 +222,14 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         if (sharedPref == null) {
             PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
             sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
+            // v1.17：「图标呼吸提示」默认改为关闭。旧版本首次启动时已把 true 写进默认值，
+            // 这里一次性清掉该键，让新默认值对老用户同样生效（之后手动开启会正常保存）
+            if (!sharedPref.getBoolean("network_indicator_pulse_default_off", false)) {
+                sharedPref.edit()
+                        .remove("network_indicator_pulse")
+                        .putBoolean("network_indicator_pulse_default_off", true)
+                        .apply();
+            }
         }
         setTheme(Utils.getThemeResId(this));
         // 预设配色：在 setTheme 之后、setContentView 之前叠加，保证窗口底色/顶栏/播放条等一次到位
@@ -844,8 +852,9 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
  */
 
         if (menuItemCast != null) {
-            // DLNA 在 play/free 两个 flavor 都可用，因此不再依赖 Cast SDK 是否可用
-            menuItemCast.setVisible(sharedPref.getBoolean("toolbar_show_cast", true));
+            // 投屏属于播放操作：只在电台相关页面显示，设置页等页面隐藏，避免误导
+            menuItemCast.setVisible(selectedMenuItem != R.id.nav_item_settings
+                    && sharedPref.getBoolean("toolbar_show_cast", true));
         }
 
         return true;
@@ -862,8 +871,9 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
 
         menuItemRandomPlay.setVisible(selectedMenuItem == R.id.nav_item_stations && sharedPref.getBoolean("toolbar_show_random_play", true));
         if (menuItemCast != null) {
-            // DLNA 在 play/free 两个 flavor 都可用，因此不再依赖 Cast SDK 是否可用
-            menuItemCast.setVisible(sharedPref.getBoolean("toolbar_show_cast", true));
+            // 投屏属于播放操作：只在电台相关页面显示，设置页等页面隐藏，避免误导
+            menuItemCast.setVisible(selectedMenuItem != R.id.nav_item_settings
+                    && sharedPref.getBoolean("toolbar_show_cast", true));
         }
 
         return super.onPrepareOptionsMenu(menu);

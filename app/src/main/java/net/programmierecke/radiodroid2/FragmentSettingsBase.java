@@ -169,6 +169,8 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected ActivityResultLauncher<Uri> importTreePickerLauncher;
     /** 备用导入方案（小米等厂商）挂起状态：文件夹选择结果返回后续跑对应类型的列表展示 */
     protected String pendingImportExtension;
+    /** 备用导入方案挂起状态：文件名特征（区分同为 .json 的设置备份与备注备份） */
+    protected String pendingImportFileNameHint;
     protected ImportUriConsumer pendingImportConsumer;
     protected Runnable pendingImportSafAction;
 
@@ -189,6 +191,19 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     protected void importFromTreeOrPicker(@NonNull String extension,
                                           @NonNull ImportUriConsumer importAction,
                                           @NonNull Runnable safAction) {
+        importFromTreeOrPicker(extension, null, importAction, safAction);
+    }
+
+    /**
+     * 同上，附带文件名特征过滤：设置备份与电台备注备份扩展名相同，
+     * 选文件时必须只列各自类型的备份，避免互相混入选错文件。
+     *
+     * @param fileNameHint 文件名特征（如 "Settings"、"Notes"），为 null 时只按扩展名过滤
+     */
+    protected void importFromTreeOrPicker(@NonNull String extension,
+                                          @Nullable String fileNameHint,
+                                          @NonNull ImportUriConsumer importAction,
+                                          @NonNull Runnable safAction) {
         if (!DocumentPicker.needsAltImportFlow()) {
             safAction.run();
             return;
@@ -197,14 +212,15 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
         final Uri treeUri = DocumentPicker.getImportTreeUri(appContext);
         if (treeUri != null) {
             List<DocumentPicker.BackupDocument> files =
-                    DocumentPicker.listTreeBackups(appContext, treeUri, extension);
+                    DocumentPicker.listTreeBackups(appContext, treeUri, extension, fileNameHint);
             if (!files.isEmpty()) {
-                showTreeImportListDialog(extension, importAction, files, safAction);
+                showTreeImportListDialog(extension, fileNameHint, importAction, files, safAction);
                 return;
             }
         }
         // 首次使用备用方案（或记住的文件夹里没有对应类型文件）：选一次备份文件夹
         pendingImportExtension = extension;
+        pendingImportFileNameHint = fileNameHint;
         pendingImportConsumer = importAction;
         pendingImportSafAction = safAction;
         if (importTreePickerLauncher != null) {
@@ -216,6 +232,7 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
 
     /** 备用方案的应用内文件列表对话框：点选即导入，可更换文件夹或退回系统选择器。 */
     protected void showTreeImportListDialog(@NonNull String extension,
+                                            @Nullable String fileNameHint,
                                             @NonNull ImportUriConsumer importAction,
                                             @NonNull List<DocumentPicker.BackupDocument> files,
                                             @NonNull Runnable safAction) {
@@ -229,6 +246,7 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
                 .setNeutralButton(R.string.import_backup_pick_folder, (dialog, which) -> {
                     // 更换备份文件夹：重新走一次文件夹选择并续跑当前导入类型
                     pendingImportExtension = extension;
+                    pendingImportFileNameHint = fileNameHint;
                     pendingImportConsumer = importAction;
                     pendingImportSafAction = safAction;
                     if (importTreePickerLauncher != null) {
@@ -242,6 +260,7 @@ public abstract class FragmentSettingsBase extends PreferenceFragmentCompat {
     /** 清理备用导入方案的挂起状态（文件夹选择结果返回后由 FragmentSettings 调用）。 */
     protected void clearPendingImportState() {
         pendingImportExtension = null;
+        pendingImportFileNameHint = null;
         pendingImportConsumer = null;
         pendingImportSafAction = null;
     }

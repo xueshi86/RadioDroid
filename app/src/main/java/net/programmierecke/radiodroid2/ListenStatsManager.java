@@ -46,7 +46,8 @@ import java.util.regex.Pattern;
  *
  * <p>持久化在默认 SharedPreferences（键 station_listen_stats）中，随设置导出；
  * 导入经 {@link #mergeImported(String)} 统一入口（本地导入与 WebDAV 恢复共用），
- * 在锁内解析-合并-落盘，避免与播放结算并发写丢失数据。</p>
+ * 在锁内解析-合并-落盘，避免与播放结算并发写丢失数据。导入采用宽容解析：
+ * 越界/超长条目单独跳过或截断，不会因为个别异常记录拒绝整个设置备份。</p>
  */
 public class ListenStatsManager {
 
@@ -107,15 +108,19 @@ public class ListenStatsManager {
      * 本机桶记录条数上限。统计数据自安装起累计且没有天然上限，UUID 变化或失效电台会让条目
      * 只增不减，进而放大每分钟全量序列化写盘、内存占用与设置备份体积。
      * 超过上限时淘汰累计收听最少的条目（正在播放的电台始终保留）。
-     * 导入文件中出现超出上限的桶视为异常文件整体拒绝（合法导出必然 ≤ 上限）。
+     * 导入文件中超出上限的条目与桶按宽容策略忽略，不影响其余数据。
      */
     private static final int MAX_ENTRIES = 500;
 
     /** 导入 JSON 大小上限（约 4 MiB；20 桶 × 500 条约 1.2 MB，留余量）。 */
     private static final int MAX_IMPORT_CHARS = 4 * 1024 * 1024;
 
-    /** 来源桶数量软上限：文件中桶数超过即视为异常整体拒绝（来源数仅由导入行为驱动）。 */
+    /** 来源桶数量上限：导入时超出上限的桶忽略，避免异常文件撑大内存与备份。 */
     private static final int MAX_BUCKETS = 50;
+
+    /** 单条记录名称/图标地址长度上限：超长内嵌 data URI 图标会撑大备份文件，统一截断。 */
+    private static final int MAX_ENTRY_NAME_LENGTH = 500;
+    private static final int MAX_ENTRY_ICON_LENGTH = 2000;
 
     /** 单条秒数合理上限（约 10 年连续收听），防御手改/恶意文件。 */
     private static final long MAX_ENTRY_SECONDS = 10L * 365 * 24 * 3600;
@@ -222,21 +227,21 @@ public class ListenStatsManager {
             Entry entry = local.entries.get(stationUuid);
             if (entry == null) {
                 entry = new Entry(stationUuid,
-                        stationName != null ? stationName : "",
-                        stationIconUrl != null ? stationIconUrl : "",
+                        clampText(stationName, MAX_ENTRY_NAME_LENGTH),
+                        clampText(stationIconUrl, MAX_ENTRY_ICON_LENGTH),
                         0);
                 local.entries.put(stationUuid, entry);
                 changed = true;
             } else {
                 // 名称/图标以最近一次播放为准，电台改名后统计列表同步更新
-                if (stationName != null && !stationName.isEmpty()
-                        && !stationName.equals(entry.stationName)) {
-                    entry.stationName = stationName;
+                String safeName = clampText(stationName, MAX_ENTRY_NAME_LENGTH);
+                if (!safeName.isEmpty() && !safeName.equals(entry.stationName)) {
+                    entry.stationName = safeName;
                     changed = true;
                 }
-                if (stationIconUrl != null && !stationIconUrl.isEmpty()
-                        && !stationIconUrl.equals(entry.stationIconUrl)) {
-                    entry.stationIconUrl = stationIconUrl;
+                String safeIcon = clampText(stationIconUrl, MAX_ENTRY_ICON_LENGTH);
+                if (!safeIcon.isEmpty() && !safeIcon.equals(entry.stationIconUrl)) {
+                    entry.stationIconUrl = safeIcon;
                     changed = true;
                 }
             }
@@ -382,37 +387,30 @@ public class ListenStatsManager {
     }
 
     /**
-     * 仅校验不落盘：设置导入事务的前置校验，非法文件在任何设置写入前整体拒绝。
-     * 校验规则与 {@link #mergeImported(String)} 完全一致。
-     */
-    public void validateImported(String json) {
-        if (json == null || json.trim().isEmpty()) {
-            return;
-        }
-        if (json.length() > MAX_IMPORT_CHARS) {
-            throw new IllegalArgumentException("Stats file too large");
-        }
-        parseBuckets(json, true);
-    }
-
-    /**
      * 设置导入 / WebDAV 恢复的统一合并入口。
      *
      * <p>支持 v2 分桶结构（{@code {"v":2,"devices":{...}}}）与 v1 旧格式（flat uuid -&gt; 条目，
      * 整体归入固定 {@code legacy} 桶）。合并规则：同一来源桶内按电台取较大值（幂等：
      * 同一文件重复导入、旧备份导入、同一秒重复导入均不累积、不回退）；不同来源桶各自保留。</p>
      *
-     * <p>文件非法（超大、超桶数、结构/数值异常、版本更新）时抛 {@link IllegalArgumentException}
-     * 整体拒绝；解析校验全部通过后才应用，本地数据零改动。</p>
+     * <p>宽容解析：单条统计异常（秒数越界、文本超长、桶结构损坏）只跳过或截断该条，
+     * 结构完全无法解析时忽略统计部分并记录日志——统计问题不再阻断其余设置导入。</p>
      */
     public void mergeImported(String json) {
         if (json == null || json.trim().isEmpty()) {
             return;
         }
         if (json.length() > MAX_IMPORT_CHARS) {
-            throw new IllegalArgumentException("Stats file too large");
+            Log.w(TAG, "Imported stats too large, ignored");
+            return;
         }
-        HashMap<String, Bucket> imported = parseBuckets(json, true);
+        HashMap<String, Bucket> imported;
+        try {
+            imported = parseBuckets(json);
+        } catch (IllegalArgumentException e) {
+            Log.w(TAG, "Imported stats unreadable, ignored", e);
+            return;
+        }
         synchronized (lock) {
             ensureLoadedLocked();
             for (Map.Entry<String, Bucket> it : imported.entrySet()) {
@@ -461,10 +459,12 @@ public class ListenStatsManager {
     /**
      * 解析统计 JSON 为来源桶集合（启动加载与导入共用）。
      *
-     * @param strict true = 严格模式（导入外部文件：任何越界条目整体拒绝，不静默丢数据）；
-     *               false = 宽松模式（加载本机自写数据：跳过单条异常，绝不因一条坏数据清空整库）
+     * <p>宽容解析：结构可读的前提下逐桶/逐条跳过异常数据，绝不因单条坏数据拒绝整份文件；
+     * 超长名称与图标地址截断到防御上限。</p>
+     *
+     * @throws IllegalArgumentException JSON 完全无法解析时抛出
      */
-    private HashMap<String, Bucket> parseBuckets(String json, boolean strict) throws IllegalArgumentException {
+    private HashMap<String, Bucket> parseBuckets(String json) throws IllegalArgumentException {
         HashMap<String, Bucket> result = new LinkedHashMap<>();
         JSONObject root;
         try {
@@ -475,23 +475,17 @@ public class ListenStatsManager {
         if (root.has("devices")) {
             int v = root.optInt("v", 0);
             if (v != FORMAT_VERSION) {
-                if (strict) {
-                    throw new IllegalArgumentException("Unsupported stats version: " + v);
-                }
+                Log.w(TAG, "Unsupported stats version: " + v + ", ignored");
                 return result;
             }
             JSONObject devices = root.optJSONObject("devices");
-            if (devices == null) {
-                if (strict) {
-                    throw new IllegalArgumentException("Empty devices section");
-                }
-                return result;
+            if (devices != null) {
+                parseBucketMap(devices, result);
             }
-            parseBucketMap(devices, result, strict);
         } else if (looksLikeBucketMap(root)) {
             // 兼容「无外壳分桶」：v1.15 写侧漏了 v/devices 包装，直接序列化了桶映射。
             // 这类数据仍在用户设备与旧备份文件里，必须按桶而非按条目解读才能救回。
-            parseBucketMap(root, result, strict);
+            parseBucketMap(root, result);
         } else {
             // v1 旧格式：root 本身即 uuid -> 条目的扁平映射，统一归入 legacy 桶。
             // 固定桶 ID 保证同一旧文件（或其变体）重复导入按 max 幂等，跨旧文件不重复计数。
@@ -500,13 +494,8 @@ public class ListenStatsManager {
             while (uuids.hasNext()) {
                 String uuid = uuids.next();
                 JSONObject d = root.optJSONObject(uuid);
-                if (d == null) {
-                    if (strict) {
-                        throw new IllegalArgumentException("Invalid legacy entry structure");
-                    }
-                    continue;
-                }
-                Entry entry = parseEntry(uuid, d, strict);
+                if (d == null) continue;
+                Entry entry = parseEntry(uuid, d);
                 if (entry != null) {
                     legacy.entries.put(uuid, entry);
                 }
@@ -515,62 +504,41 @@ public class ListenStatsManager {
                 result.put(LEGACY_BUCKET_ID, legacy);
             }
         }
-        if (result.isEmpty() && strict) {
-            throw new IllegalArgumentException("No stats data");
-        }
         return result;
     }
 
-    /** 解析 {@code {bucketId: {t,e}}} 结构；宽松模式下逐桶/逐条跳过异常，不整体失败。 */
-    private void parseBucketMap(JSONObject devices, HashMap<String, Bucket> result, boolean strict) {
-        if (devices.length() > MAX_BUCKETS && strict) {
-            throw new IllegalArgumentException("Too many source buckets");
-        }
+    /** 解析 {@code {bucketId: {t,e}}} 结构；异常桶/条目逐条跳过，桶数与单桶条数受防御上限约束。 */
+    private void parseBucketMap(JSONObject devices, HashMap<String, Bucket> result) {
         Iterator<String> ids = devices.keys();
         while (ids.hasNext()) {
+            if (result.size() >= MAX_BUCKETS) {
+                Log.w(TAG, "Too many source buckets, rest ignored");
+                break;
+            }
             String id = ids.next();
             if (!isValidBucketId(id)) {
-                if (strict) {
-                    throw new IllegalArgumentException("Invalid bucket id");
-                }
                 continue;
             }
             JSONObject bucketJson = devices.optJSONObject(id);
             if (bucketJson == null) {
-                if (strict) {
-                    throw new IllegalArgumentException("Invalid bucket structure");
-                }
                 continue;
             }
             JSONObject entriesJson = bucketJson.optJSONObject("e");
             if (entriesJson == null) {
-                if (strict) {
-                    throw new IllegalArgumentException("Invalid bucket entries");
-                }
                 continue;
-            }
-            if (entriesJson.length() > MAX_ENTRIES && strict) {
-                throw new IllegalArgumentException("Bucket exceeds entry limit");
             }
             Bucket bucket = new Bucket();
             bucket.updatedAt = bucketJson.optLong("t", 0);
             Iterator<String> uuids = entriesJson.keys();
-            while (uuids.hasNext()) {
+            while (uuids.hasNext() && bucket.entries.size() < MAX_ENTRIES) {
                 String uuid = uuids.next();
                 JSONObject d = entriesJson.optJSONObject(uuid);
                 if (d == null) {
-                    if (strict) {
-                        throw new IllegalArgumentException("Invalid entry structure");
-                    }
                     continue;
                 }
-                Entry entry = parseEntry(uuid, d, strict);
+                Entry entry = parseEntry(uuid, d);
                 if (entry != null) {
                     bucket.entries.put(uuid, entry);
-                }
-                // 宽松模式同样受条数上限约束，避免损坏文件把内存撑爆
-                if (bucket.entries.size() >= MAX_ENTRIES) {
-                    break;
                 }
             }
             if (!bucket.entries.isEmpty()) {
@@ -580,30 +548,25 @@ public class ListenStatsManager {
     }
 
     /**
-     * 解析单条统计。秒数缺失/越界返回 null：严格模式抛异常（拒绝整个导入文件），
-     * 宽松模式跳过该条（保留其余数据）。
+     * 解析单条统计：秒数缺失、为 0 或越界时返回 null（逐条跳过）；
+     * 名称与图标地址超长时截断到防御上限。
      */
-    private static Entry parseEntry(String uuid, JSONObject d, boolean strict) {
+    private static Entry parseEntry(String uuid, JSONObject d) {
         long s = d.optLong("s", -1);
-        if (s < 0 || s > MAX_ENTRY_SECONDS) {
-            if (strict) {
-                throw new IllegalArgumentException("Entry seconds out of range");
-            }
+        if (s <= 0 || s > MAX_ENTRY_SECONDS) {
             return null;
         }
-        if (s == 0) {
-            return null;
-        }
-        String n = d.optString("n", "");
-        String i = d.optString("i", "");
-        if (n.length() > 500 || i.length() > 2000) {
-            if (strict) {
-                throw new IllegalArgumentException("Entry text out of range");
-            }
-            n = n.length() > 500 ? n.substring(0, 500) : n;
-            i = i.length() > 2000 ? i.substring(0, 2000) : i;
-        }
+        String n = clampText(d.optString("n", ""), MAX_ENTRY_NAME_LENGTH);
+        String i = clampText(d.optString("i", ""), MAX_ENTRY_ICON_LENGTH);
         return new Entry(uuid, n, i, s);
+    }
+
+    /** 按防御上限截断文本，避免超长内嵌图标等异常数据撑大备份文件。 */
+    private static String clampText(String text, int maxLength) {
+        if (text == null) {
+            return "";
+        }
+        return text.length() > maxLength ? text.substring(0, maxLength) : text;
     }
 
     /**
@@ -783,7 +746,7 @@ public class ListenStatsManager {
 
     /**
      * 加载统计文件：v2 直接载入；无外壳分桶与 v1 旧格式归入/迁移后落盘。
-     * <p>加载用宽松模式：单条数据异常只跳过该条并重写干净文件，绝不因一条坏数据清空整库。</p>
+     * <p>加载与导入共用宽容解析：单条数据异常只跳过该条并重写干净文件，绝不因一条坏数据清空整库。</p>
      */
     private void reloadLocked() {
         loaded = true;
@@ -801,7 +764,7 @@ public class ListenStatsManager {
             // 无外壳分桶与 v1 旧格式都需要重写成标准 v2
             needsRewrite = !json.contains("\"devices\"");
             try {
-                HashMap<String, Bucket> loadedBuckets = parseBuckets(json, false);
+                HashMap<String, Bucket> loadedBuckets = parseBuckets(json);
                 buckets.putAll(loadedBuckets);
             } catch (Exception ex) {
                 // 连 JSON 结构都读不出（截断/非法字符）：主键保持原值不删除，

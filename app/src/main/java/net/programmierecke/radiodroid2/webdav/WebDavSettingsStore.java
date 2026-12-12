@@ -90,11 +90,19 @@ public final class WebDavSettingsStore {
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException("Missing username");
         }
-        preferences.edit()
+        String normalizedUsername = username.trim();
+        // 服务器或账号变了，本机保留的旧密码必然无效：一并清掉，
+        // 否则会带着一个错误密码去做连通性检查，用户只看到「认证/网络失败」却不知为何
+        boolean sameTarget = normalizedUrl.equals(preferences.getString(URL, null))
+                && normalizedUsername.equals(preferences.getString(USERNAME, null));
+        SharedPreferences.Editor editor = preferences.edit()
                 .putString(URL, normalizedUrl)
                 .putString(DIRECTORY, normalizedDirectory)
-                .putString(USERNAME, username.trim())
-                .apply();
+                .putString(USERNAME, normalizedUsername);
+        if (!sameTarget) {
+            editor.remove(PASSWORD);
+        }
+        editor.apply();
     }
 
     /** 已保存的服务器地址；未配置时返回 null（即使密码缺失也会返回，便于表单回填）。 */

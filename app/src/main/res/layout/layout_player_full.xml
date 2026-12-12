@@ -33,15 +33,16 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <!-- 连接状态图标即网络状况图标：WiFi 弧带 / 移动数据信号条，同尺寸无空心格，仅颜色区分质量 -->
                 <ImageView
                     android:id="@+id/imageViewConnectionTypeFull"
-                    android:layout_width="@dimen/icon_action_small"
-                    android:layout_height="@dimen/icon_action_small"
+                    android:layout_width="@dimen/icon_connection_status"
+                    android:layout_height="@dimen/icon_connection_status"
                     android:layout_marginStart="@dimen/space_sm"
                     android:layout_marginLeft="@dimen/space_sm"
                     android:contentDescription="@string/content_desc_connection_type"
                     android:visibility="gone"
-                    tools:src="@drawable/ic_network_wifi" />
+                    tools:src="@drawable/ic_conn_wifi" />
 
                 <TextView
                     android:id="@+id/textViewGeneralInfo"

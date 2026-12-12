@@ -35,6 +35,25 @@ public interface PlayerWrapper extends Recordable {
 
     long getBufferedMs();
 
+    /** 自适应网络质量：0 未知 / 1 良好 / 2 一般 / 3 较差 */
+    default int getAdaptiveQualityCode() {
+        return 0;
+    }
+
+    /** 自适应网络质量原因码，见 AdaptiveBufferController.Reason 的枚举顺序 */
+    default int getAdaptiveReasonCode() {
+        return 0;
+    }
+
+    /** 跳回直播边缘（HLS 直接 seek，渐进流由实现方决定是否重连） */
+    default void seekToLiveEdge() {
+    }
+
+    /** 网络指示灯是否呼吸：正在拉数据/蓄缓冲/重试 = true；稳定或终态 = false */
+    default boolean isAdaptivePulseActive() {
+        return false;
+    }
+
     int getAudioSessionId();
 
     long getTotalTransferredBytes();

@@ -29,7 +29,6 @@
     <string name="action_label_share">Κοινοποίηση</string>
     <string name="action_label_favorite">Αγαπημένο</string>
     <string name="action_label_alarm">Ξυπνητήρι</string>
-    <string name="action_label_buffer">Buffer</string>
     <string name="action_label_equalizer">Ισοστάθμιση</string>
     <string name="action_label_relay">Άνοιγμα</string>
     <string name="action_label_refresh">Ανανέωση</string>
@@ -327,6 +326,7 @@
     <string name="webdav_backup_restore">Δημιουργία αντιγράφου και επαναφορά</string>
     <string name="webdav_configure">Ρυθμίσεις WebDAV</string>
     <string name="webdav_not_configured">Δεν έχει ρυθμιστεί</string>
+    <string name="webdav_config_incomplete">Η ρύθμιση WebDAV είναι ελλιπής (λείπει διεύθυνση, όνομα χρήστη ή κωδικός). Συμπληρώστε την πριν από τη δημιουργία αντιγράφου ή την επαναφορά.</string>
     <string name="webdav_server_url">Διεύθυνση διακομιστή</string>
     <string name="webdav_directory">Κατάλογος διακομιστή (προαιρετικός· δημιουργείται αυτόματα αν λείπει)</string>
     <string name="webdav_username">Όνομα χρήστη</string>
@@ -357,7 +357,7 @@
     <string name="note_export_failed">Η εξαγωγή απέτυχε: %1$s</string>
     <string name="note_import_title">Εισαγωγή σημειώσεων σταθμών</string>
     <string name="note_import_summary">Εισαγωγή σημειώσεων σταθμών από αρχείο JSON (συγχώνευση με υπάρχουσες)</string>
-    <string name="note_import_success">Εισήχθησαν %1$d σημειώσεις, παραλείφθηκαν %2$d</string>
+    <string name="note_import_success">Εισήχθησαν %1$d σημειώσεις· παραλείφθηκαν %2$d μη έγκυρες καταχωρίσεις (κενές, μη έγκυρο αναγνωριστικό σταθμού ή πολύ μεγάλες· οι υπόλοιπες σημειώσεις δεν επηρεάζονται)</string>
     <string name="note_import_empty">Το αρχείο δεν περιέχει σημειώσεις</string>
     <string name="note_import_invalid">Μη έγκυρο αρχείο σημειώσεων σταθμών</string>
     <string name="note_import_failed">Η εισαγωγή απέτυχε: %1$s</string>
@@ -468,7 +468,7 @@
     <string name="empty_alarms">Δεν υπάρχουν ξυπνητήρια</string>
     <string name="multi_search_no_results">Δεν βρέθηκαν σταθμοί που να ταιριάζουν με τα κριτήρια</string>
     <string name="settings_hardware_decoder_first_title">Προτίμηση αποκωδικοποιητή υλικού</string>
-    <string name="settings_hardware_decoder_first_summary">Προτίμηση αποκωδικοποιητών ήχου υλικού για μείωση της χρήσης CPU. Σε αποτυχία αρχικοποίησης γίνεται αυτόματη επιστροφή σε αποκωδικοποίηση λογισμικού· απενεργοποιώντας το, επανέρχεται η προεπιλεγμένη σειρά αποκωδικοποιητών του συστήματος.</string>
+    <string name="settings_hardware_decoder_first_summary">Προτίμηση αποκωδικοποιητών ήχου υλικού για μείωση της χρήσης CPU. Αν η αποκωδικοποίηση υλικού μιας μορφής αποδειχθεί μη χρησιμοποιήσιμη σε αυτή τη συσκευή, αυτό καταγράφεται: οι επόμενοι σταθμοί της ίδιας μορφής ξεκινούν απευθείας με αποκωδικοποίηση λογισμικού (νέα προσπάθεια μετά από 7 ημέρες) αντί να δοκιμάζεται το υλικό σε κάθε εκκίνηση· απενεργοποιώντας το, επανέρχεται η προεπιλεγμένη σειρά αποκωδικοποιητών του συστήματος.</string>
     <string name="settings_audio_offload_title">Εκφόρτωση ήχου (πειραματικό)</string>
     <string name="settings_audio_offload_summary_supported">Η συσκευή υποστηρίζει εκφόρτωση ήχου: η αποκωδικοποίηση αναλαμβάνεται από το DSP, μειώνοντας σημαντικά την κατανάλωση μπαταρίας και CPU. Ο ισοσταθμιστής και άλλα ηχητικά εφέ δεν θα λειτουργούν όσο είναι ενεργή.</string>
     <string name="settings_audio_offload_summary_unsupported">Η εκφόρτωση ήχου δεν υποστηρίζεται σε αυτή τη συσκευή (απαιτεί Android 10 ή νεότερο και συμβατό υλικό).</string>
@@ -490,10 +490,10 @@
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Αλλαγή σταθμού</string>
-    <string name="station_switch_tab_favorites">Τα αγαπημένα μου</string>
-    <string name="station_switch_tab_history">Το ιστορικό μου</string>
-    <string name="station_switch_show_all_favorites">Προβολή όλων των αγαπημένων</string>
-    <string name="station_switch_show_all_history">Προβολή όλου του ιστορικού</string>
+    <string name="station_switch_tab_favorites">Αγαπημένα</string>
+    <string name="station_switch_tab_history">Ιστορικό</string>
+    <string name="station_switch_show_all_favorites">Άνοιγμα αγαπημένων</string>
+    <string name="station_switch_show_all_history">Άνοιγμα ιστορικού</string>
     <string name="station_switch_empty">Δεν υπάρχουν σταθμοί</string>
 
     <!-- 均衡器应用内置预设名称 -->
@@ -558,23 +558,6 @@
     <string name="alert_select_mpd_server_password">Κωδικός διακομιστή</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
-    <string name="buffer_settings_apply">Εφαρμογή</string>
-    <string name="buffer_settings_custom_desc">Προσαρμοσμένο (%1$.1fs)</string>
-    <string name="buffer_settings_default">Προεπιλογή</string>
-    <string name="buffer_settings_default_desc">Προεπιλογή (2,5 s)</string>
-    <string name="buffer_settings_max">30 s</string>
-    <string name="buffer_settings_min">0,5 s</string>
-    <string name="buffer_settings_reset">Επαναφορά</string>
-    <string name="buffer_settings_seconds">%1$.1f δευτερόλεπτα</string>
-    <string name="buffer_settings_title">Ενδιάμεση μνήμη αναπαραγωγής</string>
-    <string name="buffer_strategy_apply_to_all">Εφαρμογή σε όλους τους σταθμούς</string>
-    <string name="buffer_strategy_enhanced">Ενισχυμένη ενδιάμεση μνήμη</string>
-    <string name="buffer_strategy_enhanced_desc">Αναπαραγωγή μετά από 10 s ενδιάμεσης μνήμης, κατάλληλο για δίκτυα με περιστασιακή αστάθεια</string>
-    <string name="buffer_strategy_extreme">Ακραία ενδιάμεση μνήμη</string>
-    <string name="buffer_strategy_extreme_desc">Αναπαραγωγή μετά από 30 s ενδιάμεσης μνήμης, κατάλληλο για μέτρια ασταθή δίκτυα· αν συνεχιστούν οι διακοπές, σκεφτείτε τη χρήση διαμεσολαβητή (proxy)</string>
-    <string name="buffer_strategy_light">Ελαφριά ενδιάμεση μνήμη</string>
-    <string name="buffer_strategy_light_desc">Αναπαραγωγή μετά από 2,5 s ενδιάμεσης μνήμης, κατάλληλο για σταθερά δίκτυα, προεπιλεγμένη επιλογή</string>
-    <string name="buffer_strategy_title">Στρατηγική ενδιάμεσης μνήμης</string>
     <string name="content_desc_connection_type">Τύπος δικτύου</string>
     <string name="content_desc_connection_type_mobile">Συνδεδεμένο μέσω δεδομένων κινητής τηλεφωνίας</string>
     <string name="content_desc_connection_type_wifi">Συνδεδεμένο μέσω Wi-Fi</string>
@@ -598,7 +581,6 @@
     <string name="description_btn_setup_alarm">Ορισμός ξυπνητηριού</string>
     <string name="description_btn_skip_to_next">Μετάβαση στο επόμενο</string>
     <string name="description_btn_skip_to_previous">Μετάβαση στο προηγούμενο</string>
-    <string name="detail_buffer_settings">Στρατηγική ενδιάμεσης μνήμης</string>
     <string name="detail_create_shortcut">Προσθήκη στην αρχική οθόνη</string>
     <string name="detail_equalizer_settings">Ρυθμίσεις ισοσταθμιστή</string>
     <string name="detail_play_in_external_player">@string/action_play_in_external</string>
@@ -940,4 +922,29 @@
     <string name="import_backup_pick_folder">Επιλογή άλλου φακέλου</string>
     <string name="import_backup_use_system_picker">Χρήση επιλογέα αρχείων συστήματος</string>
     <string name="import_backup_folder_empty">Δεν βρέθηκαν αρχεία αντιγράφων ασφαλείας σε αυτόν τον φάκελο</string>
+    <string name="adaptive_quality_unknown">Κατάσταση δικτύου: έλεγχος</string>
+    <string name="adaptive_quality_good">Κατάσταση δικτύου: καλή</string>
+    <string name="adaptive_quality_fair">Κατάσταση δικτύου: περιορισμένη</string>
+    <string name="adaptive_quality_poor">Κατάσταση δικτύου: κακή</string>
+    <string name="adaptive_quality_title">Κατάσταση δικτύου</string>
+    <string name="adaptive_reason_none">Η σύνδεση είναι σταθερή.</string>
+    <string name="adaptive_reason_warmup">Έλεγχος σύνδεσης…</string>
+    <string name="adaptive_reason_buffering">Τα δεδομένα φτάνουν αργά· γίνεται προσωρινή αποθήκευση.</string>
+    <string name="adaptive_reason_low_bandwidth">Το διαθέσιμο εύρος ζώνης είναι κοντά στο bitrate του σταθμού.</string>
+    <string name="adaptive_reason_unstable">Η σύνδεση ήταν ασταθής πρόσφατα.</string>
+    <string name="adaptive_reason_offline">Δεν υπάρχει σύνδεση δικτύου.</string>
+    <string name="adaptive_reason_stalled">Ο σταθμός δεν στέλνει δεδομένα αυτή τη στιγμή.</string>
+    <string name="adaptive_reason_url_invalid">Η διεύθυνση του σταθμού μπορεί να μην είναι έγκυρη.</string>
+    <string name="adaptive_behind_live">Περίπου %1$d δευτ. πίσω από τη ζωντανή μετάδοση</string>
+    <string name="adaptive_back_to_live">Επανασύνδεση</string>
+    <string name="adaptive_dialog_close">Κλείσιμο</string>
+    <string name="adaptive_reparse_address">Ενημέρωση διεύθυνσης σταθμού</string>
+    <string name="adaptive_reason_low_buffer">Η εφεδρεία προσωρινής αποθήκευσης είναι χαμηλή.</string>
+    <string name="adaptive_station_unplayable">Αυτή τη στιγμή ο σταθμός δεν μπορεί να αναπαραχθεί. Η αναπαραγωγή διακόπηκε.</string>
+    <string name="settings_network_indicator">Εικονίδιο κατάστασης δικτύου</string>
+    <string name="settings_network_indicator_desc_on">Εμφανίζει το δίκτυο που χρησιμοποιείται (Wi-Fi ή δεδομένα) και την ποιότητά του με το χρώμα του εικονιδίου</string>
+    <string name="settings_network_indicator_desc_off">Να μην εμφανίζεται το εικονίδιο κατάστασης δικτύου</string>
+    <string name="settings_network_indicator_pulse">Παλμικό εικονίδιο</string>
+    <string name="settings_network_indicator_pulse_desc_on">Το εικονίδιο σβήνει απαλά όταν το δίκτυο είναι απασχολημένο ή γίνεται προσωρινή αποθήκευση</string>
+    <string name="settings_network_indicator_pulse_desc_off">Το εικονίδιο παραμένει σταθερό χωρίς παλμό</string>
 </resources>

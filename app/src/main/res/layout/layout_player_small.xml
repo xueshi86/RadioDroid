@@ -110,25 +110,45 @@
         android:layout_height="wrap_content"
         app:barrierAllowsGoneWidgets="false"
         app:barrierDirection="start"
-        app:constraint_referenced_ids="buttonPlay,buttonMore,imageViewConnectionType" />
+        app:constraint_referenced_ids="buttonPlay,buttonMore,connectionStatusColumn" />
 
-    <!-- 连接状态图标（WiFi/流量）：PLAYER 态在播放键左侧；HEADER 态播放键 GONE，
-         塌缩锚点落到右缘，用 goneMargin 让图标右缘对齐 ⋮ 的 start（48dp 按钮 + 12dp
-         边距），确保展开态顶栏图标显示在 ⋮ 收纳按钮之前（左侧） -->
-    <ImageView
-        android:id="@+id/imageViewConnectionType"
-        android:layout_width="@dimen/icon_action_small"
-        android:layout_height="@dimen/icon_action_small"
+    <!-- 连接状态组合列：WiFi/流量图标在上、网络质量指示灯在下（用户建议的纵向组合）。
+         WiFi 图标被设置隐藏时整列退化为仅指示灯；两者都隐藏时整列宽度塌缩为 0。
+         PLAYER 态在播放键左侧；HEADER 态播放键 GONE，塌缩锚点落到右缘，用 goneMargin
+         让图标右缘对齐 ⋮ 的 start（48dp 按钮 + 12dp 边距） -->
+    <!-- 连接状态 + 网络指示灯（徽标式组合）：WiFi/流量图标为底，质量圆点叠在其右下角，
+         整组只占一个图标的宽度，不再是「图标 + 下方悬空圆点」的两段式。
+         指示灯只在迷你播放器（PLAYER）显示；全屏播放器顶栏（HEADER）不放灯，
+         网络状态只在全屏信息页的缓冲胶囊行首显示。 -->
+    <FrameLayout
+        android:id="@+id/connectionStatusColumn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/space_xs"
         android:layout_marginRight="@dimen/space_xs"
-        android:contentDescription="@string/content_desc_connection_type"
-        android:visibility="gone"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/adaptive_quality_unknown"
+        android:focusable="true"
+        android:minWidth="@dimen/icon_connection_status"
+        android:minHeight="@dimen/icon_connection_status"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/buttonPlay"
         app:layout_goneMarginEnd="60dp"
         app:layout_goneMarginRight="60dp"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:src="@drawable/ic_network_wifi" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- 连接状态图标即网络指示灯：WiFi 弧带 / 移动数据信号条，同一尺寸同一粗细、无空心格，
+             质量只由颜色表达（绿/黄/红）；关闭指示灯时退化为主题色单色图标 -->
+        <ImageView
+            android:id="@+id/imageViewConnectionType"
+            android:layout_width="@dimen/icon_connection_status"
+            android:layout_height="@dimen/icon_connection_status"
+            android:layout_gravity="center"
+            android:contentDescription="@string/content_desc_connection_type"
+            android:visibility="gone"
+            tools:src="@drawable/ic_conn_wifi" />
+    </FrameLayout>
 
     <!-- 播放/暂停按钮：与迷你播放器行高同高的正方形（0dp + 1:1 比例 + 上下约束到 parent），
          与改版前一致；图标固有尺寸 48dp，靠 fitCenter 随按钮一起放大到行高 -->

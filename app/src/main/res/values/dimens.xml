@@ -44,6 +44,8 @@
     <dimen name="icon_station_grid_frame">80dp</dimen>
     <dimen name="icon_action">24dp</dimen>
     <dimen name="icon_action_small">20dp</dimen>
+    <!-- 连接类型 / 网络状况合并图标：比常规动作图标略大，指示灯的呼吸与底色对比更清楚 -->
+    <dimen name="icon_connection_status">28dp</dimen>
     <dimen name="mini_player_height">64dp</dimen>
     <dimen name="mini_player_cover">48dp</dimen>
     <dimen name="cover_size_full">240dp</dimen>

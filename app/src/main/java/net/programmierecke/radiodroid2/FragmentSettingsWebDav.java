@@ -104,6 +104,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
     protected int webDavCheckVersion;
     protected boolean webDavCheckActive;
     protected boolean webDavBlinkGreen;
+    /** 是否有 WebDAV 备份/恢复任务正在进行（进行中禁止再次发起） */
+    protected boolean webDavTaskActive;
     protected androidx.lifecycle.LiveData<java.util.List<androidx.work.WorkInfo>> webDavWorkLiveData;
     protected androidx.lifecycle.Observer<java.util.List<androidx.work.WorkInfo>> webDavWorkObserver;
     protected final Runnable webDavBlinkRunnable = new Runnable() {
@@ -225,7 +227,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                         // 原生设备：SAF 选择器带初始目录定位，行为不变；
                         // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
-                        importFromTreeOrPicker(SettingsBackupHelper.FILE_EXTENSION,
+                        // 文件名特征 "Settings"：与电台备注（同为 .json）互不交叉
+                        importFromTreeOrPicker(SettingsBackupHelper.FILE_EXTENSION, "Settings",
                                 FragmentSettingsWebDav.this::importSettings,
                                 () -> importSettingsLauncher.launch(new String[]{"*/*"}));
                     } else {
@@ -413,7 +416,8 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             // 原生设备：SAF 选择器带初始目录定位，行为不变；
             // 小米等厂商：选一次备份文件夹后应用内直接列文件导入
-            importFromTreeOrPicker("json",
+            // 文件名特征 "Notes"：与设置备份（同为 .json）互不交叉
+            importFromTreeOrPicker("json", "Notes",
                     this::importNotesFromUri,
                     () -> importNotesLauncher.launch(new String[]{"*/*"}));
         } else {
@@ -745,20 +749,40 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
     protected void refreshWebDavSummary() {
         Preference preference = findPreference("webdav_configure");
         if (preference == null || !isAdded()) return;
+        // 每次刷新都作废上一轮检测（连同「检测中」闪烁）：否则旧检测晚到会把
+        // 保存后刚显示的新结果覆盖回上一次的错误信息
+        ++webDavCheckVersion;
+        webDavCheckActive = false;
+        webDavHandler.removeCallbacks(webDavBlinkRunnable);
+        WebDavSettings settings = null;
         try {
-            WebDavSettings settings = new WebDavSettingsStore(requireContext()).load();
-            if (settings == null) {
-                preference.setSummary(statusSummary(getString(R.string.webdav_not_configured), statusColor(STATUS_NEUTRAL)));
-                return;
-            }
-            preference.setSummary(statusSummary(getString(R.string.webdav_connectivity_checking, settings.getUsername()), statusColor(STATUS_NEUTRAL)));
-            webDavBlinkGreen = false;
-            webDavHandler.removeCallbacks(webDavBlinkRunnable);
-            webDavHandler.postDelayed(webDavBlinkRunnable, 500);
-            startWebDavConnectionCheck(settings);
+            settings = new WebDavSettingsStore(requireContext()).load();
         } catch (WebDavException e) {
-            preference.setSummary(statusSummary(getString(R.string.webdav_not_configured), statusColor(STATUS_NEUTRAL)));
+            Log.w(TAG, "WebDAV configuration unavailable", e);
         }
+        if (settings == null) {
+            // 未配置，或导入设置后只有地址/账号而没有密码（密码无法随备份迁移）
+            preference.setSummary(statusSummary(getString(R.string.webdav_not_configured), statusColor(STATUS_NEUTRAL)));
+            return;
+        }
+        preference.setSummary(statusSummary(getString(R.string.webdav_connectivity_checking, settings.getUsername()), statusColor(STATUS_NEUTRAL)));
+        webDavBlinkGreen = false;
+        webDavHandler.postDelayed(webDavBlinkRunnable, 500);
+        startWebDavConnectionCheck(settings);
+    }
+
+    /**
+     * 配置缺失（从未配置，或导入设置后缺少密码）时的引导。
+     * 直接打开配置表单让用户补全，而不是让用户选完备份类型才发现无法执行。
+     */
+    protected void promptWebDavConfigIncomplete() {
+        if (!isActivityUsable()) return;
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
+                .setTitle(R.string.webdav_configure)
+                .setMessage(R.string.webdav_config_incomplete)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.action_edit, (dialog, which) -> showWebDavConfigurationDialog())
+                .show();
     }
 
     protected void startWebDavConnectionCheck(WebDavSettings settings) {
@@ -851,25 +875,50 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
         if (webDavWorkLiveData != null && webDavWorkObserver != null) webDavWorkLiveData.removeObserver(webDavWorkObserver);
         webDavWorkLiveData = androidx.work.WorkManager.getInstance(requireContext()).getWorkInfosForUniqueWorkLiveData(WebDavBackupWorker.WORK_NAME);
         webDavWorkObserver = infos -> {
-            if (!isAdded() || infos == null || infos.isEmpty()) return;
+            if (!isAdded() || infos == null) return;
             boolean active = false;
+            boolean running = false;
             for (androidx.work.WorkInfo info : infos) {
                 androidx.work.WorkInfo.State state = info.getState();
-                if (state == androidx.work.WorkInfo.State.RUNNING || state == androidx.work.WorkInfo.State.ENQUEUED) {
+                if (state == androidx.work.WorkInfo.State.RUNNING) {
                     active = true;
+                    running = true;
                     break;
                 }
+                if (state == androidx.work.WorkInfo.State.ENQUEUED) {
+                    active = true;
+                }
             }
-            if (active) {
-                backup.setSummary(R.string.webdav_task_running);
-                restore.setSummary(R.string.webdav_task_running);
-            } else {
-                backup.setSummary(R.string.webdav_backup_summary);
-                restore.setSummary(R.string.webdav_restore_summary);
+            if (active && WebDavBackupWorker.isStaleTask(requireContext(), running)) {
+                // 旧版本遗留或长时间空转的任务：再等也不会结束，直接取消并把界面恢复为可操作
+                Log.w(TAG, "Canceling stale WebDAV work, summaries restored");
+                WebDavBackupWorker.cancel(requireContext());
+                active = false;
+            }
+            applyWebDavTaskState(active);
+            if (!active) {
                 showWebDavTaskResultIfAny();
             }
         };
         webDavWorkLiveData.observe(getViewLifecycleOwner(), webDavWorkObserver);
+    }
+
+    /**
+     * 任务状态落到界面上：进行中同时禁用「备份/恢复」入口。
+     * 之前只改摘要不禁用入口，用户可以在任务进行中反复点击，进而反复重建任务。
+     */
+    protected void applyWebDavTaskState(boolean active) {
+        webDavTaskActive = active;
+        Preference backup = findPreference("webdav_backup");
+        if (backup != null) {
+            backup.setEnabled(!active);
+            backup.setSummary(active ? R.string.webdav_task_running : R.string.webdav_backup_summary);
+        }
+        Preference restore = findPreference("webdav_restore");
+        if (restore != null) {
+            restore.setEnabled(!active);
+            restore.setSummary(active ? R.string.webdav_task_running : R.string.webdav_restore_summary);
+        }
     }
 
     protected void showWebDavTaskResultIfAny() {
@@ -1110,7 +1159,11 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 if (password.getText().length() == 0 && savedSettings != null) saveStore.saveKeepingPassword(url.getText().toString(), directory.getText().toString(), username.getText().toString());
                 else saveStore.save(url.getText().toString(), directory.getText().toString(), username.getText().toString(), password.getText().toString());
                 dialog.dismiss();
+                // 保存后立即用完整配置重新测试连通性并刷新本页状态（覆盖上一次的错误信息）
                 refreshWebDavSummary();
+            } catch (IllegalArgumentException e) {
+                // 必填项缺失（地址或密码为空）：明确提示配置不完整，表单保持打开
+                Toast.makeText(requireContext(), R.string.webdav_config_incomplete, Toast.LENGTH_LONG).show();
             } catch (Exception e) {
                 Toast.makeText(requireContext(), R.string.webdav_save_failed, Toast.LENGTH_SHORT).show();
             }
@@ -1120,19 +1173,29 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
 
     protected void showWebDavOperationDialog(boolean restore) {
         if (!isActivityUsable()) return;
+        if (webDavTaskActive) {
+            // 入口已置灰，这里再兜一层：任务进行中重复发起只会让状态更混乱
+            Toast.makeText(requireContext(), R.string.webdav_task_running, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        WebDavSettings current = null;
+        try {
+            current = new WebDavSettingsStore(requireContext()).load();
+        } catch (WebDavException e) {
+            Log.w(TAG, "WebDAV configuration unavailable", e);
+        }
+        if (current == null) {
+            // 未配置，或导入设置后缺密码：先让用户补全配置，再选备份类型
+            promptWebDavConfigIncomplete();
+            return;
+        }
+        final WebDavSettings settings = current;
         // 仅当用户主动进入恢复流程时，才提示上次未完成的数据库替换
         if (restore && showPendingWebDavDatabaseRestoreIfAny()) return;
         String[] options = {getString(R.string.webdav_favourites), getString(R.string.webdav_database), getString(R.string.webdav_settings), getString(R.string.webdav_notes), getString(R.string.webdav_all)};
         new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
                 .setTitle(restore ? R.string.webdav_restore : R.string.webdav_backup)
                 .setItems(options, (dialog, which) -> {
-                    WebDavSettings settings = null;
-                    try { settings = new WebDavSettingsStore(requireContext()).load(); } catch (WebDavException ignored) {
-                    }
-                    if (settings == null) {
-                        showWebDavConfigurationDialog();
-                        return;
-                    }
                     WebDavBackupType type;
                     switch (which) {
                         case 0: type = WebDavBackupType.FAVOURITES; break;

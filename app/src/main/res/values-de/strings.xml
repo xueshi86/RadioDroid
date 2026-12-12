@@ -53,7 +53,6 @@
     <string name="action_label_share">Teilen</string>
     <string name="action_label_favorite">Favorit</string>
     <string name="action_label_alarm">Wecker</string>
-    <string name="action_label_buffer">Puffer</string>
     <string name="action_label_equalizer">Equalizer</string>
     <string name="action_label_relay">Öffnen</string>
     <string name="action_label_refresh">Aktualisieren</string>
@@ -430,6 +429,7 @@
     <string name="webdav_backup_restore">Sichern und Wiederherstellen</string>
     <string name="webdav_configure">WebDAV-Konfiguration</string>
     <string name="webdav_not_configured">Nicht konfiguriert</string>
+    <string name="webdav_config_incomplete">Die WebDAV-Konfiguration ist unvollständig (Adresse, Benutzername oder Passwort fehlt). Bitte vervollständigen Sie sie vor dem Sichern oder Wiederherstellen.</string>
     <string name="webdav_server_url">Serveradresse</string>
     <string name="webdav_directory">Serververzeichnis (optional; wird bei Bedarf automatisch erstellt)</string>
     <string name="webdav_username">Benutzername</string>
@@ -460,7 +460,7 @@
     <string name="note_export_failed">Export fehlgeschlagen: %1$s</string>
     <string name="note_import_title">Sender-Notizen importieren</string>
     <string name="note_import_summary">Sender-Notizen aus einer JSON-Datei importieren (mit vorhandenen zusammenführen)</string>
-    <string name="note_import_success">%1$d Notiz(en) importiert, %2$d übersprungen</string>
+    <string name="note_import_success">%1$d Notiz(en) importiert; %2$d ungültige Einträge übersprungen (leer, ungültige Sender-ID oder zu lang; andere Notizen sind nicht betroffen)</string>
     <string name="note_import_empty">Die Datei enthält keine Notizen</string>
     <string name="note_import_invalid">Ungültige Sender-Notizdatei</string>
     <string name="note_import_failed">Import fehlgeschlagen: %1$s</string>
@@ -571,7 +571,7 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="empty_alarms">Noch keine Wecker</string>
     <string name="multi_search_no_results">Keine Stationen gefunden, die den Kriterien entsprechen</string>
     <string name="settings_hardware_decoder_first_title">Hardware-Decoder bevorzugen</string>
-    <string name="settings_hardware_decoder_first_summary">Hardware-Audiodecoder bevorzugen, um die CPU-Auslastung zu senken. Bei fehlgeschlagener Initialisierung wird automatisch auf Software-Decodierung zurückgegriffen; beim Deaktivieren gilt wieder die Standardreihenfolge des Systems.</string>
+    <string name="settings_hardware_decoder_first_summary">Hardware-Audiodecoder bevorzugen, um die CPU-Auslastung zu senken. Erweist sich die Hardware-Decodierung eines Formats auf diesem Gerät als unbrauchbar, wird das gemerkt: Spätere Sender dieses Formats starten sofort mit Software-Decodierung (neuer Versuch nach 7 Tagen), statt bei jedem Start zuerst Hardware zu versuchen; beim Deaktivieren gilt wieder die Standardreihenfolge des Systems.</string>
     <string name="settings_audio_offload_title">Audio-Offload (experimentell)</string>
     <string name="settings_audio_offload_summary_supported">Dieses Gerät unterstützt Audio-Offload: Die Decodierung übernimmt der DSP, was Akku- und CPU-Verbrauch deutlich senken kann. Equalizer und andere Audioeffekte funktionieren dann nicht.</string>
     <string name="settings_audio_offload_summary_unsupported">Audio-Offload wird auf diesem Gerät nicht unterstützt (erfordert Android 10 oder neuer und kompatible Hardware).</string>
@@ -593,10 +593,10 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Sender wechseln</string>
-    <string name="station_switch_tab_favorites">Meine Favoriten</string>
-    <string name="station_switch_tab_history">Mein Verlauf</string>
-    <string name="station_switch_show_all_favorites">Alle Favoriten anzeigen</string>
-    <string name="station_switch_show_all_history">Gesamten Verlauf anzeigen</string>
+    <string name="station_switch_tab_favorites">Favoriten</string>
+    <string name="station_switch_tab_history">Verlauf</string>
+    <string name="station_switch_show_all_favorites">Zu Favoriten</string>
+    <string name="station_switch_show_all_history">Zum Verlauf</string>
     <string name="station_switch_empty">Keine Sender</string>
 
     <!-- 均衡器应用内置预设名称 -->
@@ -657,23 +657,6 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="alert_select_mpd_server_password">Server-Passwort</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
-    <string name="buffer_settings_apply">Anwenden</string>
-    <string name="buffer_settings_custom_desc">Benutzerdefiniert (%1$.1fs)</string>
-    <string name="buffer_settings_default">Standard</string>
-    <string name="buffer_settings_default_desc">Standard (2,5 s)</string>
-    <string name="buffer_settings_max">30 s</string>
-    <string name="buffer_settings_min">0,5 s</string>
-    <string name="buffer_settings_reset">Zurücksetzen</string>
-    <string name="buffer_settings_seconds">%1$.1f Sekunden</string>
-    <string name="buffer_settings_title">Wiedergabepuffer</string>
-    <string name="buffer_strategy_apply_to_all">Auf alle Sender anwenden</string>
-    <string name="buffer_strategy_enhanced">Erweiterter Puffer</string>
-    <string name="buffer_strategy_enhanced_desc">Wiedergabe nach 10 s Pufferung, geeignet für gelegentlich instabile Netzwerke</string>
-    <string name="buffer_strategy_extreme">Extremer Puffer</string>
-    <string name="buffer_strategy_extreme_desc">Wiedergabe nach 30 s Pufferung, geeignet für mäßig instabile Netzwerke; bei weiteren Unterbrechungen einen Proxy in Betracht ziehen</string>
-    <string name="buffer_strategy_light">Leichter Puffer</string>
-    <string name="buffer_strategy_light_desc">Wiedergabe nach 2,5 s Pufferung, geeignet für stabile Netzwerke, Standardoption</string>
-    <string name="buffer_strategy_title">Pufferstrategie</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
     <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
@@ -686,7 +669,6 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="description_btn_setup_alarm">Wecker stellen</string>
     <string name="description_btn_skip_to_next">Zum nächsten Titel springen</string>
     <string name="description_btn_skip_to_previous">Zum vorherigen Titel springen</string>
-    <string name="detail_buffer_settings">Pufferstrategie</string>
     <string name="detail_equalizer_settings">Equalizer-Einstellungen</string>
     <string name="detail_pause">Pause</string>
     <string name="detail_play_in_external_player">@string/action_play_in_external</string>
@@ -951,4 +933,29 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="import_backup_pick_folder">Anderen Ordner wählen</string>
     <string name="import_backup_use_system_picker">System-Dateiauswahl verwenden</string>
     <string name="import_backup_folder_empty">Keine importierbaren Sicherungsdateien in diesem Ordner gefunden</string>
+    <string name="adaptive_quality_unknown">Netzwerkstatus: wird geprüft</string>
+    <string name="adaptive_quality_good">Netzwerkstatus: gut</string>
+    <string name="adaptive_quality_fair">Netzwerkstatus: eingeschränkt</string>
+    <string name="adaptive_quality_poor">Netzwerkstatus: schlecht</string>
+    <string name="adaptive_quality_title">Netzwerkstatus</string>
+    <string name="adaptive_reason_none">Die Verbindung ist stabil.</string>
+    <string name="adaptive_reason_warmup">Verbindung wird geprüft…</string>
+    <string name="adaptive_reason_buffering">Daten kommen langsam an; Pufferung läuft.</string>
+    <string name="adaptive_reason_low_bandwidth">Die verfügbare Bandbreite liegt nahe an der Bitrate des Senders.</string>
+    <string name="adaptive_reason_unstable">Die Verbindung war kürzlich instabil.</string>
+    <string name="adaptive_reason_offline">Keine Netzwerkverbindung.</string>
+    <string name="adaptive_reason_stalled">Der Sender sendet derzeit keine Daten.</string>
+    <string name="adaptive_reason_url_invalid">Die Senderadresse ist möglicherweise ungültig.</string>
+    <string name="adaptive_behind_live">Etwa %1$d s hinter dem Live-Stream</string>
+    <string name="adaptive_back_to_live">Neu verbinden</string>
+    <string name="adaptive_dialog_close">Schließen</string>
+    <string name="adaptive_reparse_address">Senderadresse aktualisieren</string>
+    <string name="adaptive_reason_low_buffer">Der Pufferspeicher ist knapp.</string>
+    <string name="adaptive_station_unplayable">Dieser Sender kann momentan nicht wiedergegeben werden. Die Wiedergabe wurde gestoppt.</string>
+    <string name="settings_network_indicator">Netzwerkstatus-Symbol</string>
+    <string name="settings_network_indicator_desc_on">Zeigt das genutzte Netzwerk (WLAN oder Mobilfunk) und dessen Qualität über die Farbe des Symbols</string>
+    <string name="settings_network_indicator_desc_off">Netzwerkstatus-Symbol nicht anzeigen</string>
+    <string name="settings_network_indicator_pulse">Pulsierendes Symbol</string>
+    <string name="settings_network_indicator_pulse_desc_on">Das Symbol pulsiert langsam, wenn das Netzwerk ausgelastet ist oder gepuffert wird</string>
+    <string name="settings_network_indicator_pulse_desc_off">Das Symbol leuchtet dauerhaft ohne Pulsieren</string>
 </resources>

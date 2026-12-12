@@ -185,36 +185,6 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/wrapperBuffer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center_horizontal">
-
-            <ImageButton
-                android:id="@+id/buttonBufferSettings"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="@dimen/touch_target_min"
-                android:minHeight="@dimen/touch_target_min"
-                android:padding="@dimen/space_xs"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/detail_buffer_settings"
-                app:tint="?attr/iconsInItemBackgroundColor"
-                app:srcCompat="@drawable/ic_buffer_settings_24dp" />
-
-            <TextView
-                style="@style/TextAppearance.RadioDroid.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="?attr/colorTextSecondary"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="@string/action_label_buffer" />
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/wrapperEqualizer"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

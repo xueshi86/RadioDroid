@@ -62,21 +62,26 @@
             android:textAppearance="@style/TextAppearance.RadioDroid.Title"
             tools:text="Recently played" />
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <TextView
+        <!-- 跳转链接占据页签之外的剩余宽度：长文案先单行自动缩小，仍放不下时省略，
+             不会把左侧页签挤出屏幕（小屏适配） -->
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/textShowAll"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
+            android:ellipsize="end"
+            android:gravity="end|center_vertical"
+            android:maxLines="1"
             android:padding="@dimen/space_xs"
             android:text="@string/station_switch_show_all_favorites"
             android:textAppearance="@style/TextAppearance.RadioDroid.BodySmall"
             android:textStyle="bold"
-            tools:text="View all favorites" />
+            app:autoSizeMaxTextSize="12sp"
+            app:autoSizeMinTextSize="10sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform"
+            tools:text="Open Favorites" />
     </LinearLayout>
 
     <View

@@ -49,7 +49,6 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.preference.Preference.OnPreferenceClickListener;
@@ -278,16 +277,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     public void onCreatePreferences(Bundle bundle, String s) {
         setPreferencesFromResource(R.xml.preferences, s);
 
-        // Free 版不含 Google Cast SDK，整个投屏功能不可用；连同设置里的开关一起隐藏，避免露出空 UI。
-        RadioDroidApp radioDroidApp = (RadioDroidApp) requireActivity().getApplication();
-        if (!radioDroidApp.hasCastSupport()) {
-            Preference castPref = findPreference("toolbar_show_cast");
-            if (castPref != null && castPref.getParent() instanceof PreferenceScreen) {
-                ((PreferenceScreen) castPref.getParent()).removePreference(castPref);
-            } else if (castPref != null && castPref.getParent() instanceof PreferenceCategory) {
-                ((PreferenceCategory) castPref.getParent()).removePreference(castPref);
-            }
-        }
+        // 投屏按钮同时用于 DLNA，play/free 两个 flavor 均可使用；工具栏开关无需按 flavor 隐藏。
 
         // 初始化文件选择器（使用OpenDocument替代GetContent，兼容Android 13+）
         filePickerLauncher = registerForActivityResult(
@@ -428,6 +418,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                 uri -> {
                     Runnable saf = pendingImportSafAction;
                     String extension = pendingImportExtension;
+                    String fileNameHint = pendingImportFileNameHint;
                     ImportUriConsumer consumer = pendingImportConsumer;
                     clearPendingImportState();
                     if (uri == null || extension == null || consumer == null) {
@@ -440,7 +431,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     Context appContext = requireContext().getApplicationContext();
                     DocumentPicker.rememberImportTree(appContext, uri);
                     java.util.List<DocumentPicker.BackupDocument> files =
-                            DocumentPicker.listTreeBackups(appContext, uri, extension);
+                            DocumentPicker.listTreeBackups(appContext, uri, extension, fileNameHint);
                     if (files.isEmpty()) {
                         Toast.makeText(requireContext(), R.string.import_backup_folder_empty, Toast.LENGTH_LONG).show();
                         if (saf != null) {
@@ -448,7 +439,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                         }
                         return;
                     }
-                    showTreeImportListDialog(extension, consumer, files, saf);
+                    showTreeImportListDialog(extension, fileNameHint, consumer, files, saf);
                 }
         );
 

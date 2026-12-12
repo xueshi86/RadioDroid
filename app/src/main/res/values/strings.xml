@@ -19,7 +19,6 @@
     <string name="action_label_share">Share</string>
     <string name="action_label_favorite">Favorite</string>
     <string name="action_label_alarm">Alarm</string>
-    <string name="action_label_buffer">Buffer</string>
     <string name="action_label_equalizer">Equalizer</string>
     <string name="action_label_relay">Open</string>
     <string name="action_label_refresh">Refresh</string>
@@ -204,6 +203,7 @@
     <string name="webdav_backup_restore">Backup and Restore</string>
     <string name="webdav_configure">WebDAV configuration</string>
     <string name="webdav_not_configured">Not configured</string>
+    <string name="webdav_config_incomplete">WebDAV configuration is incomplete (address, username or password missing). Complete it before backing up or restoring.</string>
     <string name="webdav_server_url">Server address</string>
     <string name="webdav_directory">Server directory (optional; created automatically if missing)</string>
     <string name="webdav_username">Username</string>
@@ -234,7 +234,7 @@
     <string name="note_export_failed">Export failed: %1$s</string>
     <string name="note_import_title">Import station notes</string>
     <string name="note_import_summary">Import station notes from a JSON file (merged with existing notes)</string>
-    <string name="note_import_success">Imported %1$d note(s), skipped %2$d</string>
+    <string name="note_import_success">Imported %1$d note(s); %2$d invalid entries were skipped (empty, invalid station ID, or too long; other notes are unaffected)</string>
     <string name="note_import_empty">The file contains no notes</string>
     <string name="note_import_invalid">Invalid station notes file</string>
     <string name="note_import_failed">Import failed: %1$s</string>
@@ -942,27 +942,9 @@ The app will automatically restart to load the new database.</string>
     <string name="recording_empty_file">Recording file is empty</string>
 
     <!-- Buffer settings -->
-    <string name="detail_buffer_settings">Buffer strategy</string>
     <string name="detail_equalizer_settings">Equalizer settings</string>
-    <string name="buffer_settings_title">Playback Buffer</string>
-    <string name="buffer_settings_min">0.5s</string>
-    <string name="buffer_settings_max">30s</string>
-    <string name="buffer_settings_default">Default</string>
-    <string name="buffer_settings_reset">Reset</string>
-    <string name="buffer_settings_apply">Apply</string>
-    <string name="buffer_settings_seconds">%1$.1f seconds</string>
-    <string name="buffer_settings_default_desc">Default (2.5s)</string>
-    <string name="buffer_settings_custom_desc">Custom (%1$.1fs)</string>
 
     <!-- Buffer strategy -->
-    <string name="buffer_strategy_title">Buffer Strategy</string>
-    <string name="buffer_strategy_light">Light Buffer</string>
-    <string name="buffer_strategy_light_desc">Plays after 2.5s buffering, suitable for stable networks, default option</string>
-    <string name="buffer_strategy_enhanced">Enhanced Buffer</string>
-    <string name="buffer_strategy_enhanced_desc">Plays after 10s buffering, suitable for occasionally unstable networks</string>
-    <string name="buffer_strategy_extreme">Extreme Buffer</string>
-    <string name="buffer_strategy_extreme_desc">Plays after 30s buffering, suitable for moderately unstable networks; if still interrupted, consider using a proxy</string>
-    <string name="buffer_strategy_apply_to_all">Apply to all stations</string>
 
     <!-- Player full screen station info page (v3.1 hero redesign) -->
     <string name="player_stat_buffer">Buffered</string>
@@ -996,7 +978,7 @@ The app will automatically restart to load the new database.</string>
     <string name="empty_song_history">No song history yet</string>
     <string name="empty_alarms">No alarms yet</string>
     <string name="settings_hardware_decoder_first_title">Prefer hardware decoder</string>
-    <string name="settings_hardware_decoder_first_summary">Prefer hardware audio decoders to reduce CPU usage. Automatically falls back to software decoding if initialization fails; turning this off restores the system default decoder order.</string>
+    <string name="settings_hardware_decoder_first_summary">Prefer hardware audio decoders to reduce CPU usage. If hardware decoding of a format proves unusable on this device, that is remembered so later stations of the same format start with software decoding right away (retried after 7 days) instead of trying hardware first every time; turning this off restores the system default decoder order.</string>
     <string name="settings_audio_offload_title">Audio offload (experimental)</string>
     <string name="settings_audio_offload_summary_supported">This device supports audio offload: decoding is handled by the DSP, which can greatly reduce battery and CPU usage. Equalizer and other audio effects will not work while it is enabled.</string>
     <string name="settings_audio_offload_summary_unsupported">Audio offload is not supported on this device (requires Android 10 or newer and compatible hardware).</string>
@@ -1005,10 +987,10 @@ The app will automatically restart to load the new database.</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Switch station</string>
-    <string name="station_switch_tab_favorites">My favorites</string>
-    <string name="station_switch_tab_history">My history</string>
-    <string name="station_switch_show_all_favorites">View all favorites</string>
-    <string name="station_switch_show_all_history">View all history</string>
+    <string name="station_switch_tab_favorites">Favorites</string>
+    <string name="station_switch_tab_history">History</string>
+    <string name="station_switch_show_all_favorites">Open Favorites</string>
+    <string name="station_switch_show_all_history">Open History</string>
     <string name="station_switch_empty">No stations</string>
     <string name="settings_loudness_leveling_title">Loudness leveling</string>
     <string name="settings_loudness_leveling_summary">Keeps the volume steady when you switch stations: ones that play too loud get turned down a bit, quiet ones get boosted a bit, so you no longer need to reach for the volume knob after every change. Each station adjusts itself in about a second after it starts playing.</string>
@@ -1019,4 +1001,29 @@ The app will automatically restart to load the new database.</string>
     <string name="import_backup_pick_folder">Choose Another Folder</string>
     <string name="import_backup_use_system_picker">Use System File Picker</string>
     <string name="import_backup_folder_empty">No importable backup files found in this folder</string>
+    <string name="adaptive_quality_unknown">Network status: checking</string>
+    <string name="adaptive_quality_good">Network status: good</string>
+    <string name="adaptive_quality_fair">Network status: limited</string>
+    <string name="adaptive_quality_poor">Network status: poor</string>
+    <string name="adaptive_quality_title">Network status</string>
+    <string name="adaptive_reason_none">The connection is stable.</string>
+    <string name="adaptive_reason_warmup">Checking the connection…</string>
+    <string name="adaptive_reason_buffering">Data is arriving slowly; buffering.</string>
+    <string name="adaptive_reason_low_bandwidth">Available bandwidth is close to the stream bitrate.</string>
+    <string name="adaptive_reason_unstable">The connection was unstable recently.</string>
+    <string name="adaptive_reason_offline">No network connection.</string>
+    <string name="adaptive_reason_stalled">The station is not sending data right now.</string>
+    <string name="adaptive_reason_url_invalid">The station address may be invalid.</string>
+    <string name="adaptive_behind_live">About %1$d s behind live</string>
+    <string name="adaptive_back_to_live">Reconnect</string>
+    <string name="adaptive_dialog_close">Close</string>
+    <string name="adaptive_reparse_address">Refresh station address</string>
+    <string name="adaptive_reason_low_buffer">Buffer headroom is low.</string>
+    <string name="adaptive_station_unplayable">This station cannot be played right now. Playback stopped.</string>
+    <string name="settings_network_indicator">Network status icon</string>
+    <string name="settings_network_indicator_desc_on">Shows the network in use (Wi-Fi or mobile data) and its quality by the icon\'s color</string>
+    <string name="settings_network_indicator_desc_off">Do not show the network status icon</string>
+    <string name="settings_network_indicator_pulse">Breathing icon</string>
+    <string name="settings_network_indicator_pulse_desc_on">The icon slowly fades while the network is busy or buffering</string>
+    <string name="settings_network_indicator_pulse_desc_off">The icon stays steady</string>
 </resources>

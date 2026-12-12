@@ -197,6 +197,23 @@
             android:summary="@string/settings_bottom_navigation_summary"
             android:title="@string/settings_bottom_navigation" />
 
+        <!-- 网络状况指示灯：可整体关闭，或保留指示灯但取消呼吸闪烁
+             （后者依赖前者，关闭显示时置灰） -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="network_indicator_visible"
+            android:summaryOff="@string/settings_network_indicator_desc_off"
+            android:summaryOn="@string/settings_network_indicator_desc_on"
+            android:title="@string/settings_network_indicator" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:dependency="network_indicator_visible"
+            android:key="network_indicator_pulse"
+            android:summaryOff="@string/settings_network_indicator_pulse_desc_off"
+            android:summaryOn="@string/settings_network_indicator_pulse_desc_on"
+            android:title="@string/settings_network_indicator_pulse" />
+
         <PreferenceCategory
             android:title="@string/settings_toolbar_buttons_category"
             search:ignore="true">
@@ -227,7 +244,7 @@
                 android:title="@string/settings_toolbar_show_toggle_view" />
 
             <CheckBoxPreference
-                android:defaultValue="true"
+                android:defaultValue="false"
                 android:key="toolbar_show_cast"
                 android:title="@string/settings_toolbar_show_cast" />
 

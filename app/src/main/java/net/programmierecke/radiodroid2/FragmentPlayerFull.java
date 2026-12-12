@@ -174,6 +174,18 @@ public class FragmentPlayerFull extends Fragment {
     private TagsView heroMetaChips;
     private TextView statBufferChip;
     private TextView statTrafficChip;
+    /** 缓冲胶囊的行首图标：固定时钟，避免每秒重建 */
+    private Drawable cachedBufferClockIcon;
+    /** 顶栏连接图标的呼吸动画控制器（网络状况与连接类型合并于该图标） */
+    private net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse adaptivePulse;
+    /** 设置项变化即时生效：显示指示灯 / 呼吸开关 */
+    private final SharedPreferences.OnSharedPreferenceChangeListener adaptivePrefListener =
+            (prefs, key) -> {
+                if (net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_VISIBLE.equals(key)
+                        || net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_PULSE.equals(key)) {
+                    updateConnectionTypeIcon();
+                }
+            };
     private TextView statListenChip;
     /** 电台累计收听统计（自安装起按电台累计，随设置导出/备份） */
     private ListenStatsManager listenStats;
@@ -465,7 +477,19 @@ public class FragmentPlayerFull extends Fragment {
                 });
         heroMetaChips = stationInfoPage.findViewById(R.id.heroMetaChips);
         statBufferChip = stationInfoPage.findViewById(R.id.statBufferChip);
+        // 行首图标固定为时钟：网络状况已合并到顶栏的连接图标
+        updateBufferChipIcon();
         statTrafficChip = stationInfoPage.findViewById(R.id.statTrafficChip);
+        // 缓冲胶囊即网络状况入口（图标固定为时钟，网络状况由顶栏连接图标表达）
+        statBufferChip.setOnClickListener(v ->
+                net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.show(requireContext()));
+        adaptivePulse = new net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse(
+                requireContext(),
+                alpha -> {
+                    if (imageViewConnectionTypeFull != null) {
+                        imageViewConnectionTypeFull.setAlpha(alpha);
+                    }
+                });
         statListenChip = stationInfoPage.findViewById(R.id.statListenChip);
         statRow = stationInfoPage.findViewById(R.id.statRow);
         layoutStationNoteRow = stationInfoPage.findViewById(R.id.layoutStationNoteRow);
@@ -926,6 +950,10 @@ public class FragmentPlayerFull extends Fragment {
     public void onPause() {
         super.onPause();
         stopUpdating();
+        // 停止呼吸动画，避免不可见时持续耗电
+        if (adaptivePulse != null) {
+            adaptivePulse.release();
+        }
     }
 
     public void setTouchInterceptListener(TouchInterceptListener touchInterceptListener) {
@@ -960,6 +988,10 @@ public class FragmentPlayerFull extends Fragment {
         recordingsManager.addRecordingsChangedListener(recordingsChangedListener);
 
         favouriteManager.addStationUpdateListener(favouriteUpdateListener);
+
+        // 设置项变化即时生效：显示指示灯 / 呼吸开关
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .registerOnSharedPreferenceChangeListener(adaptivePrefListener);
     }
 
     private void stopUpdating() {
@@ -969,6 +1001,9 @@ public class FragmentPlayerFull extends Fragment {
 
         // 播放器退到后台/收起：一并停掉 Hero 呼吸（隐藏后不会再收到 fullUpdate）
         setHeroBreathing(false);
+
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .unregisterOnSharedPreferenceChangeListener(adaptivePrefListener);
 
         if (lyricsAutoQueryController != null) {
             lyricsAutoQueryController.stop();
@@ -1058,6 +1093,9 @@ public class FragmentPlayerFull extends Fragment {
         }
 
         updateCurrentPlayingHeader();
+
+        // 状态广播（点播放/点停止）到达时立即刷新顶栏的连接/网络状况图标
+        updateConnectionTypeIcon();
 
         if (station != null) {
             final ShoutcastInfo shoutcastInfo = PlayerServiceUtil.getShoutcastInfo();
@@ -1439,31 +1477,53 @@ public class FragmentPlayerFull extends Fragment {
         updateConnectionTypeIcon(ConnectivityChecker.getCurrentConnectionType(requireContext()));
     }
 
+    /**
+     * 顶栏的「连接状态 + 网络状况」合并图标：WiFi 用弧带造型、移动数据用信号条造型，
+     * 两者同一尺寸同一粗细、都不含空心格——形状区分网络类型，质量只由颜色表达（绿/黄/红），
+     * 正在拉数据、蓄缓冲或重试时缓慢呼吸。全屏播放器信息页不再单独显示指示灯。
+     */
     private void updateConnectionTypeIcon(ConnectivityChecker.ConnectionType connectionType) {
         if (imageViewConnectionTypeFull == null) {
             return;
         }
 
-        boolean showIndicator = PreferenceManager.getDefaultSharedPreferences(requireContext().getApplicationContext())
-                .getBoolean(PlayerService.METERED_CONNECTION_WARNING_KEY, false);
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(requireContext().getApplicationContext());
+        final boolean showType = prefs.getBoolean(PlayerService.METERED_CONNECTION_WARNING_KEY, false);
+        final boolean showQuality = prefs.getBoolean(
+                net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_VISIBLE, true);
 
-        if (!showIndicator || connectionType == null || connectionType == ConnectivityChecker.ConnectionType.NONE || !PlayerServiceUtil.isPlaying()) {
+        if ((!showType && !showQuality) || connectionType == null
+                || connectionType == ConnectivityChecker.ConnectionType.NONE || !PlayerServiceUtil.isPlaying()) {
+            if (adaptivePulse != null) {
+                adaptivePulse.release();
+            }
             imageViewConnectionTypeFull.setVisibility(View.GONE);
             return;
         }
 
-        switch (connectionType) {
-            case NOT_METERED:
-                imageViewConnectionTypeFull.setImageResource(R.drawable.ic_network_wifi);
-                imageViewConnectionTypeFull.setContentDescription(getString(R.string.content_desc_connection_type_wifi));
-                break;
-            case METERED:
-                imageViewConnectionTypeFull.setImageResource(R.drawable.ic_network_mobile);
-                imageViewConnectionTypeFull.setContentDescription(getString(R.string.content_desc_connection_type_mobile));
-                break;
-        }
+        final int quality = showQuality ? PlayerServiceUtil.getAdaptiveQuality() : 1;
+        final int color = showQuality
+                ? net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.colorForQuality(quality)
+                : Utils.getThemeColor(requireContext(), android.R.attr.colorAccent);
 
+        final boolean wifi = connectionType == ConnectivityChecker.ConnectionType.NOT_METERED;
+        imageViewConnectionTypeFull.setImageResource(
+                net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.connectionIconRes(wifi));
+        ImageViewCompat.setImageTintList(imageViewConnectionTypeFull, ColorStateList.valueOf(color));
+        imageViewConnectionTypeFull.setContentDescription(getString(wifi
+                ? R.string.content_desc_connection_type_wifi : R.string.content_desc_connection_type_mobile) + (showQuality
+                ? "，" + getString(net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.qualityDescriptionRes(quality))
+                : ""));
         imageViewConnectionTypeFull.setVisibility(View.VISIBLE);
+
+        if (adaptivePulse != null) {
+            final boolean pulseAllowed = prefs.getBoolean(
+                    net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_PULSE, true);
+            adaptivePulse.update(showQuality && pulseAllowed && PlayerServiceUtil.isAdaptivePulseActive(),
+                    quality == 3
+                            ? net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.urgentPeriodMs()
+                            : net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.normalPeriodMs());
+        }
     }
 
     private void updatePlaybackButtons(boolean playing, boolean recording) {
@@ -2400,6 +2460,27 @@ public class FragmentPlayerFull extends Fragment {
         }
     }
 
+    private Drawable getBufferClockIcon() {
+        if (cachedBufferClockIcon == null) {
+            cachedBufferClockIcon = new IconicsDrawable(statBufferChip.getContext(), GoogleMaterial.Icon.gmd_access_time)
+                    .size(IconicsSize.dp(12))
+                    .color(IconicsColor.colorInt(0xD9FFFFFF));
+        }
+        return cachedBufferClockIcon;
+    }
+
+    /**
+     * 缓冲胶囊行首图标固定为时钟（网络状况已合并到顶栏的连接图标），
+     * 恢复加入指示灯之前的原样式。
+     */
+    private void updateBufferChipIcon() {
+        if (statBufferChip == null) {
+            return;
+        }
+        statBufferChip.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                getBufferClockIcon(), null, null, null);
+    }
+
     private static class TimedUpdateTask extends RefreshHandler.ObjectBoundRunnable<FragmentPlayerFull> {
         TimedUpdateTask(FragmentPlayerFull fragmentPlayerFull) {
             super(fragmentPlayerFull);
@@ -2430,6 +2511,8 @@ public class FragmentPlayerFull extends Fragment {
             fragmentPlayerFull.updateListenChip(listenChipStation);
             // 睡眠定时胶囊：每秒同步服务端剩余时间
             fragmentPlayerFull.updateSleepTimerChip();
+            // 顶栏连接图标随当前网络/缓冲状况每秒刷新（颜色 + 实心格数 + 呼吸）
+            fragmentPlayerFull.updateConnectionTypeIcon();
         }
     }
 

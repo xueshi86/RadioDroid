@@ -1547,6 +1547,51 @@ public class PlayerServiceUtil {
         return 0;
     }
 
+    /** 自适应网络质量：0 未知 / 1 良好 / 2 一般 / 3 较差 */
+    public static int getAdaptiveQuality() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getAdaptiveQuality();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return 0;
+    }
+
+    /** 自适应质量原因码，映射见 AdaptiveBufferController.Reason */
+    public static int getAdaptiveReason() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getAdaptiveReason();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return 0;
+    }
+
+    public static boolean isAdaptivePulseActive() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.isAdaptivePulseActive();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return false;
+    }
+
+    public static void seekToLiveEdge() {
+        if (itsPlayerService != null) {
+            try {
+                itsPlayerService.seekToLiveEdge();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+    }
+
     public static long getLastPlayStartTime() {
         if (itsPlayerService != null) {
             try {

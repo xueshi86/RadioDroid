@@ -138,6 +138,38 @@ public final class DocumentPicker {
     @NonNull
     public static List<BackupDocument> listTreeBackups(@NonNull Context context, @NonNull Uri treeUri,
                                                        @NonNull String extension) {
+        return listTreeBackups(context, treeUri, extension, null);
+    }
+
+    /**
+     * 同上，但按文件名特征过滤：
+     * 设置备份与电台备注备份扩展名相同（都是 .json），只按扩展名列文件会把两类备份混在一起，
+     * 用户很容易选错。这里用导出文件名中的类型段（"Settings" / "Notes"）区分，
+     * 若该文件夹里没有任何匹配项则退回按扩展名列出，保证仍能导入被改名的旧文件。
+     *
+     * @param fileNameHint 文件名特征（如 "Settings"、"Notes"），为 null 时只按扩展名过滤
+     */
+    @NonNull
+    public static List<BackupDocument> listTreeBackups(@NonNull Context context, @NonNull Uri treeUri,
+                                                       @NonNull String extension,
+                                                       @Nullable String fileNameHint) {
+        List<BackupDocument> all = listTreeBackupsByExtension(context, treeUri, extension);
+        if (fileNameHint == null || fileNameHint.isEmpty()) {
+            return all;
+        }
+        String hint = fileNameHint.toLowerCase(Locale.ROOT);
+        List<BackupDocument> matched = new ArrayList<>();
+        for (BackupDocument document : all) {
+            if (document.displayName.toLowerCase(Locale.ROOT).contains(hint)) {
+                matched.add(document);
+            }
+        }
+        return matched.isEmpty() ? all : matched;
+    }
+
+    @NonNull
+    private static List<BackupDocument> listTreeBackupsByExtension(@NonNull Context context, @NonNull Uri treeUri,
+                                                                   @NonNull String extension) {
         List<BackupDocument> result = new ArrayList<>();
         try {
             String suffix = "." + extension.toLowerCase(Locale.ROOT);

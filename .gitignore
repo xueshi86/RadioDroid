@@ -117,3 +117,7 @@ radio_droid_database_*.db
 /tools/*
 !/tools/install-adb.bat
 !/tools/install-adb.sh
+
+# 旧版 README 备份与截图原始素材（本地保留、不跟踪；README 使用 docs/screenshots 中的正式截图）
+/README_legacy.md
+/.screenshots/

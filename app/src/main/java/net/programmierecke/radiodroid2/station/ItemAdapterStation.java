@@ -143,7 +143,6 @@ public class ItemAdapterStation
         ImageView imageTrend;
         ImageButton buttonAddAlarm;
         TagsView viewTags;
-        ImageButton buttonBufferSettings;
         ImageButton buttonEqualizerSettings;
         ImageButton buttonPlayInternalOrExternal;
         ImageButton buttonRefreshIcon;
@@ -588,7 +587,6 @@ public class ItemAdapterStation
             holder.buttonShare = holder.viewDetails.findViewById(R.id.buttonShare);
             holder.buttonBookmark = holder.viewDetails.findViewById(R.id.buttonBookmark);
             holder.buttonAddAlarm = holder.viewDetails.findViewById(R.id.buttonAddAlarm);
-            holder.buttonBufferSettings = holder.viewDetails.findViewById(R.id.buttonBufferSettings);
             holder.buttonEqualizerSettings = holder.viewDetails.findViewById(R.id.buttonEqualizerSettings);
             holder.buttonPlayInternalOrExternal = holder.viewDetails.findViewById(R.id.buttonPlayInRadioDroid);
             holder.buttonRefreshIcon = holder.viewDetails.findViewById(R.id.buttonRefreshIcon);
@@ -622,16 +620,6 @@ public class ItemAdapterStation
                     notifyItemChanged(position1);
                 });
             }
-
-            holder.buttonBufferSettings.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (isActivityUsable()) {
-                        BufferSettingsDialog dialog = BufferSettingsDialog.newInstance(station.StationUuid, station.Name);
-                        dialog.show(activity.getSupportFragmentManager(), "buffer_settings_dialog");
-                    }
-                }
-            });
 
             holder.buttonEqualizerSettings.setOnClickListener(new View.OnClickListener() {
                 @Override

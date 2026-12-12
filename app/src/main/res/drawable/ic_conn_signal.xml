@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网络指示灯 · 移动数据造型（三条实心信号条，无空心格）：
+     与 WiFi 的 ic_conn_wifi 采用同一套视觉标准——24dp 画布、满实心、同样的视觉粗细，
+     只有形状区分网络类型、颜色区分网络质量，因此换网/换档时图标不会忽大忽小。
+     颜色由代码 tint 注入，此处填充为白色占位。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,15h4.5v6h-4.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.75,10h4.5v11h-4.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.5,4.5h4.5v16.5h-4.5z" />
+</vector>

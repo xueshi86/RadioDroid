@@ -3,7 +3,10 @@ package net.programmierecke.radiodroid2;
 import android.app.Activity;
 import android.app.Application;
 import android.content.*;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.*;
@@ -15,6 +18,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
@@ -23,6 +27,7 @@ import androidx.preference.PreferenceManager;
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository;
 import net.programmierecke.radiodroid2.players.mpd.MPDClient;
 import net.programmierecke.radiodroid2.service.ConnectivityChecker;
+import net.programmierecke.radiodroid2.service.ConnectivityChecker.ConnectionType;
 import net.programmierecke.radiodroid2.service.PauseReason;
 import net.programmierecke.radiodroid2.service.PlayerService;
 import net.programmierecke.radiodroid2.ui.StationPlaceholderUtils;
@@ -33,6 +38,13 @@ import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 
 
 public class FragmentPlayerSmall extends Fragment {
+    /** 设置项：是否显示网络状况指示灯 */
+    private static final String PREF_NETWORK_INDICATOR_VISIBLE =
+            net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_VISIBLE;
+    /** 设置项：是否允许指示灯呼吸闪烁 */
+    private static final String PREF_NETWORK_INDICATOR_PULSE =
+            net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.PREF_PULSE;
+
     private TrackHistoryRepository trackHistoryRepository;
 
     public enum Role {
@@ -62,6 +74,28 @@ public class FragmentPlayerSmall extends Fragment {
     private ImageButton buttonPlay;
     private ImageButton buttonMore;
     private ImageView imageViewConnectionType;
+    private View connectionStatusColumn;
+    /** 网络指示灯呼吸动画（点播放立即出现、点停止立即消失，由状态广播驱动刷新） */
+    private net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse adaptivePulse;
+
+    /** 迷你播放器上的自适应质量圆点：仅在可见时低频轮询，避免额外耗电 */
+    private final Handler adaptiveQualityHandler = new Handler(Looper.getMainLooper());
+    private final Runnable adaptiveQualityPoll = new Runnable() {
+        @Override
+        public void run() {
+            updateConnectionTypeIcon();
+            // 与全屏播放器（每秒刷新）保持同一响应速度：黄绿切换慢半拍本身就是困惑源
+            adaptiveQualityHandler.postDelayed(this, 1000);
+        }
+    };
+
+    /** 设置项变化即时生效（不必等 3 秒轮询）：显示指示灯 / 呼吸开关 */
+    private final SharedPreferences.OnSharedPreferenceChangeListener adaptivePrefListener =
+            (prefs, key) -> {
+                if (PREF_NETWORK_INDICATOR_VISIBLE.equals(key) || PREF_NETWORK_INDICATOR_PULSE.equals(key)) {
+                    updateConnectionTypeIcon();
+                }
+            };
 
     private boolean firstPlayAttempted = false;
 
@@ -149,6 +183,18 @@ public class FragmentPlayerSmall extends Fragment {
         buttonPlay = view.findViewById(R.id.buttonPlay);
         buttonMore = view.findViewById(R.id.buttonMore);
         imageViewConnectionType = view.findViewById(R.id.imageViewConnectionType);
+        connectionStatusColumn = view.findViewById(R.id.connectionStatusColumn);
+        if (connectionStatusColumn != null) {
+            connectionStatusColumn.setOnClickListener(v ->
+                    net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.show(requireContext()));
+        }
+        adaptivePulse = new net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse(
+                requireContext(),
+                alpha -> {
+                    if (imageViewConnectionType != null) {
+                        imageViewConnectionType.setAlpha(alpha);
+                    }
+                });
 
         return view;
     }
@@ -210,12 +256,24 @@ public class FragmentPlayerSmall extends Fragment {
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter);
 
         fullUpdate();
+
+        adaptiveQualityHandler.removeCallbacks(adaptiveQualityPoll);
+        adaptiveQualityHandler.post(adaptiveQualityPoll);
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .registerOnSharedPreferenceChangeListener(adaptivePrefListener);
     }
 
     @Override
     public void onPause() {
         super.onPause();
 
+        adaptiveQualityHandler.removeCallbacks(adaptiveQualityPoll);
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .unregisterOnSharedPreferenceChangeListener(adaptivePrefListener);
+        // 停止呼吸动画，避免不可见时持续耗电
+        if (adaptivePulse != null) {
+            adaptivePulse.release();
+        }
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver);
     }
 
@@ -493,38 +551,67 @@ public class FragmentPlayerSmall extends Fragment {
             // 展开态顶栏（用户要求）：⋮ 收纳按钮左侧显示连接状态图标（WiFi/流量）
             updateConnectionTypeIcon();
         }
+
+        // 状态广播（点播放/点停止）到达时立即刷新指示灯，不再等 3 秒轮询
+        updateConnectionTypeIcon();
     }
 
+    /**
+     * 连接状态图标与网络指示灯合并为同一个图标：
+     * WiFi 用弧带造型、移动数据用信号条造型，两者同一尺寸同一粗细、都不含空心格；
+     * 形状区分网络类型（并体现在无障碍描述里），质量只由颜色表达（绿/黄/红），
+     * 正在拉数据、蓄缓冲或重试时缓慢呼吸。
+     * 顶栏（全屏播放器标题行）不放指示灯，退化为单色完整图标。
+     */
     private void updateConnectionTypeIcon() {
         updateConnectionTypeIcon(ConnectivityChecker.getCurrentConnectionType(requireContext()));
     }
 
-    private void updateConnectionTypeIcon(ConnectivityChecker.ConnectionType connectionType) {
-        // 迷你条（PLAYER）与展开态顶栏（HEADER）都显示连接状态图标
-        if (imageViewConnectionType == null || (role != Role.PLAYER && role != Role.HEADER)) {
+    private void updateConnectionTypeIcon(ConnectionType type) {
+        if (imageViewConnectionType == null || connectionStatusColumn == null || adaptivePulse == null
+                || (role != Role.PLAYER && role != Role.HEADER)) {
             return;
         }
 
-        boolean showIndicator = PreferenceManager.getDefaultSharedPreferences(requireContext().getApplicationContext())
-                .getBoolean(PlayerService.METERED_CONNECTION_WARNING_KEY, false);
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
+        final boolean showType = prefs.getBoolean(PlayerService.METERED_CONNECTION_WARNING_KEY, false);
+        // 迷你播放器与全屏播放器顶栏使用同一套「单一图标 + 颜色」表达网络状况
+        final boolean showQuality = prefs.getBoolean(PREF_NETWORK_INDICATOR_VISIBLE, true);
 
-        if (!showIndicator || connectionType == null || connectionType == ConnectivityChecker.ConnectionType.NONE || !PlayerServiceUtil.isPlaying()) {
+        if ((!showType && !showQuality) || type == null
+                || type == ConnectionType.NONE || !PlayerServiceUtil.isPlaying()) {
+            adaptivePulse.release();
             imageViewConnectionType.setVisibility(View.GONE);
+            connectionStatusColumn.setContentDescription(getString(R.string.content_desc_connection_type));
             return;
         }
 
-        switch (connectionType) {
-            case NOT_METERED:
-                imageViewConnectionType.setImageResource(R.drawable.ic_network_wifi);
-                imageViewConnectionType.setContentDescription(getString(R.string.content_desc_connection_type_wifi));
-                break;
-            case METERED:
-                imageViewConnectionType.setImageResource(R.drawable.ic_network_mobile);
-                imageViewConnectionType.setContentDescription(getString(R.string.content_desc_connection_type_mobile));
-                break;
-        }
+        final int quality = showQuality ? PlayerServiceUtil.getAdaptiveQuality() : 1;
+        final int color = showQuality
+                ? net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.colorForQuality(quality)
+                : Utils.getThemeColor(requireContext(), android.R.attr.colorAccent);
 
+        final boolean wifi = type == ConnectionType.NOT_METERED;
+        imageViewConnectionType.setImageResource(
+                net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.connectionIconRes(wifi));
+        ImageViewCompat.setImageTintList(imageViewConnectionType, ColorStateList.valueOf(color));
         imageViewConnectionType.setVisibility(View.VISIBLE);
+        imageViewConnectionType.setContentDescription(getString(wifi
+                ? R.string.content_desc_connection_type_wifi : R.string.content_desc_connection_type_mobile));
+
+        final String typeDesc = getString(wifi
+                ? R.string.content_desc_connection_type_wifi : R.string.content_desc_connection_type_mobile);
+        connectionStatusColumn.setContentDescription(showQuality
+                ? typeDesc + "，" + getString(
+                        net.programmierecke.radiodroid2.players.adaptive.AdaptiveQualityDialog.qualityDescriptionRes(quality))
+                : typeDesc);
+
+        final boolean pulseAllowed = prefs.getBoolean(PREF_NETWORK_INDICATOR_PULSE, false);
+        final boolean pulse = showQuality && pulseAllowed && PlayerServiceUtil.isAdaptivePulseActive();
+        final long period = quality == 3
+                ? net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.urgentPeriodMs()
+                : net.programmierecke.radiodroid2.players.adaptive.AdaptiveIndicatorPulse.normalPeriodMs();
+        adaptivePulse.update(pulse, period);
     }
 
     private void showPlayerMenu(@NonNull final DataRadioStation currentStation, final boolean stationIsInFavourites) {

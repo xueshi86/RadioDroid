@@ -18,7 +18,6 @@
     <string name="action_label_share">Compartir</string>
     <string name="action_label_favorite">Favorito</string>
     <string name="action_label_alarm">Alarma</string>
-    <string name="action_label_buffer">Búfer</string>
     <string name="action_label_equalizer">Ecualizador</string>
     <string name="action_label_relay">Abrir</string>
     <string name="action_label_refresh">Actualizar</string>
@@ -807,15 +806,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="recording_empty_file">El archivo de grabación está vacío</string>
 
     <string name="detail_equalizer_settings">Ajustes de ecualizador</string>
-    <string name="buffer_settings_title">Búfer de reproducción</string>
-    <string name="buffer_settings_min">0.5s</string>
-    <string name="buffer_settings_max">30s</string>
-    <string name="buffer_settings_default">Predeterminado</string>
-    <string name="buffer_settings_reset">Restablecer</string>
-    <string name="buffer_settings_apply">Aplicar</string>
-    <string name="buffer_settings_seconds">%1$.1f segundos</string>
-    <string name="buffer_settings_default_desc">Predeterminado (2.5s)</string>
-    <string name="buffer_settings_custom_desc">Personalizado (%1$.1fs)</string>
 
     <string name="update_failed_db_migration">Error en la actualización: Versión de base de datos incompatible. La base de datos local se reconstruirá en la próxima actualización.</string>
     <string name="update_failed_network">Error en la actualización: Error de conexión de red. Compruebe su red e inténtelo de nuevo.</string>
@@ -828,15 +818,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="update_network_error_warning">Error en la comprobación de red: %1$s\n\nLa actualización puede fallar. ¿Desea continuar?</string>
 
     <!-- Buffer strategy -->
-    <string name="detail_buffer_settings">Estrategia de búfer</string>
-    <string name="buffer_strategy_title">Estrategia de búfer</string>
-    <string name="buffer_strategy_light">Búfer ligero</string>
-    <string name="buffer_strategy_light_desc">Reproduce tras 2.5 s de búfer, para redes estables, opción predeterminada</string>
-    <string name="buffer_strategy_enhanced">Búfer mejorado</string>
-    <string name="buffer_strategy_enhanced_desc">Reproduce tras 10 s de búfer, para redes ocasionalmente inestables</string>
-    <string name="buffer_strategy_extreme">Búfer extremo</string>
-    <string name="buffer_strategy_extreme_desc">Reproduce tras 30 s de búfer, para redes moderadamente inestables; si aún se interrumpe, considere usar un proxy</string>
-    <string name="buffer_strategy_apply_to_all">Aplicar a todas las estaciones</string>
 
     <!-- Player full screen labels -->
     <string name="player_stat_buffer">En búfer</string>
@@ -875,6 +856,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="webdav_backup_restore">Copia de seguridad y restauración</string>
     <string name="webdav_configure">Configuración de WebDAV</string>
     <string name="webdav_not_configured">No configurado</string>
+    <string name="webdav_config_incomplete">La configuración de WebDAV está incompleta (falta la dirección, el usuario o la contraseña). Complétala antes de hacer copias o restaurar.</string>
     <string name="webdav_server_url">Dirección del servidor</string>
     <string name="webdav_directory">Directorio del servidor (opcional; se crea automáticamente si no existe)</string>
     <string name="webdav_username">Usuario</string>
@@ -905,7 +887,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="note_export_failed">Error al exportar: %1$s</string>
     <string name="note_import_title">Importar notas de emisoras</string>
     <string name="note_import_summary">Importar notas de emisoras desde un archivo JSON (se combinan con las existentes)</string>
-    <string name="note_import_success">Se importaron %1$d nota(s), omitidas %2$d</string>
+    <string name="note_import_success">Se importaron %1$d notas; se omitieron %2$d entradas no válidas (vacías, con ID de emisora no válido o demasiado largas; las demás notas no se ven afectadas)</string>
     <string name="note_import_empty">El archivo no contiene notas</string>
     <string name="note_import_invalid">Archivo de notas no válido</string>
     <string name="note_import_failed">Error al importar: %1$s</string>
@@ -996,7 +978,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="empty_song_history">Aún no hay historial de canciones</string>
     <string name="empty_alarms">Aún no hay alarmas</string>
     <string name="settings_hardware_decoder_first_title">Preferir decodificador por hardware</string>
-    <string name="settings_hardware_decoder_first_summary">Preferir decodificadores de audio por hardware para reducir el uso de CPU. Si falla la inicialización, se vuelve automáticamente a la decodificación por software; al desactivarlo se restaura el orden predeterminado del sistema.</string>
+    <string name="settings_hardware_decoder_first_summary">Preferir decodificadores de audio por hardware para reducir el uso de CPU. Si la decodificación por hardware de un formato no es utilizable en este dispositivo, se recuerda para que las siguientes emisoras de ese formato usen directamente la decodificación por software (se reintenta a los 7 días) en lugar de probar el hardware en cada inicio; al desactivarlo se restaura el orden predeterminado del sistema.</string>
     <string name="settings_audio_offload_title">Descarga de audio (experimental)</string>
     <string name="settings_audio_offload_summary_supported">Este dispositivo admite la descarga de audio: la decodificación la realiza el DSP, lo que puede reducir notablemente el consumo de batería y de CPU. El ecualizador y otros efectos de audio no funcionarán mientras esté activada.</string>
     <string name="settings_audio_offload_summary_unsupported">Este dispositivo no admite la descarga de audio (requiere Android 10 o superior y hardware compatible).</string>
@@ -1008,10 +990,10 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambiar emisora</string>
-    <string name="station_switch_tab_favorites">Mis favoritas</string>
-    <string name="station_switch_tab_history">Mi historial</string>
-    <string name="station_switch_show_all_favorites">Ver todas las favoritas</string>
-    <string name="station_switch_show_all_history">Ver todo el historial</string>
+    <string name="station_switch_tab_favorites">Favoritos</string>
+    <string name="station_switch_tab_history">Historial</string>
+    <string name="station_switch_show_all_favorites">Ir a Favoritos</string>
+    <string name="station_switch_show_all_history">Ir al historial</string>
     <string name="station_switch_empty">No hay emisoras</string>
     <string name="settings_loudness_leveling_title">Nivelación de sonoridad</string>
     <string name="settings_loudness_leveling_summary">Mantiene el volumen estable al cambiar de emisora: las que suenan demasiado alto se bajan un poco y las demasiado bajas se suben un poco, así no hay que tocar el control de volumen en cada cambio. Cada emisora se ajusta sola en torno a un segundo después de empezar a sonar.</string>
@@ -1022,4 +1004,29 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="import_backup_pick_folder">Elegir otra carpeta</string>
     <string name="import_backup_use_system_picker">Usar el selector de archivos del sistema</string>
     <string name="import_backup_folder_empty">No se encontraron copias de seguridad importables en esta carpeta</string>
+    <string name="adaptive_quality_unknown">Estado de red: comprobando</string>
+    <string name="adaptive_quality_good">Estado de red: bueno</string>
+    <string name="adaptive_quality_fair">Estado de red: limitado</string>
+    <string name="adaptive_quality_poor">Estado de red: malo</string>
+    <string name="adaptive_quality_title">Estado de red</string>
+    <string name="adaptive_reason_none">La conexión es estable.</string>
+    <string name="adaptive_reason_warmup">Comprobando la conexión…</string>
+    <string name="adaptive_reason_buffering">Los datos llegan despacio; almacenando en búfer.</string>
+    <string name="adaptive_reason_low_bandwidth">El ancho de banda disponible está cerca del bitrate de la emisora.</string>
+    <string name="adaptive_reason_unstable">La conexión ha sido inestable recientemente.</string>
+    <string name="adaptive_reason_offline">No hay conexión de red.</string>
+    <string name="adaptive_reason_stalled">La emisora no está enviando datos en este momento.</string>
+    <string name="adaptive_reason_url_invalid">La dirección de la emisora puede no ser válida.</string>
+    <string name="adaptive_behind_live">Unos %1$d s por detrás del directo</string>
+    <string name="adaptive_back_to_live">Reconectar</string>
+    <string name="adaptive_dialog_close">Cerrar</string>
+    <string name="adaptive_reparse_address">Actualizar direccion de la emisora</string>
+    <string name="adaptive_reason_low_buffer">El margen de búfer es bajo.</string>
+    <string name="adaptive_station_unplayable">No se puede reproducir esta emisora en este momento. Reproducción detenida.</string>
+    <string name="settings_network_indicator">Icono de estado de red</string>
+    <string name="settings_network_indicator_desc_on">Muestra la red en uso (Wi-Fi o datos móviles) y su calidad con el color del icono</string>
+    <string name="settings_network_indicator_desc_off">No mostrar el icono de estado de red</string>
+    <string name="settings_network_indicator_pulse">Icono con respiración</string>
+    <string name="settings_network_indicator_pulse_desc_on">El icono se atenúa suavemente cuando la red está ocupada o almacenando en búfer</string>
+    <string name="settings_network_indicator_pulse_desc_off">El icono permanece fijo, sin pulsar</string>
 </resources>

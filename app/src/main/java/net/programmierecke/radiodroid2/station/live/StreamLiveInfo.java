@@ -386,6 +386,19 @@ public class StreamLiveInfo implements Parcelable {
             }
         }
         
+        // 字段格式复核：iHeart 等自动化电台会把曲目信息以
+        //   title="End",artist="Spot Block",song_spot="T",...
+        // 这样的字段串下发，整串检测在解析链前端不命中（串首是 title= 而不是 Spot Block），
+        // 于是「Spot Block」被当成艺术家、广告段标记「End」被当成曲目。
+        // 因此解析成功后再对拆出来的艺术家值复核一次：它本身是广告块/节目段标记时，
+        // 说明这不是「艺术家 - 曲目」结构，还原为单一节目名。
+        if (parseSuccess && artist != null && !artist.isEmpty() && isNonMusicProgramIdentifier(artist)) {
+            debugLog("parseMetadataIntelligently - 解析出的艺术家为非音乐节目标识，还原为节目名: '" + artist + "'");
+            final String programName = (track == null || track.isEmpty()) ? artist : artist + " - " + track;
+            artist = "";
+            track = programName;
+        }
+
         // 清理结果
         cleanParsingResults();
         
@@ -567,9 +580,13 @@ public class StreamLiveInfo implements Parcelable {
     private boolean isNonMusicProgramIdentifier(String title) {
         if (title == null || title.isEmpty()) return false;
 
-        String t = title.toLowerCase(java.util.Locale.ROOT).trim();
-        // 归一空白与「-」两侧空格，便于锚定匹配
-        t = t.replaceAll("\\s*-\\s*", " - ").replaceAll("\\s+", " ");
+        String t = title.toLowerCase(java.util.Locale.ROOT);
+        // 归一空白（含不间断空格等 Unicode 空白）、剥掉串首的引号/标点/零宽字符，
+        // 再归一「-」两侧空格：否则「"Spot Block - End"」「\u00A0Spot Block - End」
+        // 这类带前缀噪声的标记会绕过锚定匹配，继续走「艺术家 - 曲目」分割
+        t = t.replaceAll("[\\s\\u00A0\\u2007\\u202F]+", " ").trim();
+        t = t.replaceAll("^[^\\p{L}\\p{N}]+", "");
+        t = t.replaceAll("\\s*-\\s*", " - ");
 
         String[] patterns = {
             "^spot\\s*-?\\s*block.*",                                        // Spot Block / Spot Block - End / Spot Block Start
