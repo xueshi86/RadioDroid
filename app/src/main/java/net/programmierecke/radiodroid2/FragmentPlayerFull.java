@@ -421,7 +421,7 @@ public class FragmentPlayerFull extends Fragment {
                         break;
                     }
                     case DataRadioStation.RADIO_STATION_LOCAL_INFO_CHAGED: {
-                        // 在列表里投票成功后回到本页：立即把心形点亮为红色
+                        // 投票开始 / 撤销 / 上报结果都会广播：刷新心形，与列表保持一致
                         updateVoteButton();
                         break;
                     }
@@ -864,17 +864,30 @@ public class FragmentPlayerFull extends Fragment {
             }
         });
 
-        // 社区投票：为当前电台投一票，投过后心形保持红色，不再重复请求
+        // 社区投票：点击后进入 5 秒撤销窗口（窗口内再次点击即撤销），超时才真正上报
         btnVote.setOnClickListener(v -> {
             DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
-            if (station == null) {
+            if (station == null || station.StationUuid == null || station.StationUuid.isEmpty()) {
                 return;
             }
-            VoteReporter.vote(requireContext(), station, success -> {
+            if (VoteReporter.isVoted(requireContext(), station.StationUuid)) {
+                // 票已上报，社区端点没有减票能力，只如实提示
+                Toast.makeText(requireContext(), R.string.vote_already, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (VoteReporter.isPending(requireContext(), station.StationUuid)) {
+                VoteReporter.undo(requireContext(), station.StationUuid);
+                updateVoteButton();
+                return;
+            }
+            if (VoteReporter.voteDeferred(requireContext(), station, success -> {
                 if (isAdded()) {
                     updateVoteButton();
                 }
-            });
+            })) {
+                updateVoteButton();
+                VoteReporter.showUndoSnackbar(requireContext(), btnVote, station);
+            }
         });
 
         // 睡眠定时：复用主界面「在选定的分钟后停止播放」对话框；
@@ -2298,7 +2311,7 @@ public class FragmentPlayerFull extends Fragment {
             return;
         }
         DataRadioStation station = Utils.getCurrentOrLastStation(requireContext());
-        boolean voted = station != null && VoteReporter.isVoted(requireContext(), station.StationUuid);
+        boolean voted = station != null && VoteReporter.isActive(requireContext(), station.StationUuid);
 
         if (voted) {
             btnVote.setImageResource(R.drawable.ic_heart_24dp);

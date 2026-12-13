@@ -923,6 +923,8 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="vote_failed">Vote failed, please check your network and try again</string>
     <string name="vote_already">You already voted for this station</string>
     <string name="vote_disabled">Community reporting is off; enable it in Settings → Interaction</string>
+    <string name="vote_snackbar_voted">Voted for %1$s</string>
+    <string name="vote_undo">Undo</string>
     <string name="settings_toolbar_buttons_category">Toolbar buttons</string>
     <string name="settings_toolbar_show_cast">Play on device</string>
     <string name="settings_toolbar_show_random_play">Random play</string>

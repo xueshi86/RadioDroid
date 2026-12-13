@@ -209,7 +209,7 @@ public abstract class FragmentStationListBase extends FragmentBase implements IF
 
                     @Override
                     public void onCheckError(String error) {
-                        showError(getString(R.string.error_checking_database, error));
+                        showError(getString(R.string.error_checking_database));
                     }
                 });
     }

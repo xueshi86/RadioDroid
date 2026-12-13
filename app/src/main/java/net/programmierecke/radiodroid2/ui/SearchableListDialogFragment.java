@@ -109,6 +109,7 @@ public class SearchableListDialogFragment extends DialogFragment {
         if (args != null) {
             textViewTitle.setText(args.getString(ARG_TITLE, ""));
             selectedName = args.getString(ARG_SELECTED, "");
+            @SuppressWarnings("unchecked")
             List<FilterOption> opts = CompatUtils.getSerializable(args, ARG_OPTIONS, ArrayList.class);
             if (opts != null) {
                 allOptions.clear();

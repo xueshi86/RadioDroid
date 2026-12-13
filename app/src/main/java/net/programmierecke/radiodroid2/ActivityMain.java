@@ -916,7 +916,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
                 return false;
             }, result -> {
                 if (errorHolder[0] != null) {
-                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_save_file_failed, errorHolder[0]), Toast.LENGTH_LONG).show();
+                    Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_save_file_failed), Toast.LENGTH_LONG).show();
                 } else if (result) {
                     DocumentPicker.rememberExport(ActivityMain.this, DocumentPicker.KEY_FAVOURITES, finalUri);
                     Toast.makeText(ActivityMain.this, getResources().getString(R.string.notify_save_playlist_ok, getString(R.string.export_type_file), fileNameHolder[0]), Toast.LENGTH_LONG).show();
@@ -973,7 +973,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             }
         }, stations -> {
             if (errorHolder[0] != null) {
-                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, errorHolder[0]), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed), Toast.LENGTH_SHORT).show();
                 return;
             }
             // 收藏导入必须先让用户选择合并或覆盖
@@ -1011,7 +1011,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             Toast.makeText(this, getResources().getString(R.string.success_imported_stations, stations.size(), fileName), Toast.LENGTH_LONG).show();
         } catch (RuntimeException e) {
             Log.e(TAG, "Unable to apply imported stations", e);
-            Toast.makeText(this, getResources().getString(R.string.error_import_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getResources().getString(R.string.error_import_failed), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1031,7 +1031,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             }
         } catch (Exception e) {
             Log.e("MAIN", "Unable to select file", e);
-            Toast.makeText(this, getResources().getString(R.string.error_import_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getResources().getString(R.string.error_import_failed), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1049,7 +1049,7 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
             }
         }, stations -> {
             if (errorHolder[0] != null) {
-                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed, errorHolder[0]), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ActivityMain.this, getResources().getString(R.string.error_import_failed), Toast.LENGTH_SHORT).show();
                 return;
             }
             showFavouritesImportModeDialog(stations, file.getName());

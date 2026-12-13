@@ -31,7 +31,7 @@
     <string name="action_alarm">Alarme</string>
 
     <string name="action_station_visit_website">Visiter le site web</string>
-    <string name="action_station_copy_stream_url">Copier l\'URL du flux</string>
+    <string name="action_station_copy_stream_url">Copier le lien de la station</string>
     <string name="action_station_share">Partager</string>
 
     <string name="action_local">Local</string>
@@ -60,8 +60,8 @@
     <string name="action_copy_info">Copier les informations</string>
     <string name="unknown_artist">Artiste inconnu</string>
     <string name="unknown_track">Titre inconnu</string>
-    <string name="error_station_load">Impossible de se connecter à la station</string>
-    <string name="error_list_update">Impossible de se connecter au navigateur du serveur radio</string>
+    <string name="error_station_load">Impossible de se connecter à cette station</string>
+    <string name="error_list_update">Impossible de se connecter à la base de données radio</string>
 
     <string name="share_action">Partager le lien de la station avec...</string>
 
@@ -191,18 +191,18 @@
     <string name="settings_equalizer">Égaliseur</string>
 
     <string name="settings_connectivity">Connectivité</string>
-    <string name="settings_connect_timeout">Délai de connexion dépassé</string>
-    <string name="settings_read_timeout">Délai limite de lecture</string>
-    <string name="settings_resume_timeout">Délai limite de reprise</string>
-    <string name="settings_retry_timeout">Délai limite d\'une nouvelle tentative</string>
+    <string name="settings_connect_timeout">Attente de connexion</string>
+    <string name="settings_read_timeout">Attente de lecture</string>
+    <string name="settings_resume_timeout">Attente de reprise</string>
+    <string name="settings_retry_timeout">Attente de nouvelle tentative</string>
     <string name="settings_retry_delay">Délai de reconnexion</string>
-    <string name="settings_proxy">Proxy</string>
+    <string name="settings_proxy">Proxy (avancé)</string>
     <string name="settings_proxy_login">Nom d\'utilisateur</string>
     <string name="settings_proxy_password">Mot de passe</string>
     <string name="settings_proxy_action_test">Test</string>
     <string name="settings_proxy_working">Connecté avec succès à %s</string>
     <string name="settings_proxy_not_working">Impossible de se connecter à %1$s\n%2$s</string>
-    <string name="settings_proxy_invalid">Les valeurs que vous avez fournies dans le proxy sont invalides</string>
+    <string name="settings_proxy_invalid">Les paramètres du proxy sont incorrects, veuillez vérifier l\'adresse et le port</string>
     <string name="ignore_proxy_settings_invalid">Réglages invalides du proxy ignorés</string>
     <string name="settings_seconds_format">%d secondes</string>
     <string name="settings_milliseconds_format">%d millisecondes</string>
@@ -262,21 +262,21 @@
     <string name="alert_select_mpd_server_remove">Supprimer</string>
     <string name="alert_add_or_edit_mpd_server">Entrer les détails d\'un serveur</string>
     <string name="alert_alarm_working">Heure de l\'alarme</string>
-    <string name="alert_alarm_not_working">Pas assez d\'informations sur l\'alarme</string>
+    <string name="alert_alarm_not_working">L\'alarme n\'est pas entièrement configurée</string>
     <string name="alert_select_external_alarm_app">Choisir le lecteur audio</string>
 
     <string name="alert_press_back_to_exit">Appuyer une fois de plus sur retour pour quitter</string>
 
-    <string name="error_stream_url">Problème avec le lien internet</string>
-    <string name="error_caching_stream">Problème avec le cache du stream</string>
-    <string name="error_play_stream">Impossible de lire le flux</string>
-    <string name="error_stream_reconnect_timeout">Impossible de se connecter au flux : délai d\'attente dépassé</string>
-    <string name="warning_no_network_trying_resume">Pas de connexion réseau. Tentative de reprise lorsque la connexion sera rétablie.</string>
+    <string name="error_stream_url">L\'adresse de la station n\'est plus valide</string>
+    <string name="error_caching_stream">Impossible de lire les données de lecture</string>
+    <string name="error_play_stream">Cette station n\'est pas disponible</string>
+    <string name="error_stream_reconnect_timeout">La connexion à la station a été interrompue</string>
+    <string name="warning_no_network_trying_resume">Pas de réseau. La lecture reprendra automatiquement dès que la connexion sera rétablie.</string>
     <string name="giving_up_resume">Tentative de reprise de la lecture ignorée</string>
 
-    <string name="error_grant_audiofocus">La demande de focus audio n\'a pas été accordée par le système.</string>
+    <string name="error_grant_audiofocus">Une autre application joue du son</string>
 
-    <string name="error_no_equalizer_found">Aucun égaliseur trouvé !</string>
+    <string name="error_no_equalizer_found">Aucun égaliseur disponible sur cet appareil</string>
     
     
     
@@ -316,8 +316,8 @@
     <string name="dlna_remote_paused">En pause sur %1$s</string>
     <string name="dlna_recording_not_supported">Enregistrement impossible pendant la diffusion</string>
     <string name="dlna_now_playing">Lecture en cours : %1$s</string>
-    <string name="dlna_searching">Recherche d\'appareils DLNA…</string>
-    <string name="dlna_no_devices">Aucune enceinte DLNA trouvée. Vérifiez que le téléphone et l\'enceinte sont sur le même Wi-Fi.</string>
+    <string name="dlna_searching">Recherche d\'enceintes…</string>
+    <string name="dlna_no_devices">Aucune enceinte trouvée. Vérifiez que le téléphone et l\'enceinte sont sur le même Wi-Fi.</string>
     <string name="player_selector_section_cast">Appareils Cast</string>
     <string name="player_selector_section_dlna">Appareils DLNA</string>
     <string name="player_selector_section_mpd">Serveurs MPD</string>
@@ -333,7 +333,7 @@
     
     
 
-    <string name="mpd_no_connection">Pas de connexion</string>
+    <string name="mpd_no_connection">Non connecté</string>
     <string name="action_enable_mpd">Activer MPD</string>
     <string name="action_disable_mpd">Désactiver MPD</string>
     <string name="action_add_mpd_server">Ajouter un serveur MPD</string>
@@ -347,7 +347,7 @@
     <string name="settings_statistics">Statistiques</string>
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Statistiques d\'écoute des stations</string>
-    <string name="listen_stats_empty">Aucune statistique d\'écoute</string>
+    <string name="listen_stats_empty">Pas encore d\'historique d\'écoute</string>
     <string name="listen_stats_scope_toggle">Changer la portée</string>
     <string name="listen_stats_scope_all">Total (sources importées incluses)</string>
     <string name="listen_stats_scope_local">Cet appareil uniquement</string>
@@ -420,8 +420,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Connexion monitorée détectée</string>
-    <string name="alert_metered_connection_message">Une connexion monitorée peut entrainer des frais supplémentaires, appuyez sur \'OK\' pour continuer</string>
+    <string name="alert_metered_connection_title">Utilisation des données mobiles</string>
+    <string name="alert_metered_connection_message">La mise à jour utilisera les données mobiles. Continuer ?</string>
     
     
     <string name="refresh">Rafraîchir</string>
@@ -444,29 +444,29 @@
     <string name="empty_database_message">La base de données locale est vide, veuillez d\'abord mettre à jour la base de données locale dans les paramètres</string>
     <string name="empty_database_button">Mettre à jour la base de données locale</string>
     <string name="empty_database_icon_desc">Icône de base de données vide</string>
-    <string name="error_checking_database">Erreur lors de la vérification de la base de données locale : %1$s</string>
-    <string name="error_no_valid_stations_in_db">Aucune donnée de station valide trouvée dans la base de données locale, essayez de mettre à jour la base de données locale</string>
-    <string name="error_no_stations_in_db">Aucune station trouvée dans la base de données locale, essayez de mettre à jour la base de données locale</string>
-    <string name="error_no_valid_stations_data">Aucune donnée de station valide dans la base de données locale</string>
-    <string name="error_no_stations_data">Aucune donnée de station dans la base de données locale</string>
-    <string name="error_repository_not_initialized">Le dépôt de données n\'est pas initialisé, veuillez redémarrer l\'application</string>
+    <string name="error_checking_database">Erreur lors de la vérification de la base de données locale</string>
+    <string name="error_no_valid_stations_in_db">Aucune station dans la base locale, mettez d\'abord à jour la base de données</string>
+    <string name="error_no_stations_in_db">Aucune station dans la base locale, mettez d\'abord à jour la base de données</string>
+    <string name="error_no_valid_stations_data">Aucune station dans la base locale</string>
+    <string name="error_no_stations_data">Aucune station dans la base locale</string>
+    <string name="error_repository_not_initialized">L\'application n\'a pas démarré correctement, veuillez la rouvrir</string>
     <string name="no_recently_updated_stations">Aucune station récemment mise à jour trouvée</string>
     <string name="db_update_incomplete_hint">La mise à jour de la base de données peut être incomplète, essayez de mettre à jour la base de données locale dans les paramètres</string>
-    <string name="error_context_not_available">Le contexte de l\'application n\'est pas disponible, veuillez redémarrer l\'application</string>
-    <string name="error_activity_not_available">L\'activité n\'est pas disponible, veuillez redémarrer l\'application</string>
+    <string name="error_context_not_available">L\'application n\'a pas démarré correctement, veuillez la rouvrir</string>
+    <string name="error_activity_not_available">L\'application n\'a pas démarré correctement, veuillez la rouvrir</string>
     <string name="error_no_valid_stations_found">Aucune station valide trouvée</string>
     <string name="error_no_matching_stations">Aucune station correspondante trouvée</string>
     <string name="loading_all_stations_fallback">Aucune station trouvée pour la langue(%1$s), chargement de toutes les stations…</string>
     <string name="loading_all_stations_country_fallback">Aucune station trouvée pour le pays(%1$s), chargement de toutes les stations…</string>
-    <string name="error_adapter_not_initialized">L\'adaptateur n\'est pas initialisé, veuillez redémarrer l\'application</string>
-    <string name="error_displaying_data">Erreur lors de l\'affichage des données, veuillez réessayer</string>
+    <string name="error_adapter_not_initialized">Échec du chargement de la page, veuillez rouvrir l\'application</string>
+    <string name="error_displaying_data">Échec du chargement, veuillez réessayer</string>
     <string name="error_search_keyword_required">Veuillez entrer un mot-clé de recherche</string>
-    <string name="error_during_search">Erreur lors de la recherche : %1$s</string>
-    <string name="error_processing_search_results">Erreur lors du traitement des résultats de recherche : %1$s</string>
-    <string name="error_no_valid_top_click_data">Aucune donnée valide de top par clics trouvée</string>
-    <string name="error_no_top_click_data">Aucune donnée de top par clics trouvée</string>
-    <string name="error_no_valid_top_vote_data">Aucune donnée valide de top par votes trouvée</string>
-    <string name="error_no_top_vote_data">Aucune donnée de top par votes trouvée</string>
+    <string name="error_during_search">Échec de la recherche</string>
+    <string name="error_processing_search_results">Échec de la recherche</string>
+    <string name="error_no_valid_top_click_data">Pas encore de données sur les stations populaires</string>
+    <string name="error_no_top_click_data">Pas encore de données sur les stations populaires</string>
+    <string name="error_no_valid_top_vote_data">Pas encore de données du classement des votes</string>
+    <string name="error_no_top_vote_data">Pas encore de données du classement des votes</string>
     <string name="content_desc_pause_station">Mettre en pause la station %1$s</string>
     <string name="content_desc_pause">Pause</string>
     <string name="content_desc_play_station">Lire la station %1$s</string>
@@ -476,7 +476,7 @@
     <string name="content_desc_listening_station">Écoute de la station %1$s</string>
     <string name="db_status_summary">Dernière mise à jour : %1$s, Nombre de stations : %2$d</string>
     <string name="db_status_never_updated">La base de données n\'a pas encore été mise à jour</string>
-    <string name="db_status_error">Impossible d\'obtenir le statut : %1$s</string>
+    <string name="db_status_error">Échec de l\'obtention du statut</string>
     <string name="export_type_file">Fichier</string>
     <string name="export_database_corrupted">Impossible d\'accéder correctement à la base de données principale, le fichier est peut-être corrompu</string>
     <string name="export_database_empty">Le fichier de la base de données principale est vide et ne peut pas être exporté</string>
@@ -490,9 +490,9 @@
     <string name="recording_export_success">Enregistrement exporté</string>
     <string name="recording_export_failed">Échec de l\'exportation de l\'enregistrement</string>
     <string name="recording_share_error">Impossible de partager l\'enregistrement</string>
-    <string name="recording_start_failed">Impossible de démarrer l\'enregistrement. Réessayez.</string>
-    <string name="recording_write_failed">L\'enregistrement a été arrêté car le fichier n\'a pas pu être écrit.</string>
-    <string name="recording_not_available">L\'enregistrement n\'est pas disponible pour ce flux</string>
+    <string name="recording_start_failed">Impossible de démarrer l\'enregistrement.</string>
+    <string name="recording_write_failed">Impossible de sauvegarder l\'enregistrement, celui-ci s\'est arrêté.</string>
+    <string name="recording_not_available">Cette station ne prend pas en charge l\'enregistrement</string>
     <string name="recording_details">Détails</string>
     <string name="recording_detail_name">Nom du fichier :</string>
     <string name="recording_detail_path">Chemin du fichier :</string>
@@ -517,14 +517,16 @@
     <string name="action_vote">Voter pour cette station</string>
     <string name="action_voted">Votée</string>
     <string name="vote_success">Vote enregistré — merci de soutenir le classement communautaire</string>
-    <string name="vote_failed">Échec du vote, vérifiez votre réseau et réessayez</string>
+    <string name="vote_failed">Échec du vote, veuillez vérifier le réseau</string>
     <string name="vote_already">Vous avez déjà voté pour cette station</string>
     <string name="vote_disabled">L\'envoi à la communauté est désactivé ; activez-le dans Paramètres → Interaction</string>
+    <string name="vote_snackbar_voted">Vote pour %1$s</string>
+    <string name="vote_undo">Annuler</string>
     <string name="update_completed_incremental">Mise à jour incrémentale terminée</string>
     <string name="progress_incremental_update">Mise à jour incrémentale : synchronisation des changements</string>
-    <string name="error_inc_update_need_full">Aucun jalon de synchronisation. Veuillez d\'abord effectuer une mise à jour complète de la base de données.</string>
-    <string name="error_inc_update_too_large">Trop de modifications en attente pour la mise à jour incrémentielle. Veuillez d\'abord effectuer une mise à jour complète de la base de données.</string>
-    <string name="error_inc_update_aborted">La mise à jour incrémentielle s\'est interrompue anormalement. Veuillez réessayer ou effectuer une mise à jour complète de la base de données.</string>
+    <string name="error_inc_update_need_full">Veuillez d\'abord lancer une mise à jour complète de la base de données.</string>
+    <string name="error_inc_update_too_large">Trop de modifications, veuillez lancer une mise à jour complète de la base de données.</string>
+    <string name="error_inc_update_aborted">La mise à jour a été interrompue, veuillez réessayer ; en cas d\'échecs répétés, lancez une mise à jour complète de la base de données.</string>
     <string name="settings_local_database_status_success">Dernière mise à jour : %1$s\nStations locales : %2$d\nStations distantes : %3$d</string>
     <string name="settings_local_database_status_success_no_remote">Dernière mise à jour : %1$s\nStations locales : %2$d</string>
     <string name="settings_incremental_update_note">Attention : les mises à jour incrémentielles ne synchronisent pas les stations supprimées à distance. Après une utilisation prolongée, le nombre de stations locales peut progressivement dépasser le nombre distant. Vous pouvez consulter les deux nombres ci-dessous dans « État de la base de données locale » et décider vous-même quand mettre à jour. Pour faire correspondre vos données locales aux données distantes, appuyez sur « Mettre à jour la base de données locale » afin d’effectuer une mise à jour complète.</string>
@@ -559,13 +561,13 @@
     <string name="note_export_empty_confirm">Aucune note de station à exporter. Exporter quand même un fichier vide ?</string>
     <string name="note_export_empty_proceed">Exporter quand même</string>
     <string name="note_export_success">%2$d note(s) exportée(s) vers %1$s</string>
-    <string name="note_export_failed">Échec de l\'export : %1$s</string>
+    <string name="note_export_failed">Échec de l\'export</string>
     <string name="note_import_title">Importer les notes des stations</string>
     <string name="note_import_summary">Importer les notes des stations depuis un fichier JSON (fusion avec les notes existantes)</string>
     <string name="note_import_success">%1$d note(s) importée(s), %2$d ignorée(s)</string>
     <string name="note_import_empty">Le fichier ne contient aucune note</string>
     <string name="note_import_invalid">Fichier de notes de stations non valide</string>
-    <string name="note_import_failed">Échec de l\'import : %1$s</string>
+    <string name="note_import_failed">Échec de l\'import</string>
     <string name="webdav_all">Tout</string>
     <string name="webdav_settings_restart_prompt">Redémarrer l\'application pour appliquer les paramètres restaurés (thème, langue, disposition, etc.) ?</string>
 
@@ -584,19 +586,19 @@
     <string name="import_settings_summary">Importer tous les paramètres de l\'application depuis un fichier de sauvegarde</string>
     <string name="settings_export_in_progress">Exportation des paramètres…</string>
     <string name="settings_export_success">%2$d paramètres exportés vers %1$s</string>
-    <string name="settings_export_failed">Échec de l\'exportation des paramètres : %1$s</string>
+    <string name="settings_export_failed">Échec de l\'exportation des paramètres</string>
     <string name="settings_import_message">Importer tous les paramètres de l\'application depuis le fichier de sauvegarde ?\n\nLes paramètres actuels seront écrasés et l\'historique sera fusionné avec l\'existant. L\'application redémarrera automatiquement après l\'import.</string>
     <string name="settings_import_in_progress">Importation des paramètres…</string>
     <string name="settings_import_success">%1$d paramètres importés</string>
-    <string name="settings_import_failed">Échec de l\'importation des paramètres : %1$s</string>
-    <string name="settings_import_invalid">Fichier de sauvegarde des paramètres non valide : %1$s</string>
+    <string name="settings_import_failed">Échec de l\'importation des paramètres</string>
+    <string name="settings_import_invalid">Ce n\'est pas un fichier de sauvegarde des paramètres valide</string>
     <string name="settings_import_restart_prompt">Redémarrer l\'application maintenant pour appliquer les paramètres importés (thème, langue, disposition, etc.) ?</string>
     <string name="settings_import_restart_now">Redémarrer</string>
     <string name="settings_import_restart_later">Plus tard</string>
     <string name="webdav_connectivity_checking">%1$s · Vérification de la connexion</string>
     <string name="webdav_connectivity_ok">%1$s · Connexion réussie</string>
     <string name="webdav_connectivity_failed">%1$s · Échec de la connexion</string>
-    <string name="webdav_connectivity_failed_reason">%1$s · Échec de la connexion : %2$s</string>
+    <string name="webdav_connectivity_failed_reason">%1$s · Échec de la connexion</string>
     <string name="webdav_save_failed">Impossible d’enregistrer la configuration WebDAV</string>
     <string name="webdav_task_started">Tâche démarrée</string>
     <string name="webdav_task_running">Tâche en cours…</string>
@@ -624,14 +626,14 @@
     <string name="webdav_error_authentication">Échec de l’authentification</string>
     <string name="webdav_error_permission">Permission refusée</string>
     <string name="webdav_error_not_found">Répertoire ou fichier introuvable sur le serveur ; effectuez d’abord une sauvegarde</string>
-    <string name="webdav_error_protocol">Erreur de protocole</string>
+    <string name="webdav_error_protocol">Le serveur n\'a pas répondu</string>
     <string name="webdav_error_network">Erreur réseau</string>
-    <string name="webdav_error_local_database">Erreur de la base de données locale</string>
-    <string name="webdav_error_storage">Erreur de stockage</string>
+    <string name="webdav_error_local_database">Échec de la lecture des données locales</string>
+    <string name="webdav_error_storage">Problème de stockage du téléphone</string>
     <string name="webdav_error_configuration">Configuration WebDAV invalide</string>
     <string name="webdav_error_invalid_data">Données invalides</string>
     <string name="webdav_error_empty_favourites">Le fichier des favoris sur le serveur est vide</string>
-    <string name="webdav_error_unknown">Erreur inconnue</string>
+    <string name="webdav_error_unknown">Un problème inconnu s\'est produit</string>
 
     <string name="lyrics_not_found">Aucune paroles trouvées pour ce morceau</string>
     <string name="lyrics_instrumental">Piste instrumentale (sans paroles)</string>
@@ -660,7 +662,7 @@
 
 L\'application redémarrera automatiquement pour charger la nouvelle base.</string>
     <string name="import_failed_title">Échec de l\'importation</string>
-    <string name="import_failed_message">Erreur lors de l\'importation de la base de données principale : %s</string>
+    <string name="import_failed_message">Erreur lors de l\'import de la base de données</string>
     <string name="import_failed_empty">Le fichier de base de données importé est vide ou la copie a échoué</string>
     <string name="import_failed_invalid">Veuillez sélectionner un fichier de base de données valide</string>
     <string name="error_cannot_delete_old_db">Impossible de supprimer l\'ancien fichier de base de données</string>
@@ -674,18 +676,18 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="multi_search_no_results">Aucune station ne correspond aux critères</string>
     <string name="settings_hardware_decoder_first_title">Privilégier le décodeur matériel</string>
     <string name="settings_hardware_decoder_first_summary">Privilégier les décodeurs audio matériels pour réduire l\'utilisation du processeur. Si le décodage matériel d\'un format s\'avère inutilisable sur cet appareil, cela est mémorisé : les stations suivantes de ce format démarrent directement en décodage logiciel (nouvel essai après 7 jours) au lieu d\'essayer le matériel à chaque démarrage ; en désactivant cette option, l\'ordre de décodage par défaut du système est rétabli.</string>
-    <string name="settings_audio_offload_title">Déport audio (expérimental)</string>
-    <string name="settings_audio_offload_summary_supported">Cet appareil prend en charge le déport audio : le décodage est confié au DSP, ce qui peut réduire fortement la consommation de batterie et de processeur. L\'égaliseur et les autres effets audio ne fonctionneront pas tant que cette option est activée.</string>
-    <string name="settings_audio_offload_summary_unsupported">Le déport audio n\'est pas pris en charge sur cet appareil (nécessite Android 10 ou version ultérieure et un matériel compatible).</string>
+    <string name="settings_audio_offload_title">Lecture économique (expérimental)</string>
+    <string name="settings_audio_offload_summary_supported">Économise la batterie pendant la lecture ; les effets audio sont indisponibles tant que l\'option est activée.</string>
+    <string name="settings_audio_offload_summary_unsupported">La lecture économique n\'est pas prise en charge sur cet appareil.</string>
     <string name="sort_by_default">Ordre par défaut</string>
 
     <!-- v1.12 : Messages localisés en cas d\'échec de la mise à jour de la base de données (Issue #53) -->
     <string name="update_failed">Échec de la mise à jour</string>
-    <string name="update_failed_message">Échec de la mise à jour : %s</string>
-    <string name="update_failed_network">Échec de la mise à jour : erreur de connexion réseau. Vérifiez votre réseau et réessayez.</string>
-    <string name="update_failed_storage">Échec de la mise à jour : espace de stockage insuffisant. Libérez de l\'espace et réessayez.</string>
-    <string name="update_failed_db_migration">Échec de la mise à jour : version de base de données incompatible. La base locale sera reconstruite lors de la prochaine mise à jour.</string>
-    <string name="error_network_unavailable">Connexion réseau indisponible, veuillez vérifier les paramètres réseau</string>
+    <string name="update_failed_message">Échec de la mise à jour</string>
+    <string name="update_failed_network">Échec de la mise à jour : connexion réseau impossible. Vérifiez votre réseau.</string>
+    <string name="update_failed_storage">Échec de la mise à jour : espace de stockage du téléphone insuffisant. Libérez de l\'espace et réessayez.</string>
+    <string name="update_failed_db_migration">Échec de la mise à jour : version de base de données incompatible. La base sera reconstruite automatiquement lors de la prochaine mise à jour.</string>
+    <string name="error_network_unavailable">Pas de connexion réseau</string>
     <string name="error_network_check_failed">Échec de la vérification du réseau</string>
     <string name="settings_version">Version</string>
     <string name="statistics_total_stations">Total des stations (y compris défaillantes)</string>
@@ -719,8 +721,8 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="eq_favorites_hint">Réglages dédiés aux stations favorites, enregistrés séparément et sans effet sur la configuration globale.\nInterrupteur activé : applique un égaliseur individuel à toutes les stations favorites ; désactivé : les retire et revient à l\'égaliseur global.\nInterrupteur activé, les changements de préréglage/bandes/renforcement des basses sont synchronisés avec toutes les stations favorites.\nLa dernière opération prime : l\'application en lot remplace les réglages par station, et un réglage par station ultérieur remplace le lot.\nLes stations ajoutées ensuite aux favoris ne reçoivent pas les réglages automatiquement ; réactivez l\'interrupteur une fois.\nLes stations retirées des favoris conservent leurs réglages écrits ; supprimables sur la page d\'égaliseur de la station.\nLes stations en cours de lecture prendront en compte les changements après redémarrage de la lecture.</string>
     <string name="settings_loudness_leveling_title">Égalisation de sonie</string>
     <string name="settings_loudness_leveling_summary">Garde un volume stable quand on change de station : celles qui jouent trop fort sont baissées un peu, celles qui jouent trop doucement sont montées un peu, plus besoin de toucher au bouton du volume à chaque changement. Chaque station se règle toute seule en environ une seconde après le début de la lecture.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Pour fonctionner, cette fonction doit écouter le son pendant la lecture : le décodage délégué a donc été désactivé.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Indisponible tant que l\'égalisation de sonie est active : les deux ne peuvent pas fonctionner en même temps.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Pour fonctionner, cette fonction doit écouter le son pendant la lecture : la lecture économique a donc été désactivée.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Indisponible tant que l\'égalisation de sonie est active.</string>
     <string name="about_fork_description">Fork de RadioDroid par xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_random_play">Lecture aléatoire</string>
@@ -767,7 +769,7 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="equalizer_bass_boost">Renforcement des basses</string>
     <string name="equalizer_bass_boost_strength">Intensité</string>
     <string name="equalizer_enabled">Activer l\'égaliseur</string>
-    <string name="equalizer_init_failed">Échec de l\'initialisation de l\'égaliseur. Votre appareil ne prend peut-être pas en charge cette fonctionnalité.</string>
+    <string name="equalizer_init_failed">L\'égaliseur n\'est pas pris en charge sur cet appareil.</string>
     <string name="equalizer_no_external">Aucun égaliseur système trouvé. Utilisation de l\'égaliseur intégré.</string>
     <string name="equalizer_not_playing">Commencez d\'abord à écouter une station pour utiliser l\'égaliseur</string>
     <string name="equalizer_open_external">Ouvrir l\'égaliseur système</string>
@@ -775,27 +777,27 @@ L\'application redémarrera automatiquement pour charger la nouvelle base.</stri
     <string name="equalizer_preset">Préréglage</string>
     <string name="equalizer_settings_saved_hint">Les réglages prendront effet au démarrage de la lecture</string>
     <string name="equalizer_use_builtin">Utiliser l\'égaliseur intégré</string>
-    <string name="error_creating_shortcut">Échec de la création du raccourci</string>
-    <string name="error_import_failed">Échec de l\'import : %1$s</string>
-    <string name="error_import_failed_parse">Échec de l\'import : impossible d\'analyser le fichier</string>
-    <string name="error_insufficient_storage">Stockage interne insuffisant, au moins 50 Mo requis</string>
+    <string name="error_creating_shortcut">Impossible de créer le raccourci sur l\'écran d\'accueil</string>
+    <string name="error_import_failed">Échec de l\'import, le fichier est illisible</string>
+    <string name="error_import_failed_parse">Échec de l\'import, le fichier est illisible</string>
+    <string name="error_insufficient_storage">Espace de stockage du téléphone insuffisant, au moins 50 Mo requis</string>
     <string name="error_invalid_file_format">Veuillez sélectionner un fichier de playlist au format M3U</string>
-    <string name="error_loading_data">Erreur lors du chargement des données</string>
+    <string name="error_loading_data">Échec du chargement, veuillez réessayer</string>
     <string name="error_low_battery">Batterie très faible (%1$d%%), veuillez brancher le chargeur avant de mettre à jour la base de données</string>
-    <string name="error_no_servers_available">Aucun serveur disponible</string>
-    <string name="error_no_stations_found">Aucune station de radio trouvée</string>
-    <string name="error_permission_denied">Autorisation refusée</string>
-    <string name="error_record_not_playing">Démarrez la lecture avant d\'enregistrer</string>
-    <string name="error_save_file_failed">Échec de l\'enregistrement du fichier : %1$s</string>
-    <string name="error_server_stats_failed">Échec de la récupération des statistiques du serveur</string>
-    <string name="error_stats_parse_failed">Échec de l\'analyse des statistiques</string>
-    <string name="error_sync_failed">Échec de la synchronisation</string>
-    <string name="error_sync_timeout">Délai d\'attente de la synchronisation dépassé, veuillez réessayer</string>
+    <string name="error_no_servers_available">Impossible de se connecter à la base de données radio</string>
+    <string name="error_no_stations_found">Aucune station trouvée</string>
+    <string name="error_permission_denied">Autorisation requise non accordée</string>
+    <string name="error_record_not_playing">Lancez d\'abord la lecture d\'une station, puis démarrez l\'enregistrement</string>
+    <string name="error_save_file_failed">Échec de l\'enregistrement du fichier</string>
+    <string name="error_server_stats_failed">Impossible d\'obtenir les données du classement</string>
+    <string name="error_stats_parse_failed">Impossible d\'obtenir les données du classement</string>
+    <string name="error_sync_failed">Échec de la mise à jour</string>
+    <string name="error_sync_timeout">La mise à jour a expiré, veuillez réessayer</string>
     <string name="export_database_button">Exporter</string>
     <string name="export_database_message">Exporter la base de données principale vers le stockage externe ? Le fichier exporté sera enregistré dans le dossier Download.</string>
     <string name="export_database_summary">Exporter la base de données principale vers le stockage externe, sauvegarder les données des stations de radio</string>
     <string name="export_database_title">Exporter la base de données principale</string>
-    <string name="export_failed_message">Erreur lors de l\'export de la base de données principale : %s</string>
+    <string name="export_failed_message">Erreur lors de l\'export de la base de données</string>
     <string name="export_failed_title">Échec de l\'export</string>
     <string name="export_success_message">Base de données principale exportée avec succès vers :
 %s</string>
@@ -824,7 +826,7 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="nav_item_multi_search">Recherche multi-critères</string>
     <string name="network_check_cancel">Annuler</string>
     <string name="network_check_connection_failed">Échec de la connexion</string>
-    <string name="network_check_error">Impossible de se connecter au serveur radio-browser : %1$s</string>
+    <string name="network_check_error">Impossible de se connecter à la base de données radio</string>
     <string name="network_check_failed">Échec de la vérification du réseau</string>
     <string name="network_check_fastest_label">Connexion la plus rapide</string>
     <string name="network_check_new_test">Effectuer un nouveau test</string>
@@ -838,7 +840,7 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="network_check_title">Vérification de la connexion réseau</string>
     <string name="network_check_view_saved">Voir les résultats enregistrés</string>
     <string name="no_audio_apps_found">Aucune application de lecture audio trouvée sur cet appareil</string>
-    <string name="no_results_message">Aucune catégorie %s trouvée, la mise à jour de la base de données est peut-être incomplète, veuillez essayer de mettre à jour la base de données locale dans les réglages</string>
+    <string name="no_results_message">Aucune catégorie %s trouvée, veuillez mettre à jour la base de données</string>
     <string name="notification_channel_description">Affiche la progression de la mise à jour de la base de données</string>
     <string name="notification_channel_name">Mise à jour de la base de données</string>
     <string name="notification_text">Mise à jour de la base de données radio en arrière-plan, vous pouvez continuer à utiliser les autres fonctions</string>
@@ -847,7 +849,7 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="now_playing_all_unknown">Musique en cours de lecture, artiste et titre inconnus</string>
     <string name="now_playing_artist_unknown">En cours de lecture : %s, artiste inconnu</string>
     <string name="now_playing_stream">En cours de lecture : %s</string>
-    <string name="now_playing_track_unknown">Chanson de %s en cours de lecture, nom du titre inconnu</string>
+    <string name="now_playing_track_unknown">Lecture de %s en cours, titre inconnu</string>
     <string name="progress_cannot_check_battery">Impossible de vérifier le niveau de la batterie, poursuite de la mise à jour</string>
     <string name="progress_cannot_check_storage">Impossible de vérifier l\'espace de stockage, poursuite de la mise à jour</string>
     <string name="progress_checking_network">Vérification de la connexion réseau</string>
@@ -883,9 +885,9 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="settings_bluetooth_connect_permission">Autorisation Appareils à proximité</string>
     <string name="settings_bluetooth_connect_permission_denied">Autorisation refusée. Les fonctions de déconnexion/connexion Bluetooth sont indisponibles.</string>
     <string name="settings_bluetooth_connect_permission_not_needed">Non requise sur cette version d\'Android</string>
-    <string name="settings_bluetooth_connect_permission_summary">Requise sur Android 12+ pour détecter les connexions des appareils audio Bluetooth. Cette autorisation appartient à la catégorie \"Appareils à proximité\". Sans elle, les fonctions de déconnexion/connexion Bluetooth ne fonctionneront pas.</string>
+    <string name="settings_bluetooth_connect_permission_summary">Requise pour détecter les connexions des écouteurs Bluetooth (autorisation \"Appareils à proximité\"). Sans elle, les fonctions de déconnexion/connexion Bluetooth ne fonctionneront pas.</string>
     <string name="settings_check_network_connection">Vérifier la connexion réseau</string>
-    <string name="settings_check_network_connection_desc">Tester la connexion au serveur radio-browser</string>
+    <string name="settings_check_network_connection_desc">Tester la connexion à la base de données radio</string>
     <string name="settings_clear_icon_cache">Vider le cache d\'icônes</string>
     <string name="settings_clear_icon_cache_summary">Supprimer toutes les icônes de stations en cache. Les icônes seront retéléchargées si nécessaire.</string>
     <string name="settings_close_on_bluetooth_disconnect">Fermer l\'app à la déconnexion Bluetooth</string>
@@ -947,10 +949,10 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="update_interrupted_message">La mise à jour de la base de données a été interrompue. Veuillez réessayer ou vérifier votre connexion réseau.</string>
     <string name="update_network_cancel">Annuler</string>
     <string name="update_network_continue_anyway">Continuer quand même</string>
-    <string name="update_network_error_warning">Échec de la vérification réseau : %1$s\n\nLa mise à jour pourrait échouer. Voulez-vous continuer ?</string>
+    <string name="update_network_error_warning">Le réseau est instable, la mise à jour pourrait échouer. Voulez-vous continuer ?</string>
     <string name="update_network_unavailable_warning">Impossible de se connecter au serveur radio-browser. Veuillez vérifier votre connexion réseau et réessayer plus tard.</string>
     <string name="update_network_unstable_title">Réseau instable</string>
-    <string name="update_network_unstable_warning">La connexion réseau est lente (réponse la plus rapide : %1$d ms). La mise à jour pourrait échouer à plusieurs reprises. Il est recommandé de passer à un réseau plus stable ou de réessayer plus tard.</string>
+    <string name="update_network_unstable_warning">Le réseau est lent, la mise à jour pourrait échouer. Il est recommandé de passer à un autre réseau et de réessayer.</string>
     <string name="update_notification_channel_description">Affiche la progression de la mise à jour de la base de données</string>
     <string name="update_notification_channel_name">Mise à jour de la base de données</string>
     <string name="update_preparing">Préparation...</string>
@@ -971,19 +973,19 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="adaptive_quality_title">État du réseau</string>
     <string name="adaptive_reason_none">La connexion est stable.</string>
     <string name="adaptive_reason_warmup">Vérification de la connexion…</string>
-    <string name="adaptive_reason_buffering">Les données arrivent lentement ; mise en mémoire tampon.</string>
-    <string name="adaptive_reason_low_bandwidth">La bande passante disponible est proche du débit de la station.</string>
+    <string name="adaptive_reason_buffering">Le réseau est lent, chargement.</string>
+    <string name="adaptive_reason_low_bandwidth">La vitesse du réseau est faible, la qualité audio peut en pâtir.</string>
     <string name="adaptive_reason_unstable">La lecture a été interrompue à l\'instant et a repris.</string>
     <string name="adaptive_reason_offline">Aucune connexion réseau.</string>
-    <string name="adaptive_reason_stalled">La station n\'envoie pas de données pour le moment.</string>
+    <string name="adaptive_reason_stalled">La station ne répond pas.</string>
     <string name="adaptive_reason_url_invalid">L\'adresse de la station est peut-être invalide.</string>
-    <string name="adaptive_behind_live">Environ %1$d s de retard sur le direct</string>
+    <string name="adaptive_behind_live">Environ %1$d secondes de retard sur le direct</string>
     <string name="adaptive_buffer_depth">Environ %1$d s en mémoire tampon</string>
-    <string name="adaptive_back_to_live">Se reconnecter</string>
+    <string name="adaptive_back_to_live">Réessayer la connexion</string>
     <string name="adaptive_dialog_close">Fermer</string>
-    <string name="adaptive_reparse_address">Rafra\u00eechir l\'adresse de la station</string>
-    <string name="adaptive_reason_low_buffer">La réserve de mémoire tampon est faible.</string>
-    <string name="adaptive_station_unplayable">Cette station ne peut pas être lue pour le moment. Lecture arrêtée.</string>
+    <string name="adaptive_reparse_address">Reconnecter</string>
+    <string name="adaptive_reason_low_buffer">Le réseau est instable, la lecture peut marquer une brève pause.</string>
+    <string name="adaptive_station_unplayable">Cette station n\'est pas disponible. Lecture arrêtée.</string>
     <string name="settings_network_indicator">Icône d\'état du réseau</string>
     <string name="settings_network_indicator_desc_on">Affiche le réseau utilisé (Wi-Fi ou données mobiles) et sa qualité via la couleur de l\'icône</string>
     <string name="settings_network_indicator_desc_off">Ne pas afficher l\'icône d\'état du réseau</string>

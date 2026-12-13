@@ -98,8 +98,9 @@ public final class StationDataMigrator {
             } else if (value instanceof Boolean) {
                 editor.putBoolean(newKey, (Boolean) value);
             } else if (value instanceof Set) {
-                //noinspection unchecked
-                editor.putStringSet(newKey, (Set<String>) value);
+                @SuppressWarnings("unchecked")
+                Set<String> stringSet = (Set<String>) value;
+                editor.putStringSet(newKey, stringSet);
             } else {
                 continue;
             }

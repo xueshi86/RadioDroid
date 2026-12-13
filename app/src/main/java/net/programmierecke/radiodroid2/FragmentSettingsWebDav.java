@@ -211,7 +211,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 exportSettingsLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching settings export dialog", e);
-                Toast.makeText(requireContext(), getString(R.string.settings_export_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), getString(R.string.settings_export_failed), Toast.LENGTH_LONG).show();
             }
         } else {
             withStoragePermission(this::showSettingsSaveFileDialog);
@@ -276,7 +276,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                             getString(R.string.settings_export_success, getDisplayPathFromUri(uri), exportedCount));
                 } else {
                     showSimpleDialog(R.string.export_settings_title,
-                            getString(R.string.settings_export_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.settings_export_failed));
                 }
             });
         }, "SettingsExport").start();
@@ -323,7 +323,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 } else {
                     boolean invalid = error instanceof IOException;
                     showSimpleDialog(R.string.import_settings_title,
-                            getString(invalid ? R.string.settings_import_invalid : R.string.settings_import_failed, String.valueOf(error.getMessage())));
+                            getString(invalid ? R.string.settings_import_invalid : R.string.settings_import_failed));
                 }
             });
         }, "SettingsImport").start();
@@ -404,7 +404,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 exportNotesLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching notes export dialog", e);
-                Toast.makeText(requireContext(), getString(R.string.note_export_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), getString(R.string.note_export_failed), Toast.LENGTH_LONG).show();
             }
         } else {
             withStoragePermission(this::showNotesSaveFileDialog);
@@ -479,7 +479,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                             getString(R.string.note_export_success, getDisplayPathFromUri(uri), exportedCount));
                 } else {
                     showSimpleDialog(R.string.note_export_title,
-                            getString(R.string.note_export_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.note_export_failed));
                 }
             });
         }, "NotesExport").start();
@@ -534,7 +534,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                     showSimpleDialog(R.string.note_import_title, getString(R.string.note_import_invalid));
                 } else {
                     showSimpleDialog(R.string.note_import_title,
-                            getString(R.string.note_import_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.note_import_failed));
                 }
             });
         }, "NotesImport").start();
@@ -560,7 +560,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 exportFavouritesLauncher.launch(intent);
             } catch (Exception e) {
                 Log.e(TAG, "Error launching favourites export dialog", e);
-                Toast.makeText(requireContext(), getString(R.string.error_save_file_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), getString(R.string.error_save_file_failed), Toast.LENGTH_LONG).show();
             }
         } else {
             withStoragePermission(this::showFavouritesSaveFileDialog);
@@ -635,7 +635,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                             getString(R.string.favourites_export_success, getDisplayPathFromUri(uri), exportedCount));
                 } else {
                     showSimpleDialog(R.string.nav_item_save_playlist,
-                            getString(R.string.error_save_file_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.error_save_file_failed));
                 }
             });
         }, "FavouritesExport").start();
@@ -666,7 +666,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 if (!isAdded()) return;
                 if (error != null) {
                     showSimpleDialog(R.string.nav_item_load_playlist,
-                            getString(R.string.error_import_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.error_import_failed));
                 } else if (parsed == null || parsed.isEmpty()) {
                     showSimpleDialog(R.string.nav_item_load_playlist, getString(R.string.error_import_failed_parse));
                 } else {
@@ -700,7 +700,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                 if (!isAdded()) return;
                 if (error != null) {
                     showSimpleDialog(R.string.nav_item_load_playlist,
-                            getString(R.string.error_import_failed, String.valueOf(error.getMessage())));
+                            getString(R.string.error_import_failed));
                 } else if (parsed == null || parsed.isEmpty()) {
                     showSimpleDialog(R.string.nav_item_load_playlist, getString(R.string.error_import_failed_parse));
                 } else {
@@ -812,7 +812,7 @@ public abstract class FragmentSettingsWebDav extends FragmentSettingsBase {
                         text = getString(R.string.webdav_connectivity_ok, settings.getUsername());
                         color = statusColor(STATUS_OK);
                     } else if (reason != null) {
-                        text = getString(R.string.webdav_connectivity_failed_reason, settings.getUsername(), reason);
+                        text = getString(R.string.webdav_connectivity_failed_reason, settings.getUsername());
                         color = statusColor(STATUS_ERROR);
                     } else {
                         text = getString(R.string.webdav_connectivity_failed, settings.getUsername());

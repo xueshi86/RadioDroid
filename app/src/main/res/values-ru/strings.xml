@@ -29,7 +29,7 @@
     <string name="action_alarm">Будильник</string>
 
     <string name="action_station_visit_website">Посетить сайт</string>
-    <string name="action_station_copy_stream_url">Копировать URL потока</string>
+    <string name="action_station_copy_stream_url">Копировать ссылку на станцию</string>
     <string name="action_station_share">Поделиться</string>
 
     <string name="action_local">Локальный</string>
@@ -57,9 +57,9 @@
     <string name="action_edit">Редактировать</string>
     <string name="action_lyrics">Текст песни</string>
     <string name="action_copy_info">Копировать информацию</string>
-    <string name="error_station_load">Не удалось подключиться к станции</string>
-    <string name="error_list_update">Не удалось подключиться к серверу браузера радиостанций</string>
-    <string name="error_loading_data">Ошибка загрузки данных</string>
+    <string name="error_station_load">Не удаётся подключиться к станции</string>
+    <string name="error_list_update">Не удалось подключиться к базе радиостанций</string>
+    <string name="error_loading_data">Не удалось загрузить, попробуйте ещё раз</string>
 
     <string name="share_action">Поделиться ссылкой на станцию с..</string>
 
@@ -86,7 +86,7 @@
     <!-- Now playing accessibility -->
     <string name="now_playing_accessibility">Сейчас играет: %1$s от %2$s</string>
     <string name="now_playing_artist_unknown">Сейчас играет: %s, исполнитель неизвестен</string>
-    <string name="now_playing_track_unknown">Сейчас играет песню от %s, название трека неизвестно</string>
+    <string name="now_playing_track_unknown">Сейчас играет %s, название трека неизвестно</string>
     <string name="now_playing_all_unknown">Сейчас играет музыка, исполнитель и трек неизвестны</string>
     <string name="now_playing_stream">Сейчас играет: %s</string>
 
@@ -135,7 +135,7 @@
     <string name="settings_update_local_database">Обновить локальную базу данных</string>
     <string name="settings_update_local_database_desc">Загрузить все радиостанции из сети и сохранить их локально</string>
     <string name="settings_check_network_connection">Проверить подключение к сети</string>
-    <string name="settings_check_network_connection_desc">Протестировать подключение к серверу браузера радиостанций</string>
+    <string name="settings_check_network_connection_desc">Проверить подключение к базе радиостанций</string>
     <string name="settings_local_database_status">Статус локальной базы данных</string>
     <string name="settings_local_database_status_default">Еще не обновлено</string>
     <string name="settings_local_database_status_failed">Обновление не удалось: %s</string>
@@ -172,7 +172,7 @@
     <string name="network_check_cancel">Отмена</string>
     <string name="network_check_testing">Проверка скорости подключения к сети...</string>
     <string name="network_check_failed">Проверка сети не удалась</string>
-    <string name="network_check_error">Не удалось подключиться к серверу браузера радиостанций: %1$s</string>
+    <string name="network_check_error">Не удалось подключиться к базе радиостанций</string>
     <string name="network_check_results_title">Результаты теста скорости подключения к сети</string>
     <string name="network_check_time">Время теста: %1$s</string>
     
@@ -207,7 +207,7 @@
     <string name="progress_importing_database">Импорт основной базы данных, пожалуйста, подождите...</string>
     <string name="import_success_message">Основная база данных успешно импортирована, содержит %d станций. Приложение автоматически перезапустится для загрузки новой базы данных.</string>
     <string name="import_failed_title">Ошибка импорта</string>
-    <string name="import_failed_message">Ошибка импорта основной базы данных: %s</string>
+    <string name="import_failed_message">Ошибка импорта базы данных</string>
     <string name="import_failed_empty">Импортированный файл базы данных пуст или копирование не удалось</string>
     <string name="import_failed_invalid">Пожалуйста, выберите допустимый файл базы данных</string>
     <string name="error_cannot_delete_old_db">Не удается удалить старую базу данных</string>
@@ -223,7 +223,7 @@
     <string name="empty_database_title">Локальная база данных пуста</string>
     <string name="empty_database_button">Обновить локальную базу данных</string>
     <string name="empty_database_icon_desc">Иконка пустой базы данных</string>
-    <string name="no_results_message">Не найдено категорий %s, обновление базы данных может быть неполным, попробуйте обновить локальную базу данных в настройках</string>
+    <string name="no_results_message">Категории %s не найдены, обновите базу данных</string>
     <string name="settings_theme_selection_title">Тема</string>
     <string name="settings_theme_preset_title">Цветовая схема</string>
     <string name="theme_preset_classic_blue">Классический синий</string>
@@ -331,19 +331,19 @@
     <string name="settings_equalizer">Эквалайзер</string>
 
     <string name="settings_connectivity">Соединение</string>
-    <string name="settings_connect_timeout">Тайм-аут подключения</string>
-    <string name="settings_read_timeout">Тайм-аут чтения</string>
-    <string name="settings_resume_timeout">Тайм-аут возобновления</string>
-    <string name="settings_retry_timeout">Тайм-аут повторной попытки</string>
+    <string name="settings_connect_timeout">Ожидание подключения</string>
+    <string name="settings_read_timeout">Ожидание чтения</string>
+    <string name="settings_resume_timeout">Ожидание возобновления</string>
+    <string name="settings_retry_timeout">Ожидание повтора</string>
     <string name="settings_retry_delay">Задержка повторного подключения</string>
-    <string name="settings_proxy">Прокси</string>
+    <string name="settings_proxy">Прокси (дополнительно)</string>
     <string name="settings_proxy_login">Имя пользователя</string>
     <string name="settings_proxy_password">Пароль</string>
     <string name="settings_proxy_action_test">Тест</string>
     <string name="settings_proxy_working">Успешно подключено к %s</string>
     <string name="settings_proxy_not_working">Не удалось подключиться к %1$s
 %2$s</string>
-    <string name="settings_proxy_invalid">Значения, которые вы предоставили для прокси, недопустимы</string>
+    <string name="settings_proxy_invalid">Настройки прокси неверны, проверьте адрес и порт</string>
     <string name="ignore_proxy_settings_invalid">Игнорируются недопустимые настройки прокси</string>
     <string name="settings_seconds_format">%d секунд</string>
     <string name="settings_milliseconds_format">%d миллисекунд</string>
@@ -413,22 +413,22 @@
     <string name="alert_select_mpd_server_remove">Удалить</string>
     <string name="alert_add_or_edit_mpd_server">Введите данные о сервере</string>
     <string name="alert_alarm_working">Время будильника</string>
-    <string name="alert_alarm_not_working">Недостаточно информации для будильника</string>
+    <string name="alert_alarm_not_working">Будильник настроен не полностью</string>
     <string name="alert_select_external_alarm_app">Выберите аудиоплеер</string>
 
     <string name="alert_press_back_to_exit">Нажмите назад еще раз, чтобы выйти</string>
 
-    <string name="error_stream_url">Проблема с URL потока</string>
-    <string name="error_caching_stream">Проблема с кэшированием потока</string>
-    <string name="error_play_stream">Не удается воспроизвести поток</string>
-    <string name="error_stream_reconnect_timeout">Не удается повторно подключиться к потоку: тайм-аут</string>
-    <string name="error_sync_timeout">Время синхронизации истекло, попробуйте еще раз</string>
-    <string name="warning_no_network_trying_resume">Нет сетевого подключения. Попытка возобновления при восстановлении соединения.</string>
+    <string name="error_stream_url">Адрес станции больше не действует</string>
+    <string name="error_caching_stream">Не удалось прочитать данные воспроизведения</string>
+    <string name="error_play_stream">Эта станция недоступна</string>
+    <string name="error_stream_reconnect_timeout">Соединение со станцией прервалось</string>
+    <string name="error_sync_timeout">Время ожидания обновления истекло, попробуйте ещё раз</string>
+    <string name="warning_no_network_trying_resume">Нет сети. Воспроизведение продолжится автоматически после подключения.</string>
     <string name="giving_up_resume">放弃尝试恢复播放</string>
 
-    <string name="error_grant_audiofocus">Запрос на аудио фокус не был предоставлен системой</string>
+    <string name="error_grant_audiofocus">Другое приложение воспроизводит звук</string>
 
-    <string name="error_no_equalizer_found">Не найдено приложение эквалайзера</string>
+    <string name="error_no_equalizer_found">На этом устройстве нет эквалайзера</string>
     <string name="equalizer_enabled">Включить эквалайзер</string>
     <string name="equalizer_bass_boost">Усиление басов</string>
     <string name="equalizer_bass_boost_strength">Сила</string>
@@ -466,7 +466,7 @@
     <string name="equalizer_bands">Частотные полосы</string>
     <string name="equalizer_not_playing">Сначала начните воспроизведение станции для использования эквалайзера</string>
     <string name="equalizer_settings_saved_hint">Настройки вступят в силу при начале воспроизведения</string>
-    <string name="equalizer_init_failed">Не удалось инициализировать эквалайзер. Ваше устройство может не поддерживать эту функцию.</string>
+    <string name="equalizer_init_failed">Эквалайзер не поддерживается на этом устройстве.</string>
     <string name="equalizer_open_external">Открыть системный эквалайзер</string>
     <string name="equalizer_open_external_summary">Открыть встроенную панель аудиоэффектов устройства (если доступна)</string>
     <string name="equalizer_use_builtin">Использовать встроенный эквалайзер</string>
@@ -511,8 +511,8 @@
     <string name="dlna_remote_paused">Пауза на %1$s</string>
     <string name="dlna_recording_not_supported">Запись недоступна во время трансляции</string>
     <string name="dlna_now_playing">Сейчас играет: %1$s</string>
-    <string name="dlna_searching">Поиск устройств DLNA…</string>
-    <string name="dlna_no_devices">Колонки DLNA не найдены. Убедитесь, что телефон и колонка подключены к одной сети Wi-Fi.</string>
+    <string name="dlna_searching">Поиск колонок…</string>
+    <string name="dlna_no_devices">Колонки не найдены. Убедитесь, что телефон и колонка подключены к одной сети Wi-Fi.</string>
     <string name="player_selector_section_cast">Устройства Cast</string>
     <string name="player_selector_section_dlna">Устройства DLNA</string>
     <string name="player_selector_section_mpd">Серверы MPD</string>
@@ -546,7 +546,7 @@
     <string name="settings_statistics">Статистика</string>
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Статистика прослушивания станций</string>
-    <string name="listen_stats_empty">Записей прослушивания пока нет</string>
+    <string name="listen_stats_empty">Истории прослушивания пока нет</string>
     <string name="listen_stats_scope_toggle">Сменить диапазон</string>
     <string name="listen_stats_scope_all">Суммарно (вкл. импортированные источники)</string>
     <string name="listen_stats_scope_local">Только это устройство</string>
@@ -608,8 +608,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Обнаружено измерительное соединение</string>
-    <string name="alert_metered_connection_message">Измерительное соединение может вызвать дополнительные расходы, нажмите "OK" для продолжения.</string>
+    <string name="alert_metered_connection_title">Используется мобильный интернет</string>
+    <string name="alert_metered_connection_message">Обновление будет использовать мобильный интернет. Продолжить?</string>
     
     
     <string name="refresh">Обновить</string>
@@ -632,7 +632,7 @@
     <string name="export_success_message">Основная база данных успешно экспортирована в:
 %s</string>
     <string name="export_failed_title">Ошибка экспорта</string>
-    <string name="export_failed_message">Ошибка экспорта основной базы данных: %s</string>
+    <string name="export_failed_message">Ошибка экспорта базы данных</string>
     <string name="progress_exporting_database">Экспорт основной базы данных, пожалуйста, подождите...</string>
     <string name="import_success_title">Импорт успешно завершен</string>
     
@@ -643,7 +643,7 @@
     
     <string name="update_failed">Обновление не удалось</string>
     <string name="update_failed_toast">Ошибка обновления базы данных. Проверьте подключение и попробуйте снова.</string>
-    <string name="update_failed_message">Обновление не удалось: %s</string>
+    <string name="update_failed_message">Обновление не удалось</string>
     <string name="progress_stalled">Обновление застало, попытка восстановления...</string>
     <string name="progress_downloading_data">Загрузка данных станций</string>
     <string name="progress_system_paused"> (может быть приостановлено системой)</string>
@@ -680,18 +680,18 @@
     <string name="warning_low_battery">Низкий уровень батареи (%1$d%%), пожалуйста, подключите зарядное устройство перед обновлением базы данных</string>
     <string name="error_low_battery">Очень низкий уровень батареи (%1$d%%), пожалуйста, подключите зарядное устройство перед обновлением базы данных</string>
     <string name="progress_cannot_check_battery">Не удается проверить уровень батареи, продолжаем обновление</string>
-    <string name="error_insufficient_storage">Недостаточно внутреннего хранилища, требуется至少 50MB</string>
+    <string name="error_insufficient_storage">На телефоне недостаточно места, требуется не менее 50 МБ</string>
     <string name="warning_low_external_storage">Мало внешнего хранилища, рекомендуется освободить немного места для успешного завершения обновления</string>
     <string name="progress_cannot_check_storage">Не удается проверить пространство хранилища, продолжаем обновление</string>
     
     <!-- Error messages -->
-    <string name="error_network_unavailable">Нет подключения к сети, проверьте настройки сети</string>
-    <string name="error_server_stats_failed">Не удалось получить статистику сервера</string>
-    <string name="error_stats_parse_failed">Не удалось разобрать статистику</string>
-    <string name="error_no_stations_found">Не найдено ни одной радиостанции</string>
-    <string name="error_sync_failed">Синхронизация не удалась</string>
+    <string name="error_network_unavailable">Нет подключения к сети</string>
+    <string name="error_server_stats_failed">Не удалось получить данные рейтинга</string>
+    <string name="error_stats_parse_failed">Не удалось получить данные рейтинга</string>
+    <string name="error_no_stations_found">Станции не найдены</string>
+    <string name="error_sync_failed">Обновление не удалось</string>
     <string name="error_network_check_failed">Проверка подключения к сети не удалась</string>
-    <string name="error_no_servers_available">Нет доступных серверов</string>
+    <string name="error_no_servers_available">Не удалось подключиться к базе радиостанций</string>
     
     <!-- Network check UI labels -->
     <string name="network_check_server_label">Сервер %1$d</string>
@@ -704,35 +704,35 @@
     <string name="notification_text">Обновление радиобазы данных в фоновом режиме, вы можете продолжать использовать другие функции</string>
     
     <!-- File operations messages -->
-    <string name="error_save_file_failed">Не удалось сохранить файл: %1$s</string>
+    <string name="error_save_file_failed">Не удалось сохранить файл</string>
     <string name="error_invalid_file_format">Пожалуйста, выберите файл плейлиста формата M3U</string>
-    <string name="error_import_failed_parse">Не удалось импортировать: не удалось разобрать файл</string>
-    <string name="error_import_failed">Не удалось импортировать: %1$s</string>
+    <string name="error_import_failed_parse">Не удалось импортировать: файл невозможно прочитать</string>
+    <string name="error_import_failed">Не удалось импортировать: файл невозможно прочитать</string>
     <string name="success_imported_stations">Импортировано %1$d станций из %2$s</string>
     
-    <string name="error_checking_database">Ошибка проверки локальной базы данных: %1$s</string>
-    <string name="error_no_valid_stations_in_db">В локальной базе данных не найдены корректные данные станций, попробуйте обновить локальную базу данных</string>
-    <string name="error_no_stations_in_db">В локальной базе данных не найдены станции, попробуйте обновить локальную базу данных</string>
-    <string name="error_no_valid_stations_data">Нет корректных данных станций в локальной базе данных</string>
-    <string name="error_no_stations_data">Нет данных станций в локальной базе данных</string>
-    <string name="error_repository_not_initialized">Репозиторий данных не инициализирован, перезапустите приложение</string>
+    <string name="error_checking_database">Ошибка проверки локальной базы данных</string>
+    <string name="error_no_valid_stations_in_db">В локальной базе пока нет станций, сначала обновите базу данных</string>
+    <string name="error_no_stations_in_db">В локальной базе пока нет станций, сначала обновите базу данных</string>
+    <string name="error_no_valid_stations_data">В локальной базе пока нет станций</string>
+    <string name="error_no_stations_data">В локальной базе пока нет станций</string>
+    <string name="error_repository_not_initialized">Приложение запустилось некорректно, откройте его заново</string>
     <string name="no_recently_updated_stations">Не найдены недавно обновлённые станции</string>
     <string name="db_update_incomplete_hint">Обновление базы данных может быть неполным, попробуйте обновить локальную базу данных в настройках</string>
-    <string name="error_context_not_available">Контекст приложения недоступен, перезапустите приложение</string>
-    <string name="error_activity_not_available">Activity недоступна, перезапустите приложение</string>
+    <string name="error_context_not_available">Приложение запустилось некорректно, откройте его заново</string>
+    <string name="error_activity_not_available">Приложение запустилось некорректно, откройте его заново</string>
     <string name="error_no_valid_stations_found">Корректные станции не найдены</string>
     <string name="error_no_matching_stations">Соответствующие станции не найдены</string>
     <string name="loading_all_stations_fallback">Станции на языке(%1$s) не найдены, загружаем все станции…</string>
     <string name="loading_all_stations_country_fallback">Станции для страны(%1$s) не найдены, загружаем все станции…</string>
-    <string name="error_adapter_not_initialized">Адаптер не инициализирован, перезапустите приложение</string>
-    <string name="error_displaying_data">Ошибка отображения данных, попробуйте снова</string>
+    <string name="error_adapter_not_initialized">Не удалось загрузить страницу, откройте приложение заново</string>
+    <string name="error_displaying_data">Не удалось загрузить, попробуйте ещё раз</string>
     <string name="error_search_keyword_required">Введите ключевое слово для поиска</string>
-    <string name="error_during_search">Ошибка при поиске: %1$s</string>
-    <string name="error_processing_search_results">Ошибка обработки результатов поиска: %1$s</string>
-    <string name="error_no_valid_top_click_data">Корректные данные топ по кликам не найдены</string>
-    <string name="error_no_top_click_data">Данные топ по кликам не найдены</string>
-    <string name="error_no_valid_top_vote_data">Корректные данные топ по голосам не найдены</string>
-    <string name="error_no_top_vote_data">Данные топ по голосам не найдены</string>
+    <string name="error_during_search">Поиск не удался</string>
+    <string name="error_processing_search_results">Поиск не удался</string>
+    <string name="error_no_valid_top_click_data">Данных о популярных станциях пока нет</string>
+    <string name="error_no_top_click_data">Данных о популярных станциях пока нет</string>
+    <string name="error_no_valid_top_vote_data">Данных рейтинга голосования пока нет</string>
+    <string name="error_no_top_vote_data">Данных рейтинга голосования пока нет</string>
     <string name="content_desc_pause_station">Приостановить воспроизведение станции %1$s</string>
     <string name="content_desc_pause">Приостановить</string>
     <string name="content_desc_play_station">Воспроизвести станцию %1$s</string>
@@ -742,13 +742,13 @@
     <string name="content_desc_listening_station">Слушаем станцию %1$s</string>
     <string name="db_status_summary">Последнее обновление: %1$s, Количество станций: %2$d</string>
     <string name="db_status_never_updated">База данных ещё не обновлялась</string>
-    <string name="db_status_error">Не удалось получить статус: %1$s</string>
+    <string name="db_status_error">Не удалось получить статус</string>
     <string name="export_type_file">Файл</string>
     <string name="about_fork_description">Форк RadioDroid от xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="action_random_play">Случайное воспроизведение</string>
     <string name="action_sort">Сортировка</string>
-    <string name="error_creating_shortcut">Не удалось создать ярлык</string>
+    <string name="error_creating_shortcut">Не удалось создать ярлык на главном экране</string>
     <string name="settings_close_on_bluetooth_disconnect">Закрыть при отключении Bluetooth</string>
     <string name="settings_close_on_bluetooth_disconnect_summary">Автоматически закрывать приложение при отключении аудиоустройства Bluetooth</string>
     <string name="settings_close_when_noisy">Закрыть при отключении проводной гарнитуры</string>
@@ -774,9 +774,9 @@
     <string name="recording_export_success">Запись экспортирована</string>
     <string name="recording_export_failed">Не удалось экспортировать запись</string>
     <string name="recording_share_error">Не удалось поделиться записью</string>
-    <string name="recording_start_failed">Не удалось начать запись. Повторите попытку.</string>
-    <string name="recording_write_failed">Запись остановлена, поскольку файл невозможно записать.</string>
-    <string name="recording_not_available">Для этого потока запись недоступна</string>
+    <string name="recording_start_failed">Не удалось начать запись.</string>
+    <string name="recording_write_failed">Не удалось сохранить запись, запись остановлена.</string>
+    <string name="recording_not_available">Эта станция не поддерживает запись</string>
     <string name="recording_details">Подробности</string>
     <string name="recording_detail_name">Имя файла:</string>
     <string name="recording_detail_path">Путь к файлу:</string>
@@ -796,7 +796,7 @@
 
     <string name="detail_shortcut_requested">Запрос на добавление ярлыка на главный экран</string>
     <string name="settings_bluetooth_connect_permission">Разрешение на доступ к nearby devices</string>
-    <string name="settings_bluetooth_connect_permission_summary">Требуется в Android 12 и новее для обнаружения подключения Bluetooth-аудиоустройств. Это разрешение относится к категории «Соседние устройства». Без него функции подключения/отключения Bluetooth не будут работать.</string>
+    <string name="settings_bluetooth_connect_permission_summary">Нужно для определения подключения Bluetooth-гарнитуры (разрешение «Соседние устройства»). Без него функции отключения/подключения Bluetooth не будут работать.</string>
     <string name="settings_bluetooth_connect_permission_not_needed">Не требуется для этой версии Android</string>
     <string name="settings_bluetooth_connect_permission_denied">Разрешение отклонено. Функции подключения/отключения Bluetooth недоступны.</string>
     <string name="content_desc_connection_type">Тип сети</string>
@@ -804,19 +804,19 @@
     <string name="content_desc_connection_type_mobile">Подключено через мобильную сеть</string>
     <string name="no_audio_apps_found">На этом устройстве не найдено аудиоплееров</string>
     <string name="settings_alarm_audio_player_not_selected">Не выбрано</string>
-    <string name="error_record_not_playing">Начните воспроизведение перед записью</string>
-    <string name="error_permission_denied">Разрешение отклонено</string>
+    <string name="error_record_not_playing">Сначала включите станцию, затем начните запись</string>
+    <string name="error_permission_denied">Нужное разрешение не выдано</string>
     <string name="alarm_repeat">Повторять</string>
     <string name="context_menu_refresh_icon">Обновить значок</string>
-    <string name="update_failed_db_migration">Обновление не удалось: несовместимая версия базы данных. Локальная база данных будет пересоздана при следующем обновлении.</string>
-    <string name="update_failed_network">Обновление не удалось: ошибка сетевого подключения. Проверьте подключение и попробуйте снова.</string>
-    <string name="update_failed_storage">Обновление не удалось: недостаточно места. Освободите место и попробуйте снова.</string>
+    <string name="update_failed_db_migration">Обновление не удалось: несовместимая версия базы данных. База данных будет автоматически пересоздана при следующем обновлении.</string>
+    <string name="update_failed_network">Обновление не удалось: не получилось подключиться к сети. Проверьте подключение.</string>
+    <string name="update_failed_storage">Обновление не удалось: на телефоне недостаточно места. Освободите место и попробуйте ещё раз.</string>
     <string name="update_network_unavailable_warning">Не удаётся подключиться к серверу Radio Browser. Проверьте подключение к сети и повторите попытку позже.</string>
     <string name="update_network_unstable_title">Нестабильная сеть</string>
-    <string name="update_network_unstable_warning">Соединение медленное (быстрейший ответ: %1$d мс). Обновление может неоднократно завершаться с ошибкой. Рекомендуется переключиться на более стабильную сеть или повторить позже.</string>
+    <string name="update_network_unstable_warning">Сеть медленная, обновление может не удаться. Рекомендуем переключиться на другую сеть и повторить попытку.</string>
     <string name="update_network_continue_anyway">Продолжить в любом случае</string>
     <string name="update_network_cancel">Отмена</string>
-    <string name="update_network_error_warning">Проверка сети не удалась: %1$s\n\nОбновление может завершиться с ошибкой. Продолжить?</string>
+    <string name="update_network_error_warning">Сеть нестабильна, обновление может не удаться. Продолжить?</string>
     <string name="recording_player_title">Воспроизвести запись</string>
     <string name="recording_play">Воспроизвести</string>
     <string name="recording_pause">Пауза</string>
@@ -843,14 +843,16 @@
     <string name="action_vote">Голосовать за станцию</string>
     <string name="action_voted">Голос отдан</string>
     <string name="vote_success">Голос учтён — спасибо за поддержку рейтинга сообщества</string>
-    <string name="vote_failed">Не удалось проголосовать, проверьте сеть и повторите</string>
+    <string name="vote_failed">Не удалось проголосовать, проверьте сеть</string>
     <string name="vote_already">Вы уже голосовали за эту станцию</string>
     <string name="vote_disabled">Передача данных сообществу отключена; включите её в «Настройки → Взаимодействие»</string>
+    <string name="vote_snackbar_voted">Голос за %1$s</string>
+    <string name="vote_undo">Отменить</string>
     <string name="update_completed_incremental">Инкрементальное обновление завершено</string>
     <string name="progress_incremental_update">Инкрементальное обновление: синхронизация изменений</string>
-    <string name="error_inc_update_need_full">Нет метки синхронизации. Сначала выполните полное обновление базы данных.</string>
-    <string name="error_inc_update_too_large">Слишком много ожидающих изменений для инкрементального обновления. Сначала выполните полное обновление базы данных.</string>
-    <string name="error_inc_update_aborted">Инкрементальное обновление прервано из-за непредвиденной ошибки. Повторите попытку или выполните полное обновление базы данных.</string>
+    <string name="error_inc_update_need_full">Сначала выполните полное обновление базы данных.</string>
+    <string name="error_inc_update_too_large">Слишком много изменений, выполните полное обновление базы данных.</string>
+    <string name="error_inc_update_aborted">Обновление прервалось, попробуйте ещё раз; если ошибки повторятся, выполните полное обновление базы данных.</string>
     <string name="settings_local_database_status_success">Время последнего обновления: %1$s\nЛокальные станции: %2$d\nСтанции на сервере: %3$d</string>
     <string name="settings_local_database_status_success_no_remote">Время последнего обновления: %1$s\nЛокальные станции: %2$d</string>
     <string name="settings_incremental_update_note">Внимание: инкрементальное обновление не синхронизирует станции, удалённые на сервере. При длительном использовании количество локальных станций может постепенно превысить количество станций на сервере. Оба количества указаны ниже в разделе «Состояние локальной базы данных» — решите сами, когда выполнять обновление. Чтобы синхронизировать локальные данные с сервером, нажмите «Обновить локальную базу данных» и выполните полное обновление.</string>
@@ -885,13 +887,13 @@
     <string name="note_export_empty_confirm">Заметок о станциях нет. Всё равно экспортировать пустой файл?</string>
     <string name="note_export_empty_proceed">Всё равно экспортировать</string>
     <string name="note_export_success">Экспортировано заметок: %2$d в %1$s</string>
-    <string name="note_export_failed">Ошибка экспорта: %1$s</string>
+    <string name="note_export_failed">Не удалось экспортировать</string>
     <string name="note_import_title">Импорт заметок о станциях</string>
     <string name="note_import_summary">Импортировать заметки о станциях из файла JSON (объединяются с текущими)</string>
     <string name="note_import_success">Импортировано заметок: %1$d; пропущено недопустимых записей: %2$d (пустая заметка, неверный ID станции или слишком длинный текст; остальные заметки не затронуты)</string>
     <string name="note_import_empty">В файле нет заметок</string>
     <string name="note_import_invalid">Недопустимый файл заметок о станциях</string>
-    <string name="note_import_failed">Ошибка импорта: %1$s</string>
+    <string name="note_import_failed">Не удалось импортировать</string>
     <string name="webdav_all">Всё</string>
     <string name="webdav_settings_restart_prompt">Перезапустить приложение, чтобы применить восстановленные настройки (тема, язык, оформление и т. д.)?</string>
 
@@ -910,19 +912,19 @@
     <string name="import_settings_summary">Импортировать все настройки приложения из файла резервной копии</string>
     <string name="settings_export_in_progress">Экспорт настроек…</string>
     <string name="settings_export_success">Экспортировано настроек: %2$d в %1$s</string>
-    <string name="settings_export_failed">Не удалось экспортировать настройки: %1$s</string>
+    <string name="settings_export_failed">Не удалось экспортировать настройки</string>
     <string name="settings_import_message">Импортировать все настройки приложения из файла резервной копии?\n\nТекущие настройки будут перезаписаны, история воспроизведения объединится с текущей. После импорта приложение автоматически перезапустится.</string>
     <string name="settings_import_in_progress">Импорт настроек…</string>
     <string name="settings_import_success">Импортировано настроек: %1$d</string>
-    <string name="settings_import_failed">Не удалось импортировать настройки: %1$s</string>
-    <string name="settings_import_invalid">Недопустимый файл резервной копии настроек: %1$s</string>
+    <string name="settings_import_failed">Не удалось импортировать настройки</string>
+    <string name="settings_import_invalid">Это не файл резервной копии настроек</string>
     <string name="settings_import_restart_prompt">Перезапустить приложение сейчас, чтобы применить импортированные настройки (тема, язык, оформление и т. д.)?</string>
     <string name="settings_import_restart_now">Перезапустить</string>
     <string name="settings_import_restart_later">Позже</string>
     <string name="webdav_connectivity_checking">%1$s · Проверка соединения</string>
     <string name="webdav_connectivity_ok">%1$s · Соединение успешно</string>
     <string name="webdav_connectivity_failed">%1$s · Ошибка соединения</string>
-    <string name="webdav_connectivity_failed_reason">%1$s · Ошибка соединения: %2$s</string>
+    <string name="webdav_connectivity_failed_reason">%1$s · Не удалось подключиться</string>
     <string name="webdav_save_failed">Не удалось сохранить настройки WebDAV</string>
     <string name="webdav_task_started">Задача запущена</string>
     <string name="webdav_task_running">Задача выполняется…</string>
@@ -943,14 +945,14 @@
     <string name="webdav_error_authentication">Ошибка аутентификации</string>
     <string name="webdav_error_permission">Доступ запрещён</string>
     <string name="webdav_error_not_found">Каталог или файл не найдены на сервере; сначала выполните резервное копирование</string>
-    <string name="webdav_error_protocol">Ошибка протокола</string>
+    <string name="webdav_error_protocol">Сервер не ответил</string>
     <string name="webdav_error_network">Ошибка сети</string>
-    <string name="webdav_error_local_database">Ошибка локальной базы данных</string>
-    <string name="webdav_error_storage">Ошибка хранилища</string>
+    <string name="webdav_error_local_database">Не удалось прочитать локальные данные</string>
+    <string name="webdav_error_storage">Проблема с памятью телефона</string>
     <string name="webdav_error_configuration">Недействительная конфигурация WebDAV</string>
     <string name="webdav_error_invalid_data">Недействительные данные</string>
     <string name="webdav_error_empty_favourites">Файл избранного на сервере пуст</string>
-    <string name="webdav_error_unknown">Неизвестная ошибка</string>
+    <string name="webdav_error_unknown">Возникла неизвестная проблема</string>
 
     <string name="lyrics_not_found">Для этого трека текст песни не найден</string>
     <string name="lyrics_instrumental">Инструментальный трек (без слов)</string>
@@ -980,9 +982,9 @@
     <string name="empty_alarms">Будильники не заданы</string>
     <string name="settings_hardware_decoder_first_title">Приоритет аппаратного декодера</string>
     <string name="settings_hardware_decoder_first_summary">Отдавать предпочтение аппаратным аудиодекодерам для снижения нагрузки на ЦП. Если аппаратное декодирование какого-либо формата на этом устройстве непригодно, это запоминается: последующие станции того же формата сразу запускаются с программным декодером (повторная попытка через 7 дней), без попытки аппаратного декодирования при каждом запуске; при отключении используется порядок декодеров по умолчанию.</string>
-    <string name="settings_audio_offload_title">Аппаратная разгрузка аудио (экспериментально)</string>
-    <string name="settings_audio_offload_summary_supported">Устройство поддерживает аппаратную разгрузку аудио: декодирование выполняет DSP, что значительно снижает энергопотребление и нагрузку на ЦП. При включении эквалайзер и другие аудиоэффекты работать не будут.</string>
-    <string name="settings_audio_offload_summary_unsupported">Аппаратная разгрузка аудио не поддерживается на этом устройстве (требуется Android 10 или новее и совместимое оборудование).</string>
+    <string name="settings_audio_offload_title">Энергосберегающее воспроизведение (экспериментально)</string>
+    <string name="settings_audio_offload_summary_supported">Экономит заряд во время воспроизведения; пока функция включена, аудиоэффекты недоступны.</string>
+    <string name="settings_audio_offload_summary_unsupported">Энергосберегающее воспроизведение не поддерживается на этом устройстве.</string>
     <string name="settings_version">Версия</string>
     <string name="statistics_total_stations">Всего станций (включая нерабочие)</string>
     <string name="statistics_working_stations">Рабочие станции</string>
@@ -998,8 +1000,8 @@
     <string name="station_switch_empty">Нет станций</string>
     <string name="settings_loudness_leveling_title">Выравнивание громкости</string>
     <string name="settings_loudness_leveling_summary">Делает громкость стабильной при переключении станций: те, что играют слишком громко, слегка приглушаются, слишком тихие — слегка усиливаются, и после каждой смены станции не нужно тянуться к регулятору громкости. Каждая станция настраивается сама примерно за секунду после начала воспроизведения.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Чтобы работать, эта функция должна слушать звук прямо во время воспроизведения, поэтому аудио-разгрузка была отключена.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости: эти две функции не могут работать одновременно.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Чтобы работать, эта функция должна слушать звук прямо во время воспроизведения, поэтому энергосберегающее воспроизведение было отключено.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Недоступно, пока включено выравнивание громкости.</string>
     <string name="content_desc_scroll_to_top">Прокрутить наверх</string>
     <string name="import_backup_list_title">Выберите файл резервной копии</string>
     <string name="import_backup_pick_folder">Выбрать другую папку</string>
@@ -1012,19 +1014,19 @@
     <string name="adaptive_quality_title">Состояние сети</string>
     <string name="adaptive_reason_none">Соединение стабильно.</string>
     <string name="adaptive_reason_warmup">Проверка соединения…</string>
-    <string name="adaptive_reason_buffering">Данные поступают медленно; идёт буферизация.</string>
-    <string name="adaptive_reason_low_bandwidth">Доступная пропускная способность близка к битрейту станции.</string>
+    <string name="adaptive_reason_buffering">Сеть медленная, идёт загрузка.</string>
+    <string name="adaptive_reason_low_bandwidth">Скорость сети низкая, качество звука может ухудшиться.</string>
     <string name="adaptive_reason_unstable">Воспроизведение только что прерывалось и восстановилось.</string>
     <string name="adaptive_reason_offline">Нет подключения к сети.</string>
-    <string name="adaptive_reason_stalled">Станция сейчас не передаёт данные.</string>
+    <string name="adaptive_reason_stalled">Станция не отвечает.</string>
     <string name="adaptive_reason_url_invalid">Адрес станции может быть недействительным.</string>
     <string name="adaptive_behind_live">Отставание от прямого эфира около %1$d с</string>
     <string name="adaptive_buffer_depth">В буфере около %1$d с</string>
-    <string name="adaptive_back_to_live">Переподключиться</string>
+    <string name="adaptive_back_to_live">Повторить подключение</string>
     <string name="adaptive_dialog_close">Закрыть</string>
-    <string name="adaptive_reparse_address">Обновить адрес станции</string>
-    <string name="adaptive_reason_low_buffer">Недостаточно буфера.</string>
-    <string name="adaptive_station_unplayable">Эту станцию сейчас невозможно воспроизвести. Воспроизведение остановлено.</string>
+    <string name="adaptive_reparse_address">Переподключиться</string>
+    <string name="adaptive_reason_low_buffer">Сеть нестабильна, воспроизведение может ненадолго приостановиться.</string>
+    <string name="adaptive_station_unplayable">Эта станция недоступна. Воспроизведение остановлено.</string>
     <string name="settings_network_indicator">Значок состояния сети</string>
     <string name="settings_network_indicator_desc_on">Показывает используемую сеть (Wi-Fi или мобильные данные) и её качество цветом значка</string>
     <string name="settings_network_indicator_desc_off">Не показывать значок состояния сети</string>

@@ -6,7 +6,7 @@
     <string name="detail_country">Country</string>
     <string name="detail_create_shortcut">Add to home screen</string>
     <string name="detail_shortcut_requested">Requesting to add shortcut to home screen</string>
-    <string name="error_creating_shortcut">Failed to create shortcut</string>
+    <string name="error_creating_shortcut">Could not create the home screen shortcut</string>
     <string name="detail_language">Language</string>
     <string name="detail_weblink">Weblink</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
@@ -31,7 +31,7 @@
     <string name="action_alarm">Alarm</string>
 
     <string name="action_station_visit_website">Visit Website</string>
-    <string name="action_station_copy_stream_url">Copy Stream URL</string>
+    <string name="action_station_copy_stream_url">Copy station link</string>
     <string name="action_station_share">Share</string>
 
     <string name="action_local">Local</string>
@@ -59,9 +59,9 @@
     <string name="action_edit">Edit</string>
     <string name="action_lyrics">Lyrics</string>
     <string name="action_copy_info">Copy Info</string>
-    <string name="error_station_load">Could not connect to station</string>
-    <string name="error_list_update">Could not connect to radio browser server</string>
-    <string name="error_loading_data">Error loading data</string>
+    <string name="error_station_load">This station cannot be connected</string>
+    <string name="error_list_update">Could not connect to the radio database</string>
+    <string name="error_loading_data">Loading failed, please try again</string>
 
     <string name="share_action">Share station link with..</string>
 
@@ -90,7 +90,7 @@
     <!-- Now playing accessibility -->
     <string name="now_playing_accessibility">Now playing: %1$s by %2$s</string>
     <string name="now_playing_artist_unknown">Now playing: %s, artist unknown</string>
-    <string name="now_playing_track_unknown">Now playing song by %s, track name unknown</string>
+    <string name="now_playing_track_unknown">Now playing %s, unknown track</string>
     <string name="now_playing_all_unknown">Now playing music, artist and track unknown</string>
     <string name="now_playing_stream">Now playing: %s</string>
 
@@ -149,7 +149,7 @@
     <string name="settings_auto_incremental_wifi_only_on">Only auto-sync on Wi-Fi</string>
     <string name="settings_auto_incremental_wifi_only_off">Allow auto-sync on mobile data</string>
     <string name="settings_check_network_connection">Check Network Connection</string>
-    <string name="settings_check_network_connection_desc">Test connection to radio browser server</string>
+    <string name="settings_check_network_connection_desc">Test the connection to the radio database</string>
     <string name="settings_local_database_status">Local Database Status</string>
     <string name="settings_local_database_status_default">Not updated yet</string>
     <string name="settings_local_database_status_success">Last updated: %1$s\nLocal station count: %2$d\nRemote station count: %3$d</string>
@@ -188,7 +188,7 @@
     <string name="network_check_cancel">Cancel</string>
     <string name="network_check_testing">Checking network connection speed...</string>
     <string name="network_check_failed">Network Check Failed</string>
-    <string name="network_check_error">Unable to connect to radio browser server: %1$s</string>
+    <string name="network_check_error">Unable to connect to the radio database</string>
     <string name="network_check_results_title">Network Connection Speed Test Results</string>
     <string name="network_check_time">Test Time: %1$s</string>
     
@@ -232,13 +232,13 @@
     <string name="note_export_empty_confirm">There are no station notes to export. Export an empty file anyway?</string>
     <string name="note_export_empty_proceed">Export anyway</string>
     <string name="note_export_success">Exported %2$d note(s) to %1$s</string>
-    <string name="note_export_failed">Export failed: %1$s</string>
+    <string name="note_export_failed">Export failed</string>
     <string name="note_import_title">Import station notes</string>
     <string name="note_import_summary">Import station notes from a JSON file (merged with existing notes)</string>
     <string name="note_import_success">Imported %1$d note(s); %2$d invalid entries were skipped (empty, invalid station ID, or too long; other notes are unaffected)</string>
     <string name="note_import_empty">The file contains no notes</string>
     <string name="note_import_invalid">Invalid station notes file</string>
-    <string name="note_import_failed">Import failed: %1$s</string>
+    <string name="note_import_failed">Import failed</string>
     <string name="webdav_all">All</string>
     <string name="webdav_settings_restart_prompt">Restart the app to apply the restored settings (theme, language, layout, etc.)?</string>
 
@@ -257,19 +257,19 @@
     <string name="import_settings_summary">Import all app settings from a backup file</string>
     <string name="settings_export_in_progress">Exporting settings…</string>
     <string name="settings_export_success">Exported %2$d settings to %1$s</string>
-    <string name="settings_export_failed">Failed to export settings: %1$s</string>
+    <string name="settings_export_failed">Failed to export settings</string>
     <string name="settings_import_message">Import all app settings from the backup file?\n\nCurrent settings will be overwritten and play history will be merged with your existing history. The app will restart automatically after the import.</string>
     <string name="settings_import_in_progress">Importing settings…</string>
     <string name="settings_import_success">Imported %1$d settings</string>
-    <string name="settings_import_failed">Failed to import settings: %1$s</string>
-    <string name="settings_import_invalid">Invalid settings backup file: %1$s</string>
+    <string name="settings_import_failed">Failed to import settings</string>
+    <string name="settings_import_invalid">This is not a valid settings backup file</string>
     <string name="settings_import_restart_prompt">Restart the app now to apply the imported settings (theme, language, layout, etc.)?</string>
     <string name="settings_import_restart_now">Restart now</string>
     <string name="settings_import_restart_later">Later</string>
     <string name="webdav_connectivity_checking">%1$s · Connectivity: checking</string>
     <string name="webdav_connectivity_ok">%1$s · Connectivity: OK</string>
     <string name="webdav_connectivity_failed">%1$s · Connectivity: failed</string>
-    <string name="webdav_connectivity_failed_reason">%1$s · Connectivity failed: %2$s</string>
+    <string name="webdav_connectivity_failed_reason">%1$s · Connectivity failed</string>
     <string name="webdav_save_failed">Could not save WebDAV configuration</string>
     <string name="webdav_task_started">Task started</string>
     <string name="webdav_task_running">Task in progress…</string>
@@ -309,29 +309,29 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="empty_database_title">Local Database is Empty</string>
     <string name="empty_database_button">Update Local Database</string>
     <string name="empty_database_icon_desc">Empty database icon</string>
-    <string name="error_checking_database">Error checking local database: %1$s</string>
-    <string name="error_no_valid_stations_in_db">No valid station data found in local database, please try updating the local database</string>
-    <string name="error_no_stations_in_db">No stations found in local database, please try updating the local database</string>
-    <string name="error_no_valid_stations_data">No valid station data in local database</string>
-    <string name="error_no_stations_data">No station data in local database</string>
-    <string name="error_repository_not_initialized">Data repository not initialized, please restart the app</string>
+    <string name="error_checking_database">Error checking the local database</string>
+    <string name="error_no_valid_stations_in_db">No stations in the local database yet, please update the database first</string>
+    <string name="error_no_stations_in_db">No stations in the local database yet, please update the database first</string>
+    <string name="error_no_valid_stations_data">No stations in the local database yet</string>
+    <string name="error_no_stations_data">No stations in the local database yet</string>
+    <string name="error_repository_not_initialized">The app did not start properly, please reopen it</string>
     <string name="no_recently_updated_stations">No recently updated stations found</string>
     <string name="db_update_incomplete_hint">Database update may be incomplete, please try updating the local database in settings</string>
-    <string name="error_context_not_available">Application context not available, please restart the app</string>
-    <string name="error_activity_not_available">Activity not available, please restart the app</string>
+    <string name="error_context_not_available">The app did not start properly, please reopen it</string>
+    <string name="error_activity_not_available">The app did not start properly, please reopen it</string>
     <string name="error_no_valid_stations_found">No valid stations found</string>
     <string name="error_no_matching_stations">No matching stations found</string>
     <string name="loading_all_stations_fallback">No stations found for language(%1$s), loading all stations…</string>
     <string name="loading_all_stations_country_fallback">No stations found for country(%1$s), loading all stations…</string>
-    <string name="error_adapter_not_initialized">Adapter not initialized, please restart the app</string>
-    <string name="error_displaying_data">Error displaying data, please try again</string>
+    <string name="error_adapter_not_initialized">The page failed to load, please reopen the app</string>
+    <string name="error_displaying_data">Loading failed, please try again</string>
     <string name="error_search_keyword_required">Please enter a search keyword</string>
-    <string name="error_during_search">Error during search: %1$s</string>
-    <string name="error_processing_search_results">Error processing search results: %1$s</string>
-    <string name="error_no_valid_top_click_data">No valid top click data found</string>
-    <string name="error_no_top_click_data">No top click data found</string>
-    <string name="error_no_valid_top_vote_data">No valid top vote data found</string>
-    <string name="error_no_top_vote_data">No top vote data found</string>
+    <string name="error_during_search">Search failed</string>
+    <string name="error_processing_search_results">Search failed</string>
+    <string name="error_no_valid_top_click_data">No popular stations data yet</string>
+    <string name="error_no_top_click_data">No popular stations data yet</string>
+    <string name="error_no_valid_top_vote_data">No voting ranking data yet</string>
+    <string name="error_no_top_vote_data">No voting ranking data yet</string>
     <string name="content_desc_pause_station">Pause playing %1$s station</string>
     <string name="content_desc_pause">Pause</string>
     <string name="content_desc_play_station">Play %1$s station</string>
@@ -341,8 +341,8 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="content_desc_listening_station">Listening to %1$s station</string>
     <string name="db_status_summary">Last updated: %1$s, Station count: %2$d</string>
     <string name="db_status_never_updated">Database not yet updated</string>
-    <string name="db_status_error">Failed to get status: %1$s</string>
-    <string name="no_results_message">No %s categories found, database update may be incomplete, please try updating the local database in settings</string>
+    <string name="db_status_error">Failed to get the status</string>
+    <string name="no_results_message">No %s categories found, please update the database</string>
     <string name="settings_theme_selection_title">Theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -389,9 +389,11 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="action_vote">Vote for this station</string>
     <string name="action_voted">Voted</string>
     <string name="vote_success">Voted — thanks for supporting the community ranking</string>
-    <string name="vote_failed">Vote failed, please check your network and try again</string>
+    <string name="vote_failed">Vote failed, please check the network</string>
     <string name="vote_already">You already voted for this station</string>
     <string name="vote_disabled">Community reporting is off; enable it in Settings → Interaction</string>
+    <string name="vote_snackbar_voted">Voted for %1$s</string>
+    <string name="vote_undo">Undo</string>
 
     <string name="settings_show_broken">Broken stations</string>
     <string name="settings_show_broken_on">Show broken stations in lists</string>
@@ -459,18 +461,18 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_equalizer">Equalizer</string>
 
     <string name="settings_connectivity">Connectivity</string>
-    <string name="settings_connect_timeout">Connection timeout</string>
-    <string name="settings_read_timeout">Read timeout</string>
-    <string name="settings_resume_timeout">Resume timeout</string>
-    <string name="settings_retry_timeout">Retry timeout</string>
+    <string name="settings_connect_timeout">Connection wait</string>
+    <string name="settings_read_timeout">Read wait</string>
+    <string name="settings_resume_timeout">Resume wait</string>
+    <string name="settings_retry_timeout">Retry wait</string>
     <string name="settings_retry_delay">Reconnection delay</string>
-    <string name="settings_proxy">Proxy</string>
+    <string name="settings_proxy">Proxy (advanced)</string>
     <string name="settings_proxy_login">Username</string>
     <string name="settings_proxy_password">Password</string>
     <string name="settings_proxy_action_test">Test</string>
     <string name="settings_proxy_working">Successfully connected to %s</string>
     <string name="settings_proxy_not_working">Failed to connect to %1$s\n%2$s</string>
-    <string name="settings_proxy_invalid">The values you provided for the proxy are invalid</string>
+    <string name="settings_proxy_invalid">The proxy settings are incorrect, please check the address and port</string>
     <string name="ignore_proxy_settings_invalid">Ignored the invalid proxy settings</string>
     <string name="settings_seconds_format">%d seconds</string>
     <string name="settings_milliseconds_format">%d milliseconds</string>
@@ -479,7 +481,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_close_when_noisy">Close app on wired headset disconnect</string>
     <string name="settings_close_when_noisy_summary">Automatically close the app when wired headset is disconnected (requires pause on disconnect)</string>
     <string name="settings_bluetooth_connect_permission">Nearby devices permission</string>
-    <string name="settings_bluetooth_connect_permission_summary">Required on Android 12+ to detect Bluetooth audio device connections. This permission belongs to the \"Nearby devices\" category. Without it, Bluetooth disconnect/connect features will not work.</string>
+    <string name="settings_bluetooth_connect_permission_summary">Required to detect Bluetooth headset connections (the \"Nearby devices\" permission). Without it, Bluetooth disconnect/connect features will not work.</string>
     <string name="settings_bluetooth_connect_permission_not_needed">Not required on this Android version</string>
     <string name="settings_bluetooth_connect_permission_denied">Permission denied. Bluetooth disconnect/connect features are unavailable.</string>
     <string name="settings_pause_on_bluetooth_disconnect">Pause on Bluetooth disconnect</string>
@@ -579,25 +581,25 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="alert_select_mpd_server_remove">Remove</string>
     <string name="alert_add_or_edit_mpd_server">Enter details about a server</string>
     <string name="alert_alarm_working">Alarm time now</string>
-    <string name="alert_alarm_not_working">No enough info for alarm</string>
+    <string name="alert_alarm_not_working">The alarm is not fully set up</string>
     <string name="alert_select_external_alarm_app">Choose audio player</string>
     <string name="no_audio_apps_found">No audio player apps found on this device</string>
     <string name="settings_alarm_audio_player_not_selected">Not selected</string>
 
     <string name="alert_press_back_to_exit">Press back once more to exit</string>
 
-    <string name="error_stream_url">Stream URL problem</string>
-    <string name="error_caching_stream">Stream caching problem</string>
-    <string name="error_play_stream">Unable to play stream</string>
-    <string name="error_stream_reconnect_timeout">Unable to reconnect to the stream: timeout</string>
-    <string name="warning_no_network_trying_resume">No network connection. Trying to resume when connection is back.</string>
+    <string name="error_stream_url">The station address is no longer valid</string>
+    <string name="error_caching_stream">Failed to read playback data</string>
+    <string name="error_play_stream">This station is not available</string>
+    <string name="error_stream_reconnect_timeout">The connection to the station was interrupted</string>
+    <string name="warning_no_network_trying_resume">No network. Playback will resume automatically once connected.</string>
     <string name="giving_up_resume">Giving up attempt to resume playback</string>
 
-    <string name="error_record_not_playing">Start playback before recording</string>
-    <string name="error_permission_denied">Permission denied</string>
-    <string name="error_grant_audiofocus">Request for audio focus was not granted by the system</string>
+    <string name="error_record_not_playing">Play a station first, then start recording</string>
+    <string name="error_permission_denied">Required permission not granted</string>
+    <string name="error_grant_audiofocus">Another app is playing sound</string>
 
-    <string name="error_no_equalizer_found">No equalizer app found</string>
+    <string name="error_no_equalizer_found">No equalizer available on this device</string>
     <string name="equalizer_enabled">Enable Equalizer</string>
     <string name="equalizer_bass_boost">Bass Boost</string>
     <string name="equalizer_bass_boost_strength">Strength</string>
@@ -627,7 +629,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="equalizer_bands">Frequency Bands</string>
     <string name="equalizer_not_playing">Start playing a station first to use the equalizer</string>
     <string name="equalizer_settings_saved_hint">Settings will take effect when playback starts</string>
-    <string name="equalizer_init_failed">Failed to initialize equalizer. Your device may not support this feature.</string>
+    <string name="equalizer_init_failed">The equalizer is not supported on this device.</string>
     <string name="equalizer_open_external">Open System Equalizer</string>
     <string name="equalizer_open_external_summary">Open your device\'s built-in audio effect panel (if available)</string>
     <string name="equalizer_use_builtin">Use Built-in Equalizer</string>
@@ -690,8 +692,8 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="dlna_remote_paused">Paused on %1$s</string>
     <string name="dlna_recording_not_supported">Recording is not available while casting</string>
     <string name="dlna_now_playing">Now playing: %1$s</string>
-    <string name="dlna_searching">Searching for DLNA devices…</string>
-    <string name="dlna_no_devices">No DLNA speakers found. Make sure the phone and speaker are on the same Wi-Fi.</string>
+    <string name="dlna_searching">Searching for speakers…</string>
+    <string name="dlna_no_devices">No speakers found. Make sure the phone and the speaker are on the same Wi-Fi.</string>
     <string name="player_selector_section_cast">Cast devices</string>
     <string name="player_selector_section_dlna">DLNA devices</string>
     <string name="player_selector_section_mpd">MPD servers</string>
@@ -707,7 +709,7 @@ This will overwrite the current main database, please ensure you have backed up 
     
     
 
-    <string name="mpd_no_connection">No connection</string>
+    <string name="mpd_no_connection">Not connected</string>
     <string name="action_enable_mpd">Enable MPD</string>
     <string name="action_disable_mpd">Disable MPD</string>
     <string name="action_add_mpd_server">Add MPD server</string>
@@ -725,7 +727,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_statistics">Statistics</string>
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
-    <string name="listen_stats_empty">No listening statistics yet</string>
+    <string name="listen_stats_empty">No listening history yet</string>
     <string name="listen_stats_scope_toggle">Switch range</string>
     <string name="listen_stats_scope_all">Total (incl. imported sources)</string>
     <string name="listen_stats_scope_local">This device only</string>
@@ -790,8 +792,8 @@ This will overwrite the current main database, please ensure you have backed up 
 
     
 
-    <string name="alert_metered_connection_title">Metered connection detected</string>
-    <string name="alert_metered_connection_message">Metered connection may incur additional charges, press \'OK\' to continue.</string>
+    <string name="alert_metered_connection_title">Using mobile data</string>
+    <string name="alert_metered_connection_message">The update will use mobile data. Continue?</string>
     
     
     <string name="refresh">Refresh</string>
@@ -818,7 +820,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="export_success_message">Main database has been successfully exported to:
 %s</string>
     <string name="export_failed_title">Export Failed</string>
-    <string name="export_failed_message">Error exporting main database: %s</string>
+    <string name="export_failed_message">Error exporting the database</string>
     <string name="progress_exporting_database">Exporting main database, please wait...</string>
     <string name="progress_importing_database">Importing main database, please wait...</string>
     <string name="import_success_title">Import Successful</string>
@@ -826,7 +828,7 @@ This will overwrite the current main database, please ensure you have backed up 
 
 The app will automatically restart to load the new database.</string>
     <string name="import_failed_title">Import Failed</string>
-    <string name="import_failed_message">Error importing main database: %s</string>
+    <string name="import_failed_message">Error importing the database</string>
     <string name="import_failed_empty">The imported database file is empty or copy failed</string>
     <string name="import_failed_invalid">Please select a valid database file</string>
     <string name="error_cannot_delete_old_db">Cannot delete old database file</string>
@@ -842,10 +844,10 @@ The app will automatically restart to load the new database.</string>
     
     <string name="update_failed">Update Failed</string>
     <string name="update_failed_toast">Database update failed. Check your connection and try again.</string>
-    <string name="update_failed_message">Update failed: %s</string>
-    <string name="update_failed_db_migration">Update failed: Database version incompatible. The local database will be rebuilt on next update.</string>
-    <string name="update_failed_network">Update failed: Network connection error. Please check your network and try again.</string>
-    <string name="update_failed_storage">Update failed: Insufficient storage space. Please free up space and try again.</string>
+    <string name="update_failed_message">Update failed</string>
+    <string name="update_failed_db_migration">Update failed: Database version incompatible. The database will be rebuilt automatically on next update.</string>
+    <string name="update_failed_network">Update failed: Network connection failed. Please check your network.</string>
+    <string name="update_failed_storage">Update failed: Not enough phone storage. Please free up space and try again.</string>
     <string name="progress_stalled">Update progress stalled, trying to recover...</string>
     <string name="progress_downloading_data">Downloading station data</string>
     <string name="progress_system_paused"> (may be paused by system)</string>
@@ -853,10 +855,10 @@ The app will automatically restart to load the new database.</string>
     <string name="update_cancelled">Update Cancelled</string>
     <string name="update_network_unavailable_warning">Unable to connect to radio browser server. Please check your network connection and try again later.</string>
     <string name="update_network_unstable_title">Network Unstable</string>
-    <string name="update_network_unstable_warning">Network connection is slow (fastest response: %1$dms). The update may fail repeatedly. It is recommended to switch to a more stable network or try again later.</string>
+    <string name="update_network_unstable_warning">The network is slow, the update may fail. It is recommended to switch to another network and try again.</string>
     <string name="update_network_continue_anyway">Continue Anyway</string>
     <string name="update_network_cancel">Cancel</string>
-    <string name="update_network_error_warning">Network check failed: %1$s\n\nThe update may fail. Do you want to continue?</string>
+    <string name="update_network_error_warning">The network is unstable, the update may fail. Do you want to continue?</string>
     <string name="update_system_paused">Update paused by system, waiting to resume...</string>
     <string name="update_interrupted_message">Database update was interrupted. Please try again or check your network connection.</string>
     <string name="update_preparing">Preparing...</string>
@@ -881,9 +883,9 @@ The app will automatically restart to load the new database.</string>
     <string name="update_completed">Update completed, synchronized %d stations, switched to new data</string>
     <string name="update_completed_incremental">Incremental update completed</string>
     <string name="progress_incremental_update">Incremental update: syncing changes</string>
-    <string name="error_inc_update_need_full">No sync watermark yet. Please run a full database update first.</string>
-    <string name="error_inc_update_too_large">Too many pending changes for incremental update. Please run a full database update.</string>
-    <string name="error_inc_update_aborted">Incremental update aborted abnormally. Please try again, or run a full database update.</string>
+    <string name="error_inc_update_need_full">Please run a full database update first.</string>
+    <string name="error_inc_update_too_large">Too many changes, please run a full database update.</string>
+    <string name="error_inc_update_aborted">The update was interrupted, please try again; if it fails repeatedly, run a full database update.</string>
     <string name="update_confirm_replace_message">New data (%1$d stations) has fewer stations than existing data (%2$d stations), do you want to replace?</string>
     <string name="update_completed_keep_existing">Update completed, but user chose to keep existing data</string>
     <string name="language_brazilian_portuguese">Português (Brasil)</string>
@@ -894,7 +896,7 @@ The app will automatically restart to load the new database.</string>
     <string name="warning_low_battery">Low battery (%1$d%%), please connect charger before updating database</string>
     <string name="error_low_battery">Very low battery (%1$d%%), please connect charger before updating database</string>
     <string name="progress_cannot_check_battery">Cannot check battery level, continuing update</string>
-    <string name="error_insufficient_storage">Insufficient internal storage, at least 50MB required</string>
+    <string name="error_insufficient_storage">Not enough phone storage, at least 50 MB required</string>
     <string name="warning_low_external_storage">Low external storage, please free up some space to ensure the update completes smoothly</string>
     <string name="progress_cannot_check_storage">Cannot check storage space, continuing update</string>
     
@@ -905,21 +907,21 @@ The app will automatically restart to load the new database.</string>
     <string name="notification_text">Updating radio database in background, you can continue using other features</string>
     
     <!-- File operations messages -->
-    <string name="error_save_file_failed">Failed to save file: %1$s</string>
+    <string name="error_save_file_failed">Failed to save the file</string>
     <string name="error_invalid_file_format">Please select an M3U format playlist file</string>
-    <string name="error_import_failed_parse">Import failed: Unable to parse file</string>
-    <string name="error_import_failed">Import failed: %1$s</string>
+    <string name="error_import_failed_parse">Import failed, the file cannot be read</string>
+    <string name="error_import_failed">Import failed, the file cannot be read</string>
     <string name="success_imported_stations">Imported %1$d stations from %2$s</string>
     
     <!-- Error messages -->
-    <string name="error_network_unavailable">Network connection unavailable, please check network settings</string>
-    <string name="error_server_stats_failed">Failed to get server statistics</string>
-    <string name="error_stats_parse_failed">Failed to parse statistics</string>
-    <string name="error_no_stations_found">No radio stations found</string>
-    <string name="error_sync_failed">Synchronization failed</string>
-    <string name="error_sync_timeout">Synchronization timed out, please try again</string>
+    <string name="error_network_unavailable">No network connection</string>
+    <string name="error_server_stats_failed">Could not get ranking data</string>
+    <string name="error_stats_parse_failed">Could not get ranking data</string>
+    <string name="error_no_stations_found">No stations found</string>
+    <string name="error_sync_failed">Update failed</string>
+    <string name="error_sync_timeout">Update timed out, please try again</string>
     <string name="error_network_check_failed">Network check failed</string>
-    <string name="error_no_servers_available">No servers available</string>
+    <string name="error_no_servers_available">Could not connect to the radio database</string>
     
     <!-- Network check UI labels -->
     <string name="network_check_server_label">Server %1$d</string>
@@ -935,9 +937,9 @@ The app will automatically restart to load the new database.</string>
     <string name="recording_export_success">Recording exported</string>
     <string name="recording_export_failed">Failed to export recording</string>
     <string name="recording_share_error">Unable to share recording</string>
-    <string name="recording_start_failed">Unable to start recording. Please try again.</string>
-    <string name="recording_write_failed">Recording stopped because the file could not be written.</string>
-    <string name="recording_not_available">Recording is not available for this stream</string>
+    <string name="recording_start_failed">Could not start recording.</string>
+    <string name="recording_write_failed">Could not save the recording, recording has stopped.</string>
+    <string name="recording_not_available">This station does not support recording</string>
     <string name="recording_details">Details</string>
     <string name="recording_detail_name">File name:</string>
     <string name="recording_detail_path">File path:</string>
@@ -972,14 +974,14 @@ The app will automatically restart to load the new database.</string>
     <string name="webdav_error_authentication">Authentication failed</string>
     <string name="webdav_error_permission">Permission denied</string>
     <string name="webdav_error_not_found">Server directory or file not found; run a backup first</string>
-    <string name="webdav_error_protocol">Protocol error</string>
+    <string name="webdav_error_protocol">The server did not respond</string>
     <string name="webdav_error_network">Network error</string>
-    <string name="webdav_error_local_database">Local database error</string>
-    <string name="webdav_error_storage">Storage error</string>
+    <string name="webdav_error_local_database">Failed to read local data</string>
+    <string name="webdav_error_storage">Phone storage problem</string>
     <string name="webdav_error_configuration">Invalid WebDAV configuration</string>
     <string name="webdav_error_invalid_data">Invalid data</string>
     <string name="webdav_error_empty_favourites">The favourites file on the server is empty</string>
-    <string name="webdav_error_unknown">Unknown error</string>
+    <string name="webdav_error_unknown">An unknown problem occurred</string>
 
 <!-- 列表加载态文案（UI 美化 Phase 7） -->
     <string name="state_loading">Loading…</string>
@@ -988,9 +990,9 @@ The app will automatically restart to load the new database.</string>
     <string name="empty_alarms">No alarms yet</string>
     <string name="settings_hardware_decoder_first_title">Prefer hardware decoder</string>
     <string name="settings_hardware_decoder_first_summary">Prefer hardware audio decoders to reduce CPU usage. If hardware decoding of a format proves unusable on this device, that is remembered so later stations of the same format start with software decoding right away (retried after 7 days) instead of trying hardware first every time; turning this off restores the system default decoder order.</string>
-    <string name="settings_audio_offload_title">Audio offload (experimental)</string>
-    <string name="settings_audio_offload_summary_supported">This device supports audio offload: decoding is handled by the DSP, which can greatly reduce battery and CPU usage. Equalizer and other audio effects will not work while it is enabled.</string>
-    <string name="settings_audio_offload_summary_unsupported">Audio offload is not supported on this device (requires Android 10 or newer and compatible hardware).</string>
+    <string name="settings_audio_offload_title">Power-saving playback (experimental)</string>
+    <string name="settings_audio_offload_summary_supported">Saves power during playback; audio effects are unavailable while enabled.</string>
+    <string name="settings_audio_offload_summary_unsupported">Power-saving playback is not supported on this device.</string>
     <string name="settings_version">Version</string>
     <string name="statistics_favourite_stations">Favourite stations</string>
 
@@ -1003,8 +1005,8 @@ The app will automatically restart to load the new database.</string>
     <string name="station_switch_empty">No stations</string>
     <string name="settings_loudness_leveling_title">Loudness leveling</string>
     <string name="settings_loudness_leveling_summary">Keeps the volume steady when you switch stations: ones that play too loud get turned down a bit, quiet ones get boosted a bit, so you no longer need to reach for the volume knob after every change. Each station adjusts itself in about a second after it starts playing.</string>
-    <string name="settings_loudness_leveling_summary_conflict">To measure the sound this way, this feature has to work alongside playback, so audio offload was switched off.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on, because the two cannot work at the same time.</string>
+    <string name="settings_loudness_leveling_summary_conflict">To measure the sound this way, this feature has to work alongside playback, so power-saving playback was switched off.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Unavailable while loudness leveling is on.</string>
     <string name="content_desc_scroll_to_top">Scroll to top</string>
     <string name="import_backup_list_title">Select Backup File to Import</string>
     <string name="import_backup_pick_folder">Choose Another Folder</string>
@@ -1017,19 +1019,19 @@ The app will automatically restart to load the new database.</string>
     <string name="adaptive_quality_title">Network status</string>
     <string name="adaptive_reason_none">The connection is stable.</string>
     <string name="adaptive_reason_warmup">Checking the connection…</string>
-    <string name="adaptive_reason_buffering">Data is arriving slowly; buffering.</string>
-    <string name="adaptive_reason_low_bandwidth">Available bandwidth is close to the stream bitrate.</string>
+    <string name="adaptive_reason_buffering">The network is slow, loading.</string>
+    <string name="adaptive_reason_low_bandwidth">The network speed is low, audio quality may suffer.</string>
     <string name="adaptive_reason_unstable">Playback was interrupted just now and has recovered.</string>
     <string name="adaptive_reason_offline">No network connection.</string>
-    <string name="adaptive_reason_stalled">The station is not sending data right now.</string>
+    <string name="adaptive_reason_stalled">The station is not responding.</string>
     <string name="adaptive_reason_url_invalid">The station address may be invalid.</string>
-    <string name="adaptive_behind_live">About %1$d s behind live</string>
+    <string name="adaptive_behind_live">About %1$d seconds behind live</string>
     <string name="adaptive_buffer_depth">About %1$d s buffered</string>
-    <string name="adaptive_back_to_live">Reconnect</string>
+    <string name="adaptive_back_to_live">Retry connection</string>
     <string name="adaptive_dialog_close">Close</string>
-    <string name="adaptive_reparse_address">Refresh station address</string>
-    <string name="adaptive_reason_low_buffer">Buffer headroom is low.</string>
-    <string name="adaptive_station_unplayable">This station cannot be played right now. Playback stopped.</string>
+    <string name="adaptive_reparse_address">Reconnect</string>
+    <string name="adaptive_reason_low_buffer">The network is unstable, playback may pause briefly.</string>
+    <string name="adaptive_station_unplayable">This station is not available. Playback stopped.</string>
     <string name="settings_network_indicator">Network status icon</string>
     <string name="settings_network_indicator_desc_on">Shows the network in use (Wi-Fi or mobile data) and its quality by the icon\'s color</string>
     <string name="settings_network_indicator_desc_off">Do not show the network status icon</string>

@@ -25,10 +25,10 @@
     
     
     <string name="action_station_visit_website">Zur Website gehen</string>
-    <string name="action_station_copy_stream_url">Stream-Url ins Clipboard kopieren</string>
+    <string name="action_station_copy_stream_url">Senderlink kopieren</string>
     <string name="action_station_share">Teilen</string>
-    <string name="error_station_load">Es konnte keine Verbindung zur Radiostation hergestellt werden.</string>
-    <string name="error_list_update">Die Verbindung zur Stationsliste (Radio-Browser-Server) schlug fehl.</string>
+    <string name="error_station_load">Dieser Sender kann nicht verbunden werden</string>
+    <string name="error_list_update">Verbindung zur Radiodatenbank nicht möglich</string>
 
     <string name="share_action">Teile Radio-Internet Link mit…</string>
 
@@ -148,7 +148,7 @@
     <string name="settings_statistics">Statistik</string>
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Hörstatistik der Sender</string>
-    <string name="listen_stats_empty">Noch keine Hörstatistik</string>
+    <string name="listen_stats_empty">Noch kein Hörverlauf</string>
     <string name="listen_stats_scope_toggle">Bereich wechseln</string>
     <string name="listen_stats_scope_all">Gesamt (inkl. importierter Quellen)</string>
     <string name="listen_stats_scope_local">Nur dieses Gerät</string>
@@ -225,15 +225,15 @@
 
     <string name="alert_press_back_to_exit">Drücke noch einmal, um die App zu beenden</string>
 
-    <string name="error_stream_url">Es gibt ein Problem mit der Sender-Stream-Url.</string>
-    <string name="error_caching_stream">Es gibt ein Problem beim Zwischenspeichern.</string>
-    <string name="error_play_stream">Stream-Wiedergabe schlug fehl.</string>
+    <string name="error_stream_url">Die Adresse des Senders ist nicht mehr gültig</string>
+    <string name="error_caching_stream">Wiedergabedaten konnten nicht gelesen werden</string>
+    <string name="error_play_stream">Dieser Sender ist nicht verfügbar</string>
 
-    <string name="error_record_not_playing">Starte zuerst die Wiedergabe, bevor du aufnimmst</string>
-    <string name="error_permission_denied">Berechtigung verweigert</string>
-    <string name="error_grant_audiofocus">Das System gab den Audiokanal nicht frei.</string>
+    <string name="error_record_not_playing">Spiele zuerst einen Sender ab und starte dann die Aufnahme</string>
+    <string name="error_permission_denied">Erforderliche Berechtigung nicht erteilt</string>
+    <string name="error_grant_audiofocus">Eine andere App spielt Ton ab</string>
 
-    <string name="error_no_equalizer_found">Keine Equalizer-App gefunden!</string>
+    <string name="error_no_equalizer_found">Auf diesem Gerät ist kein Equalizer verfügbar</string>
     
     
     
@@ -274,7 +274,7 @@
     <string name="action_skip_to_previous">Vorheriger</string>
     <string name="action_stop">Stop</string>
     <string name="action_toggle_view">Ansicht umschalten</string>
-    <string name="alert_alarm_not_working">Keine ausreichenden Informationen für den Alarm</string>
+    <string name="alert_alarm_not_working">Der Wecker ist nicht vollständig eingerichtet</string>
     <string name="alert_alarm_working">Weckzeit jetzt</string>
     <string name="alert_select_external_alarm_app">Wählen Sie den Audioplayer</string>
     
@@ -282,7 +282,7 @@
     
     
     
-    <string name="error_stream_reconnect_timeout">Die Verbindung zum Stream konnte wegen Zeitüberschreitung nicht wiederhergestellt werden.</string>
+    <string name="error_stream_reconnect_timeout">Die Verbindung zum Sender wurde unterbrochen</string>
     <string name="giving_up_resume">Die Versuche zur Fortsetzung der Wiedergabe werden aufgegeben.</string>
     <string name="icon_click_trend_decreasing">Popularität abnehmend</string>
     <string name="icon_click_trend_increasing">Popularität steigt</string>
@@ -313,7 +313,7 @@
     <string name="settings_station_notes">Sender-Notizen</string>
     <string name="settings_station_notes_desc_on">Notizen in der Standard-Senderliste anzeigen und in die Suche einbeziehen</string>
     <string name="settings_station_notes_desc_off">Sender-Notizen ausblenden und von der Suche ausschließen</string>
-    <string name="settings_connect_timeout">Verbindungszeitüberschreitung</string>
+    <string name="settings_connect_timeout">Wartezeit für Verbindung</string>
     <string name="settings_milliseconds_format">%d Millisekunden</string>
 
     <string name="settings_pause_when_noisy">Pause bei Kabel-Kopfhörertrennung</string>
@@ -332,11 +332,11 @@
     <string name="settings_proxy_not_working">Die Verbindung zu %1$s konnte nicht hergestellt werden \n%2$s.</string>
     <string name="settings_proxy_password">Passwort</string>
     <string name="settings_proxy_working">Erfolgreich verbunden mit %s</string>
-    <string name="settings_read_timeout">Zeitüberschreitung beim Lesen</string>
+    <string name="settings_read_timeout">Wartezeit beim Lesen</string>
     <string name="settings_record_name_formatting">Namensformat</string>
-    <string name="settings_resume_timeout">Zeitüberschreitung für Wiederverbindungsversuche nach Verbindungsverlust</string>
+    <string name="settings_resume_timeout">Wartezeit für Fortsetzung</string>
     <string name="settings_retry_delay">Wiederverbindungsverzögerung</string>
-    <string name="settings_retry_timeout">Zeitüberschreitung für Wiederverbindungsversuche</string>
+    <string name="settings_retry_timeout">Wartezeit für Wiederholung</string>
     <string name="settings_seconds_format">%d Sekunden</string>
     <string name="settings_view_mpd_servers">Ihre Server</string>
     
@@ -344,29 +344,29 @@
     <string name="empty_database_message">Lokale Datenbank ist leer, bitte aktualisieren Sie zuerst die lokale Datenbank in den Einstellungen</string>
     <string name="empty_database_button">Lokale Datenbank aktualisieren</string>
     <string name="empty_database_icon_desc">Symbol für leere Datenbank</string>
-    <string name="error_checking_database">Fehler beim Überprüfen der lokalen Datenbank: %1$s</string>
-    <string name="error_no_valid_stations_in_db">Keine gültigen Senderdaten in der lokalen Datenbank gefunden, versuchen Sie die lokale Datenbank zu aktualisieren</string>
-    <string name="error_no_stations_in_db">Keine Sender in der lokalen Datenbank gefunden, versuchen Sie die lokale Datenbank zu aktualisieren</string>
-    <string name="error_no_valid_stations_data">Keine gültigen Senderdaten in der lokalen Datenbank</string>
-    <string name="error_no_stations_data">Keine Senderdaten in der lokalen Datenbank</string>
-    <string name="error_repository_not_initialized">Daten-Repository nicht initialisiert, bitte App neu starten</string>
+    <string name="error_checking_database">Fehler beim Prüfen der lokalen Datenbank</string>
+    <string name="error_no_valid_stations_in_db">Noch keine Sender in der lokalen Datenbank, bitte zuerst die Datenbank aktualisieren</string>
+    <string name="error_no_stations_in_db">Noch keine Sender in der lokalen Datenbank, bitte zuerst die Datenbank aktualisieren</string>
+    <string name="error_no_valid_stations_data">Noch keine Sender in der lokalen Datenbank</string>
+    <string name="error_no_stations_data">Noch keine Sender in der lokalen Datenbank</string>
+    <string name="error_repository_not_initialized">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
     <string name="no_recently_updated_stations">Keine kürzlich aktualisierten Sender gefunden</string>
     <string name="db_update_incomplete_hint">Datenbankaktualisierung möglicherweise unvollständig, versuchen Sie die lokale Datenbank in den Einstellungen zu aktualisieren</string>
-    <string name="error_context_not_available">App-Kontext nicht verfügbar, bitte App neu starten</string>
-    <string name="error_activity_not_available">Activity nicht verfügbar, bitte App neu starten</string>
+    <string name="error_context_not_available">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
+    <string name="error_activity_not_available">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
     <string name="error_no_valid_stations_found">Keine gültigen Sender gefunden</string>
     <string name="error_no_matching_stations">Keine passenden Sender gefunden</string>
     <string name="loading_all_stations_fallback">Keine Sender für Sprache(%1$s) gefunden, lade alle Sender…</string>
     <string name="loading_all_stations_country_fallback">Keine Sender für Land(%1$s) gefunden, lade alle Sender…</string>
-    <string name="error_adapter_not_initialized">Adapter nicht initialisiert, bitte App neu starten</string>
-    <string name="error_displaying_data">Fehler beim Anzeigen der Daten, bitte erneut versuchen</string>
+    <string name="error_adapter_not_initialized">Die Seite konnte nicht geladen werden, bitte App neu öffnen</string>
+    <string name="error_displaying_data">Laden fehlgeschlagen, bitte erneut versuchen</string>
     <string name="error_search_keyword_required">Bitte geben Sie einen Suchbegriff ein</string>
-    <string name="error_during_search">Fehler bei der Suche: %1$s</string>
-    <string name="error_processing_search_results">Fehler beim Verarbeiten der Suchergebnisse: %1$s</string>
-    <string name="error_no_valid_top_click_data">Keine gültigen Top-Klick-Daten gefunden</string>
-    <string name="error_no_top_click_data">Keine Top-Klick-Daten gefunden</string>
-    <string name="error_no_valid_top_vote_data">Keine gültigen Top-Bewertungsdaten gefunden</string>
-    <string name="error_no_top_vote_data">Keine Top-Bewertungsdaten gefunden</string>
+    <string name="error_during_search">Suche fehlgeschlagen</string>
+    <string name="error_processing_search_results">Suche fehlgeschlagen</string>
+    <string name="error_no_valid_top_click_data">Noch keine Daten zu beliebten Sendern</string>
+    <string name="error_no_top_click_data">Noch keine Daten zu beliebten Sendern</string>
+    <string name="error_no_valid_top_vote_data">Noch keine Daten der Bewertungs-Rangliste</string>
+    <string name="error_no_top_vote_data">Noch keine Daten der Bewertungs-Rangliste</string>
     <string name="content_desc_pause_station">Wiedergabe von Sender %1$s pausieren</string>
     <string name="content_desc_pause">Pausieren</string>
     <string name="content_desc_play_station">Sender %1$s abspielen</string>
@@ -376,7 +376,7 @@
     <string name="content_desc_listening_station">Höre Sender %1$s</string>
     <string name="db_status_summary">Letzte Aktualisierung: %1$s, Senderanzahl: %2$d</string>
     <string name="db_status_never_updated">Datenbank wurde noch nicht aktualisiert</string>
-    <string name="db_status_error">Status konnte nicht abgerufen werden: %1$s</string>
+    <string name="db_status_error">Status konnte nicht abgerufen werden</string>
     <string name="export_type_file">Datei</string>
     <string name="export_database_corrupted">Auf die Hauptdatenbank kann nicht zugegriffen werden, die Datei ist möglicherweise beschädigt</string>
     <string name="export_database_empty">Die Hauptdatenbankdatei ist leer und kann nicht exportiert werden</string>
@@ -390,9 +390,9 @@
     <string name="recording_export_success">Aufnahme exportiert</string>
     <string name="recording_export_failed">Aufnahme konnte nicht exportiert werden</string>
     <string name="recording_share_error">Aufnahme kann nicht geteilt werden</string>
-    <string name="recording_start_failed">Aufnahme konnte nicht gestartet werden. Bitte versuchen Sie es erneut.</string>
-    <string name="recording_write_failed">Die Aufnahme wurde beendet, weil die Datei nicht geschrieben werden konnte.</string>
-    <string name="recording_not_available">Aufnahme für diesen Stream nicht verfügbar</string>
+    <string name="recording_start_failed">Die Aufnahme konnte nicht gestartet werden.</string>
+    <string name="recording_write_failed">Die Aufnahme konnte nicht gespeichert werden, die Aufnahme wurde beendet.</string>
+    <string name="recording_not_available">Dieser Sender unterstützt keine Aufnahme</string>
     <string name="recording_details">Details</string>
     <string name="recording_detail_name">Dateiname:</string>
     <string name="recording_detail_path">Dateipfad:</string>
@@ -424,14 +424,16 @@
     <string name="action_vote">Für diesen Sender stimmen</string>
     <string name="action_voted">Abgestimmt</string>
     <string name="vote_success">Stimme gezählt – danke für die Unterstützung des Community-Rankings</string>
-    <string name="vote_failed">Abstimmung fehlgeschlagen, bitte Netzwerk prüfen und erneut versuchen</string>
+    <string name="vote_failed">Abstimmung fehlgeschlagen, bitte Netzwerk prüfen</string>
     <string name="vote_already">Du hast bereits für diesen Sender gestimmt</string>
     <string name="vote_disabled">Community-Meldungen sind aus; aktiviere sie unter Einstellungen → Interaktion</string>
+    <string name="vote_snackbar_voted">Für %1$s gestimmt</string>
+    <string name="vote_undo">Rückgängig</string>
     <string name="update_completed_incremental">Inkrementelles Update abgeschlossen</string>
     <string name="progress_incremental_update">Inkrementelles Update: Änderungen werden synchronisiert</string>
-    <string name="error_inc_update_need_full">Noch kein Synchronisations-Wasserzeichen. Bitte führen Sie zuerst ein vollständiges Datenbank-Update durch.</string>
-    <string name="error_inc_update_too_large">Zu viele ausstehende Änderungen für die inkrementelle Aktualisierung. Bitte führen Sie zuerst ein vollständiges Datenbank-Update durch.</string>
-    <string name="error_inc_update_aborted">Die inkrementelle Aktualisierung wurde unerwartet abgebrochen. Bitte versuchen Sie es erneut oder führen Sie ein vollständiges Datenbank-Update durch.</string>
+    <string name="error_inc_update_need_full">Bitte zuerst ein vollständiges Datenbank-Update ausführen.</string>
+    <string name="error_inc_update_too_large">Zu viele Änderungen, bitte ein vollständiges Datenbank-Update ausführen.</string>
+    <string name="error_inc_update_aborted">Das Update wurde unterbrochen, bitte erneut versuchen; bei wiederholtem Fehlschlagen ein vollständiges Datenbank-Update ausführen.</string>
     <string name="settings_local_database_status_success">Letzte Aktualisierung: %1$s\nLokale Sender: %2$d\nRemote-Sender: %3$d</string>
     <string name="settings_local_database_status_success_no_remote">Letzte Aktualisierung: %1$s\nLokale Sender: %2$d</string>
     <string name="settings_incremental_update_note">Achtung: Inkrementelle Updates synchronisieren keine remote gelöschten Sender. Bei längerer Nutzung kann die lokale Senderanzahl allmählich höher sein als die Remote-Anzahl. Beide Werte finden Sie unten unter „Status der lokalen Datenbank“ und entscheiden selbst, wann Sie aktualisieren. Wenn Ihre lokalen Daten mit den Remote-Daten übereinstimmen sollen, tippen Sie auf „Lokale Datenbank aktualisieren“, um ein vollständiges Update durchzuführen.</string>
@@ -466,13 +468,13 @@
     <string name="note_export_empty_confirm">Es gibt keine Sender-Notizen zum Exportieren. Trotzdem eine leere Datei exportieren?</string>
     <string name="note_export_empty_proceed">Trotzdem exportieren</string>
     <string name="note_export_success">%2$d Notiz(en) nach %1$s exportiert</string>
-    <string name="note_export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="note_export_failed">Export fehlgeschlagen</string>
     <string name="note_import_title">Sender-Notizen importieren</string>
     <string name="note_import_summary">Sender-Notizen aus einer JSON-Datei importieren (mit vorhandenen zusammenführen)</string>
     <string name="note_import_success">%1$d Notiz(en) importiert; %2$d ungültige Einträge übersprungen (leer, ungültige Sender-ID oder zu lang; andere Notizen sind nicht betroffen)</string>
     <string name="note_import_empty">Die Datei enthält keine Notizen</string>
     <string name="note_import_invalid">Ungültige Sender-Notizdatei</string>
-    <string name="note_import_failed">Import fehlgeschlagen: %1$s</string>
+    <string name="note_import_failed">Import fehlgeschlagen</string>
     <string name="webdav_all">Alles</string>
     <string name="webdav_settings_restart_prompt">App neu starten, um die wiederhergestellten Einstellungen (Design, Sprache, Layout usw.) anzuwenden?</string>
 
@@ -491,19 +493,19 @@
     <string name="import_settings_summary">Alle App-Einstellungen aus einer Sicherungsdatei importieren</string>
     <string name="settings_export_in_progress">Einstellungen werden exportiert…</string>
     <string name="settings_export_success">%2$d Einstellungen nach %1$s exportiert</string>
-    <string name="settings_export_failed">Einstellungen konnten nicht exportiert werden: %1$s</string>
+    <string name="settings_export_failed">Einstellungen konnten nicht exportiert werden</string>
     <string name="settings_import_message">Alle App-Einstellungen aus der Sicherungsdatei importieren?\n\nDie aktuellen Einstellungen werden überschrieben, der Verlauf wird zusammengeführt. Die App startet nach dem Import automatisch neu.</string>
     <string name="settings_import_in_progress">Einstellungen werden importiert…</string>
     <string name="settings_import_success">%1$d Einstellungen importiert</string>
-    <string name="settings_import_failed">Einstellungen konnten nicht importiert werden: %1$s</string>
-    <string name="settings_import_invalid">Ungültige Sicherungsdatei für Einstellungen: %1$s</string>
+    <string name="settings_import_failed">Einstellungen konnten nicht importiert werden</string>
+    <string name="settings_import_invalid">Dies ist keine gültige Einstellungen-Sicherungsdatei</string>
     <string name="settings_import_restart_prompt">App jetzt neu starten, um die importierten Einstellungen (Design, Sprache, Layout usw.) anzuwenden?</string>
     <string name="settings_import_restart_now">Jetzt neu starten</string>
     <string name="settings_import_restart_later">Später</string>
     <string name="webdav_connectivity_checking">%1$s · Verbindung wird geprüft</string>
     <string name="webdav_connectivity_ok">%1$s · Verbindung OK</string>
     <string name="webdav_connectivity_failed">%1$s · Verbindung fehlgeschlagen</string>
-    <string name="webdav_connectivity_failed_reason">%1$s · Verbindung fehlgeschlagen: %2$s</string>
+    <string name="webdav_connectivity_failed_reason">%1$s · Verbindung fehlgeschlagen</string>
     <string name="webdav_save_failed">WebDAV-Konfiguration konnte nicht gespeichert werden</string>
     <string name="webdav_task_started">Aufgabe gestartet</string>
     <string name="webdav_task_running">Aufgabe wird ausgeführt…</string>
@@ -531,14 +533,14 @@
     <string name="webdav_error_authentication">Authentifizierung fehlgeschlagen</string>
     <string name="webdav_error_permission">Zugriff verweigert</string>
     <string name="webdav_error_not_found">Serververzeichnis oder Datei nicht gefunden; führen Sie zuerst eine Sicherung durch</string>
-    <string name="webdav_error_protocol">Protokollfehler</string>
+    <string name="webdav_error_protocol">Der Server hat nicht geantwortet</string>
     <string name="webdav_error_network">Netzwerkfehler</string>
-    <string name="webdav_error_local_database">Fehler in der lokalen Datenbank</string>
-    <string name="webdav_error_storage">Speicherfehler</string>
+    <string name="webdav_error_local_database">Lokale Daten konnten nicht gelesen werden</string>
+    <string name="webdav_error_storage">Speicherproblem auf dem Handy</string>
     <string name="webdav_error_configuration">Ungültige WebDAV-Konfiguration</string>
     <string name="webdav_error_invalid_data">Ungültige Daten</string>
     <string name="webdav_error_empty_favourites">Die Favoritendatei auf dem Server ist leer</string>
-    <string name="webdav_error_unknown">Unbekannter Fehler</string>
+    <string name="webdav_error_unknown">Ein unbekanntes Problem ist aufgetreten</string>
 
     <string name="lyrics_not_found">Kein Liedtext für diesen Titel gefunden</string>
     <string name="lyrics_instrumental">Instrumentaltitel (ohne Text)</string>
@@ -567,7 +569,7 @@
 
 Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="import_failed_title">Import fehlgeschlagen</string>
-    <string name="import_failed_message">Fehler beim Importieren der Hauptdatenbank: %s</string>
+    <string name="import_failed_message">Fehler beim Importieren der Datenbank</string>
     <string name="import_failed_empty">Die importierte Datenbankdatei ist leer oder die Kopie ist fehlgeschlagen</string>
     <string name="import_failed_invalid">Bitte wählen Sie eine gültige Datenbankdatei</string>
     <string name="error_cannot_delete_old_db">Alte Datenbankdatei kann nicht gelöscht werden</string>
@@ -581,18 +583,18 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="multi_search_no_results">Keine Stationen gefunden, die den Kriterien entsprechen</string>
     <string name="settings_hardware_decoder_first_title">Hardware-Decoder bevorzugen</string>
     <string name="settings_hardware_decoder_first_summary">Hardware-Audiodecoder bevorzugen, um die CPU-Auslastung zu senken. Erweist sich die Hardware-Decodierung eines Formats auf diesem Gerät als unbrauchbar, wird das gemerkt: Spätere Sender dieses Formats starten sofort mit Software-Decodierung (neuer Versuch nach 7 Tagen), statt bei jedem Start zuerst Hardware zu versuchen; beim Deaktivieren gilt wieder die Standardreihenfolge des Systems.</string>
-    <string name="settings_audio_offload_title">Audio-Offload (experimentell)</string>
-    <string name="settings_audio_offload_summary_supported">Dieses Gerät unterstützt Audio-Offload: Die Decodierung übernimmt der DSP, was Akku- und CPU-Verbrauch deutlich senken kann. Equalizer und andere Audioeffekte funktionieren dann nicht.</string>
-    <string name="settings_audio_offload_summary_unsupported">Audio-Offload wird auf diesem Gerät nicht unterstützt (erfordert Android 10 oder neuer und kompatible Hardware).</string>
+    <string name="settings_audio_offload_title">Stromsparende Wiedergabe (experimentell)</string>
+    <string name="settings_audio_offload_summary_supported">Spart Strom während der Wiedergabe; Audioeffekte sind bei aktivierter Option nicht verfügbar.</string>
+    <string name="settings_audio_offload_summary_unsupported">Stromsparende Wiedergabe wird auf diesem Gerät nicht unterstützt.</string>
     <string name="sort_by_default">Standardreihenfolge</string>
 
     <!-- v1.12: Lokalisierte Meldungen bei fehlgeschlagenem Datenbank-Update (Issue #53) -->
     <string name="update_failed">Aktualisierung fehlgeschlagen</string>
-    <string name="update_failed_message">Aktualisierung fehlgeschlagen: %s</string>
-    <string name="update_failed_network">Aktualisierung fehlgeschlagen: Netzwerkverbindungsfehler. Bitte überprüfen Sie Ihr Netzwerk und versuchen Sie es erneut.</string>
-    <string name="update_failed_storage">Aktualisierung fehlgeschlagen: Nicht genügend Speicherplatz. Bitte geben Sie Speicherplatz frei und versuchen Sie es erneut.</string>
-    <string name="update_failed_db_migration">Aktualisierung fehlgeschlagen: Inkompatible Datenbankversion. Die lokale Datenbank wird beim nächsten Update neu aufgebaut.</string>
-    <string name="error_network_unavailable">Keine Netzwerkverbindung verfügbar, bitte Netzwerkeinstellungen überprüfen</string>
+    <string name="update_failed_message">Aktualisierung fehlgeschlagen</string>
+    <string name="update_failed_network">Aktualisierung fehlgeschlagen: Netzwerkverbindung fehlgeschlagen. Bitte Netzwerk prüfen.</string>
+    <string name="update_failed_storage">Aktualisierung fehlgeschlagen: Nicht genug Speicherplatz auf dem Handy. Bitte Speicherplatz freigeben und erneut versuchen.</string>
+    <string name="update_failed_db_migration">Aktualisierung fehlgeschlagen: Inkompatible Datenbankversion. Die Datenbank wird beim nächsten Update automatisch neu aufgebaut.</string>
+    <string name="error_network_unavailable">Keine Netzverbindung</string>
     <string name="error_network_check_failed">Netzwerkprüfung fehlgeschlagen</string>
     <string name="settings_version">Version</string>
     <string name="statistics_total_stations">Sender gesamt (inkl. defekter)</string>
@@ -626,8 +628,8 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="eq_favorites_hint">Eigene Einstellungen für Favoriten, unabhängig gespeichert und ohne Einfluss auf die globale Konfiguration.\nSchalter ein: individuellen Equalizer für alle Favoriten setzen; aus: entfernen und zum globalen Equalizer zurückkehren.\nBei eingeschaltetem Schalter werden Änderungen an Preset/Bändern/Bass-Boost mit allen Favoriten synchronisiert.\nDie letzte Aktion gewinnt: Batch-Anwenden überschreibt senderspezifische Einstellungen, spätere senderspezifische überschreiben den Batch.\nNeu favorisierte Sender erhalten die Einstellungen nicht automatisch; den Schalter einmal umschalten.\nEntfernte Favoriten behalten ihre gespeicherten Einstellungen; einzeln auf der Equalizer-Seite des Senders löschbar.\nLaufende Sender übernehmen Änderungen nach einem Neustart der Wiedergabe.</string>
     <string name="settings_loudness_leveling_title">Lautheitsausgleich</string>
     <string name="settings_loudness_leveling_summary">Hält die Lautstärke beim Senderwechsel gleichmäßig: Zu laute Sender werden etwas leiser gemacht, zu leise etwas lauter, damit man nach jedem Wechsel nicht erst am Lautsprecherregler drehen muss. Jeder Sender stellt sich etwa eine Sekunde nach dem Start von selbst ein.</string>
-    <string name="settings_loudness_leveling_summary_conflict">Damit das funktioniert, muss die Funktion den Ton während der Wiedergabe mithören — deshalb wurde Audio-Offload abgeschaltet.</string>
-    <string name="settings_audio_offload_summary_blocked_by_loudness">Nicht verfügbar, solange der Lautheitsausgleich aktiv ist: beides kann nicht gleichzeitig laufen.</string>
+    <string name="settings_loudness_leveling_summary_conflict">Damit das funktioniert, muss die Funktion den Ton während der Wiedergabe mithören — deshalb wurde die stromsparende Wiedergabe abgeschaltet.</string>
+    <string name="settings_audio_offload_summary_blocked_by_loudness">Nicht verfügbar, solange der Lautheitsausgleich aktiv ist.</string>
     <string name="about_fork_description">RadioDroid-Fork von xueshi86</string>
     <string name="about_github">GitHub: https://github.com/xueshi86/RadioDroid</string>
     <string name="about_version">Version: %1$s</string>
@@ -661,8 +663,8 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="alarm_target_volume">Ziellautstärke</string>
     <string name="alarm_volume_percent">%1$d %%</string>
     <string name="alarm_volume_zero_warning">Die aktuelle Medienlautstärke ist 0. Der Wecker könnte nicht hörbar sein. Lautstärke jetzt erhöhen?</string>
-    <string name="alert_metered_connection_message">Die getaktete Verbindung kann zusätzliche Kosten verursachen, zum Fortfahren \'OK\' drücken.</string>
-    <string name="alert_metered_connection_title">Getaktete Verbindung erkannt</string>
+    <string name="alert_metered_connection_message">Das Update wird mobile Daten verwenden. Fortfahren?</string>
+    <string name="alert_metered_connection_title">Mobile Daten werden verwendet</string>
     <string name="alert_select_mpd_server_password">Server-Passwort</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
@@ -705,7 +707,7 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="equalizer_bass_boost">Bass-Boost</string>
     <string name="equalizer_bass_boost_strength">Stärke</string>
     <string name="equalizer_enabled">Equalizer aktivieren</string>
-    <string name="equalizer_init_failed">Equalizer konnte nicht initialisiert werden. Das Gerät unterstützt diese Funktion möglicherweise nicht.</string>
+    <string name="equalizer_init_failed">Der Equalizer wird auf diesem Gerät nicht unterstützt.</string>
     <string name="equalizer_no_external">Kein System-Equalizer gefunden. Der integrierte Equalizer wird verwendet.</string>
     <string name="equalizer_not_playing">Zum Verwenden des Equalizers zuerst einen Sender abspielen</string>
     <string name="equalizer_open_external">System-Equalizer öffnen</string>
@@ -713,25 +715,25 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="equalizer_preset">Voreinstellung</string>
     <string name="equalizer_settings_saved_hint">Einstellungen werden beim Start der Wiedergabe wirksam</string>
     <string name="equalizer_use_builtin">Integrierten Equalizer verwenden</string>
-    <string name="error_creating_shortcut">Verknüpfung konnte nicht erstellt werden</string>
-    <string name="error_import_failed">Import fehlgeschlagen: %1$s</string>
-    <string name="error_import_failed_parse">Import fehlgeschlagen: Datei konnte nicht analysiert werden</string>
-    <string name="error_insufficient_storage">Zu wenig interner Speicher, mindestens 50 MB erforderlich</string>
+    <string name="error_creating_shortcut">Verknüpfung auf dem Startbildschirm konnte nicht erstellt werden</string>
+    <string name="error_import_failed">Import fehlgeschlagen, die Datei kann nicht gelesen werden</string>
+    <string name="error_import_failed_parse">Import fehlgeschlagen, die Datei kann nicht gelesen werden</string>
+    <string name="error_insufficient_storage">Nicht genug Speicherplatz auf dem Handy, mindestens 50 MB erforderlich</string>
     <string name="error_invalid_file_format">Bitte eine Wiedergabeliste im M3U-Format auswählen</string>
-    <string name="error_loading_data">Fehler beim Laden der Daten</string>
+    <string name="error_loading_data">Laden fehlgeschlagen, bitte erneut versuchen</string>
     <string name="error_low_battery">Sehr geringer Akkustand (%1$d%%), bitte Ladegerät anschließen, bevor die Datenbank aktualisiert wird</string>
-    <string name="error_no_servers_available">Keine Server verfügbar</string>
-    <string name="error_no_stations_found">Keine Radiosender gefunden</string>
-    <string name="error_save_file_failed">Datei konnte nicht gespeichert werden: %1$s</string>
-    <string name="error_server_stats_failed">Serverstatistiken konnten nicht abgerufen werden</string>
-    <string name="error_stats_parse_failed">Statistiken konnten nicht analysiert werden</string>
-    <string name="error_sync_failed">Synchronisierung fehlgeschlagen</string>
-    <string name="error_sync_timeout">Zeitüberschreitung bei der Synchronisierung, bitte erneut versuchen</string>
+    <string name="error_no_servers_available">Verbindung zur Radiodatenbank nicht möglich</string>
+    <string name="error_no_stations_found">Keine Sender gefunden</string>
+    <string name="error_save_file_failed">Datei konnte nicht gespeichert werden</string>
+    <string name="error_server_stats_failed">Ranglistendaten konnten nicht abgerufen werden</string>
+    <string name="error_stats_parse_failed">Ranglistendaten konnten nicht abgerufen werden</string>
+    <string name="error_sync_failed">Aktualisierung fehlgeschlagen</string>
+    <string name="error_sync_timeout">Aktualisierung hat zu lange gedauert, bitte erneut versuchen</string>
     <string name="export_database_button">Exportieren</string>
     <string name="export_database_message">Hauptdatenbank in den externen Speicher exportieren? Die exportierte Datei wird im Ordner Download gespeichert.</string>
     <string name="export_database_summary">Hauptdatenbank in den externen Speicher exportieren, Radiosender-Daten sichern</string>
     <string name="export_database_title">Hauptdatenbank exportieren</string>
-    <string name="export_failed_message">Fehler beim Exportieren der Hauptdatenbank: %s</string>
+    <string name="export_failed_message">Fehler beim Exportieren der Datenbank</string>
     <string name="export_failed_title">Export fehlgeschlagen</string>
     <string name="export_success_message">Hauptdatenbank erfolgreich exportiert nach:
 %s</string>
@@ -763,14 +765,14 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="dlna_remote_paused">Pausiert auf %1$s</string>
     <string name="dlna_recording_not_supported">Aufnahme während der Übertragung nicht möglich</string>
     <string name="dlna_now_playing">Wird abgespielt: %1$s</string>
-    <string name="dlna_searching">DLNA-Geräte werden gesucht…</string>
-    <string name="dlna_no_devices">Keine DLNA-Lautsprecher gefunden. Stelle sicher, dass Telefon und Lautsprecher im selben WLAN sind.</string>
+    <string name="dlna_searching">Suche nach Lautsprechern…</string>
+    <string name="dlna_no_devices">Keine Lautsprecher gefunden. Stelle sicher, dass Handy und Lautsprecher im selben WLAN sind.</string>
     <string name="player_selector_section_cast">Cast-Geräte</string>
     <string name="player_selector_section_dlna">DLNA-Geräte</string>
     <string name="player_selector_section_mpd">MPD-Server</string>
     <string name="mpd_volume_up">Lautstärke erhöhen</string>
     <string name="mpd_volume_down">Lautstärke verringern</string>
-    <string name="mpd_no_connection">Keine Verbindung</string>
+    <string name="mpd_no_connection">Nicht verbunden</string>
     <string name="multi_search_all">Alle</string>
     <string name="multi_search_collapse_filters">Filter einklappen</string>
     <string name="multi_search_country">Land</string>
@@ -783,7 +785,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="nav_item_multi_search">Mehrkriterien-Suche</string>
     <string name="network_check_cancel">Abbrechen</string>
     <string name="network_check_connection_failed">Verbindung fehlgeschlagen</string>
-    <string name="network_check_error">Verbindung zum Radio-Browser-Server nicht möglich: %1$s</string>
+    <string name="network_check_error">Verbindung zur Radiodatenbank nicht möglich</string>
     <string name="network_check_failed">Netzwerkprüfung fehlgeschlagen</string>
     <string name="network_check_fastest_label">Schnellste Verbindung</string>
     <string name="network_check_new_test">Neuen Test durchführen</string>
@@ -797,7 +799,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="network_check_title">Netzwerkverbindungsprüfung</string>
     <string name="network_check_view_saved">Gespeicherte Ergebnisse ansehen</string>
     <string name="no_audio_apps_found">Keine Audio-Player-Apps auf diesem Gerät gefunden</string>
-    <string name="no_results_message">Keine %s-Kategorien gefunden, Datenbankaktualisierung möglicherweise unvollständig, bitte in den Einstellungen die lokale Datenbank aktualisieren</string>
+    <string name="no_results_message">Keine %s-Kategorien gefunden, bitte Datenbank aktualisieren</string>
     <string name="notification_channel_description">Zeigt den Fortschritt der Datenbankaktualisierung</string>
     <string name="notification_channel_name">Datenbankaktualisierung</string>
     <string name="notification_text">Radiodatenbank wird im Hintergrund aktualisiert, andere Funktionen können weiterhin genutzt werden</string>
@@ -814,7 +816,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="now_playing_all_unknown">Musik läuft, Interpret und Titel unbekannt</string>
     <string name="now_playing_artist_unknown">Läuft gerade: %s, Interpret unbekannt</string>
     <string name="now_playing_stream">Läuft gerade: %s</string>
-    <string name="now_playing_track_unknown">Lied von %s läuft, Titelname unbekannt</string>
+    <string name="now_playing_track_unknown">Es läuft %s, Titel unbekannt</string>
     <string name="port">Port</string>
     <string name="progress_cannot_check_battery">Akkustand kann nicht geprüft werden, Aktualisierung wird fortgesetzt</string>
     <string name="progress_cannot_check_storage">Speicherplatz kann nicht geprüft werden, Aktualisierung wird fortgesetzt</string>
@@ -849,9 +851,9 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_bluetooth_connect_permission">Berechtigung für Geräte in der Nähe</string>
     <string name="settings_bluetooth_connect_permission_denied">Berechtigung verweigert. Bluetooth-Trenn-/Verbindungsfunktionen sind nicht verfügbar.</string>
     <string name="settings_bluetooth_connect_permission_not_needed">Auf dieser Android-Version nicht erforderlich</string>
-    <string name="settings_bluetooth_connect_permission_summary">Ab Android 12 erforderlich, um Verbindungen von Bluetooth-Audiogeräten zu erkennen. Diese Berechtigung gehört zur Kategorie \"Geräte in der Nähe\". Ohne sie funktionieren die Bluetooth-Trenn-/Verbindungsfunktionen nicht.</string>
+    <string name="settings_bluetooth_connect_permission_summary">Erforderlich, um Bluetooth-Kopfhörer-Verbindungen zu erkennen (Berechtigung \"Geräte in der Nähe\"). Ohne sie funktionieren die Bluetooth-Funktionen zum Trennen/Verbinden nicht.</string>
     <string name="settings_check_network_connection">Netzwerkverbindung prüfen</string>
-    <string name="settings_check_network_connection_desc">Verbindung zum Radio-Browser-Server testen</string>
+    <string name="settings_check_network_connection_desc">Verbindung zur Radiodatenbank testen</string>
     <string name="settings_close_on_bluetooth_disconnect">App beim Trennen von Bluetooth schließen</string>
     <string name="settings_close_on_bluetooth_disconnect_summary">App automatisch schließen, wenn ein Bluetooth-Audiogerät getrennt wird (erfordert Pause beim Trennen)</string>
     <string name="settings_close_when_noisy">App beim Trennen des kabelgebundenen Headsets schließen</string>
@@ -877,8 +879,8 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_pause_on_wired_headset_zero_volume">Pause bei kabelgebundenem Headset mit Lautstärke null</string>
     <string name="settings_pause_on_wired_headset_zero_volume_summary_off">Aus: keine automatische Pause, wenn die Lautstärke 0 erreicht</string>
     <string name="settings_pause_on_wired_headset_zero_volume_summary_on">Ein: automatisch pausieren, wenn die Lautstärke des kabelgebundenen Headsets 0 erreicht</string>
-    <string name="settings_proxy">Proxy</string>
-    <string name="settings_proxy_invalid">Die angegebenen Proxy-Werte sind ungültig</string>
+    <string name="settings_proxy">Proxy (erweitert)</string>
+    <string name="settings_proxy_invalid">Die Proxy-Einstellungen sind falsch, bitte Adresse und Port prüfen</string>
     <string name="settings_record_name_formatting_1_display">station_artist_\u200btrack</string>
     <string name="settings_record_name_formatting_2_display">station_date_\u200btime</string>
     <string name="settings_record_name_formatting_3_display">index_station_\u200bdate</string>
@@ -924,10 +926,10 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="update_interrupted_message">Datenbankaktualisierung wurde unterbrochen. Bitte erneut versuchen oder die Netzwerkverbindung prüfen.</string>
     <string name="update_network_cancel">Abbrechen</string>
     <string name="update_network_continue_anyway">Trotzdem fortfahren</string>
-    <string name="update_network_error_warning">Netzwerkprüfung fehlgeschlagen: %1$s\n\nDie Aktualisierung kann fehlschlagen. Möchten Sie fortfahren?</string>
+    <string name="update_network_error_warning">Das Netz ist instabil, das Update kann fehlschlagen. Möchten Sie fortfahren?</string>
     <string name="update_network_unavailable_warning">Verbindung zum Radio-Browser-Server nicht möglich. Bitte Netzwerkverbindung prüfen und später erneut versuchen.</string>
     <string name="update_network_unstable_title">Netzwerk instabil</string>
-    <string name="update_network_unstable_warning">Die Netzwerkverbindung ist langsam (schnellste Antwort: %1$d ms). Die Aktualisierung kann wiederholt fehlschlagen. Es wird empfohlen, zu einem stabileren Netzwerk zu wechseln oder es später erneut zu versuchen.</string>
+    <string name="update_network_unstable_warning">Das Netz ist langsam, das Update kann fehlschlagen. Es wird empfohlen, zu einem anderen Netz zu wechseln und es erneut zu versuchen.</string>
     <string name="update_notification_channel_description">Zeigt den Fortschritt der Datenbankaktualisierung</string>
     <string name="update_notification_channel_name">Datenbankaktualisierung</string>
     <string name="update_preparing">Wird vorbereitet...</string>
@@ -936,7 +938,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="update_system_paused">Aktualisierung vom System pausiert, wartet auf Fortsetzung...</string>
     <string name="warning_low_battery">Geringer Akkustand (%1$d%%), bitte Ladegerät anschließen, bevor die Datenbank aktualisiert wird</string>
     <string name="warning_low_external_storage">Zu wenig externer Speicher, bitte etwas Platz freigeben, damit die Aktualisierung reibungslos abgeschlossen werden kann</string>
-    <string name="warning_no_network_trying_resume">Keine Netzwerkverbindung. Fortsetzung wird versucht, sobald die Verbindung wiederhergestellt ist.</string>
+    <string name="warning_no_network_trying_resume">Kein Netz. Die Wiedergabe wird nach dem Verbinden automatisch fortgesetzt.</string>
     <string name="content_desc_scroll_to_top">Nach oben scrollen</string>
     <string name="import_backup_list_title">Sicherungsdatei zum Import auswählen</string>
     <string name="import_backup_pick_folder">Anderen Ordner wählen</string>
@@ -949,19 +951,19 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="adaptive_quality_title">Netzwerkstatus</string>
     <string name="adaptive_reason_none">Die Verbindung ist stabil.</string>
     <string name="adaptive_reason_warmup">Verbindung wird geprüft…</string>
-    <string name="adaptive_reason_buffering">Daten kommen langsam an; Pufferung läuft.</string>
-    <string name="adaptive_reason_low_bandwidth">Die verfügbare Bandbreite liegt nahe an der Bitrate des Senders.</string>
+    <string name="adaptive_reason_buffering">Das Netz ist langsam, wird geladen.</string>
+    <string name="adaptive_reason_low_bandwidth">Das Netz ist langsam, die Tonqualität kann leiden.</string>
     <string name="adaptive_reason_unstable">Die Wiedergabe wurde gerade unterbrochen und hat sich erholt.</string>
     <string name="adaptive_reason_offline">Keine Netzwerkverbindung.</string>
-    <string name="adaptive_reason_stalled">Der Sender sendet derzeit keine Daten.</string>
+    <string name="adaptive_reason_stalled">Der Sender antwortet nicht.</string>
     <string name="adaptive_reason_url_invalid">Die Senderadresse ist möglicherweise ungültig.</string>
-    <string name="adaptive_behind_live">Etwa %1$d s hinter dem Live-Stream</string>
+    <string name="adaptive_behind_live">Etwa %1$d Sekunden hinter dem Live-Stream</string>
     <string name="adaptive_buffer_depth">Etwa %1$d s im Puffer</string>
-    <string name="adaptive_back_to_live">Neu verbinden</string>
+    <string name="adaptive_back_to_live">Verbindung erneut versuchen</string>
     <string name="adaptive_dialog_close">Schließen</string>
-    <string name="adaptive_reparse_address">Senderadresse aktualisieren</string>
-    <string name="adaptive_reason_low_buffer">Der Pufferspeicher ist knapp.</string>
-    <string name="adaptive_station_unplayable">Dieser Sender kann momentan nicht wiedergegeben werden. Die Wiedergabe wurde gestoppt.</string>
+    <string name="adaptive_reparse_address">Neu verbinden</string>
+    <string name="adaptive_reason_low_buffer">Das Netz ist instabil, die Wiedergabe kann kurz pausieren.</string>
+    <string name="adaptive_station_unplayable">Dieser Sender ist nicht verfügbar. Wiedergabe gestoppt.</string>
     <string name="settings_network_indicator">Netzwerkstatus-Symbol</string>
     <string name="settings_network_indicator_desc_on">Zeigt das genutzte Netzwerk (WLAN oder Mobilfunk) und dessen Qualität über die Farbe des Symbols</string>
     <string name="settings_network_indicator_desc_off">Netzwerkstatus-Symbol nicht anzeigen</string>

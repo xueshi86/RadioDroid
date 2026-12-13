@@ -1189,7 +1189,7 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     dialog.dismiss();
                     androidx.appcompat.app.AlertDialog.Builder errorBuilder = new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()));
                     errorBuilder.setTitle(R.string.network_check_failed);
-                    errorBuilder.setMessage(getString(R.string.network_check_error, e.getMessage()));
+                    errorBuilder.setMessage(getString(R.string.network_check_error));
                     errorBuilder.setPositiveButton(R.string.action_ok, null);
                     errorBuilder.show();
                 });

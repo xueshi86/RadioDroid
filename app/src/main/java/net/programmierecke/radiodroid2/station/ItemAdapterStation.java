@@ -863,22 +863,36 @@ public class ItemAdapterStation
     }
 
     /**
-     * 社区点赞投票按钮（位于展开的详情操作行）：未投票为空心心形，已投票为红色实心心形
-     * （与黄色收藏五角星区分）。点击即投一票，成功后经广播回到本行刷新。
+     * 社区点赞投票按钮（位于展开的详情操作行）：未投票为空心心形，已投票（含撤销窗口）为红色实心心形
+     * （与黄色收藏五角星区分）。点击后进入撤销窗口，窗口内再次点击即撤销。
      */
     private void bindVoteButton(final StationViewHolder holder, final DataRadioStation station) {
         if (holder.buttonVote == null) {
             return;
         }
         final Context voteContext = holder.itemView.getContext();
-        final boolean voted = VoteReporter.isVoted(voteContext, station.StationUuid);
-        holder.buttonVote.setImageResource(voted ? R.drawable.ic_heart_24dp : R.drawable.ic_heart_border_24dp);
-        ImageViewCompat.setImageTintList(holder.buttonVote, ColorStateList.valueOf(voted
+        final boolean active = VoteReporter.isActive(voteContext, station.StationUuid);
+        holder.buttonVote.setImageResource(active ? R.drawable.ic_heart_24dp : R.drawable.ic_heart_border_24dp);
+        ImageViewCompat.setImageTintList(holder.buttonVote, ColorStateList.valueOf(active
                 ? ContextCompat.getColor(voteContext, R.color.vote_heart_red)
                 : getThemeColor(R.attr.iconsInItemBackgroundColor)));
-        holder.buttonVote.setContentDescription(voteContext.getString(voted ? R.string.action_voted : R.string.action_vote));
-        // 投票结果通过 RADIO_STATION_LOCAL_INFO_CHAGED 广播回来刷新本行（见 VoteReporter）
-        holder.buttonVote.setOnClickListener(v -> VoteReporter.vote(voteContext, station, null));
+        holder.buttonVote.setContentDescription(voteContext.getString(active ? R.string.action_voted : R.string.action_vote));
+        // 状态变化通过 RADIO_STATION_LOCAL_INFO_CHAGED 广播回到本行刷新（见 VoteReporter）
+        holder.buttonVote.setOnClickListener(v -> {
+            if (VoteReporter.isVoted(voteContext, station.StationUuid)) {
+                // 票已上报，社区端点没有减票能力，只如实提示
+                Toast.makeText(voteContext, R.string.vote_already, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (VoteReporter.isPending(voteContext, station.StationUuid)) {
+                // 撤销窗口内再次点击视为反悔
+                VoteReporter.undo(voteContext, station.StationUuid);
+                return;
+            }
+            if (VoteReporter.voteDeferred(voteContext, station, null)) {
+                VoteReporter.showUndoSnackbar(voteContext, holder.itemView, station);
+            }
+        });
     }
 
     private void highlightCurrentStation() {

@@ -33,7 +33,7 @@
     
     
     <string name="error_station_load">Nie można połączyć się ze stacją</string>
-    <string name="error_list_update">Nie można połączyć się z serwerem przeglądarki radiowej</string>
+    <string name="error_list_update">Nie można połączyć się z bazą stacji radiowych</string>
 
     <string name="share_action">Udostępnij łącze do stacji za pomocą..</string>
 
@@ -127,12 +127,12 @@
     <string name="settings_equalizer">Korektor graficzny</string>
 
     <string name="settings_connectivity">Połączenie</string>
-    <string name="settings_connect_timeout">Limit czasu podczas próby połączenia</string>
-    <string name="settings_read_timeout"> Limit czasu odczytu</string>
-    <string name="settings_resume_timeout">Ponów po upływie</string>
-    <string name="settings_retry_timeout">Limit czasu na wznowienie</string>
+    <string name="settings_connect_timeout">Oczekiwanie na połączenie</string>
+    <string name="settings_read_timeout">Oczekiwanie na odczyt</string>
+    <string name="settings_resume_timeout">Oczekiwanie na wznowienie</string>
+    <string name="settings_retry_timeout">Oczekiwanie na ponowienie</string>
     <string name="settings_retry_delay">Opóźnienie ponownego łączenia</string>
-    <string name="settings_proxy">Proxy</string>
+    <string name="settings_proxy">Proxy (zaawansowane)</string>
     <string name="settings_proxy_login">Nazwa użytkownika </string>
     <string name="settings_proxy_password">Hasło</string>
     <string name="settings_proxy_action_test">Test</string>
@@ -180,20 +180,20 @@
     <string name="alert_select_mpd_server_remove">Usuń</string>
     <string name="alert_add_or_edit_mpd_server">Wprowadź informacje o serwerze</string>
     <string name="alert_alarm_working">Czas alarmu teraz</string>
-    <string name="alert_alarm_not_working">Brak wystarczających informacji o alarmie</string>
+    <string name="alert_alarm_not_working">Budzik nie jest w pełni skonfigurowany</string>
     <string name="alert_select_external_alarm_app">Wybierz odtwarzacz audio</string>
 		
     <string name="alert_press_back_to_exit">Naciśnij wstecz, aby wyjść</string>
 
-    <string name="error_stream_url">Problem z adresem URL strumienia</string>
-    <string name="error_caching_stream">Problem z buforowaniem strumienia</string>
-    <string name="error_play_stream">Nie można odtwarzać strumienia</string>
-    <string name="error_stream_reconnect_timeout">Nie można ponownie połączyć się ze strumieniem: przekroczenie czasu oczekiwania</string>
+    <string name="error_stream_url">Adres stacji już nie działa</string>
+    <string name="error_caching_stream">Nie udało się odczytać danych odtwarzania</string>
+    <string name="error_play_stream">Ta stacja jest niedostępna</string>
+    <string name="error_stream_reconnect_timeout">Połączenie ze stacją zostało przerwane</string>
     <string name="giving_up_resume">Próba wznowienia odtwarzania została zaniechana</string>
 
-    <string name="error_grant_audiofocus">Żądanie dla audio focus nie zostało przyznane przez system</string>
+    <string name="error_grant_audiofocus">Inna aplikacja odtwarza dźwięk</string>
 
-    <string name="error_no_equalizer_found">Nie znaleziono aplikacji korektora graficznego</string>
+    <string name="error_no_equalizer_found">Na tym urządzeniu nie ma korektora dźwięku</string>
 
     
     
@@ -269,14 +269,16 @@
     <string name="action_vote">Zagłosuj na tę stację</string>
     <string name="action_voted">Zagłosowano</string>
     <string name="vote_success">Głos zapisany — dziękujemy za wspieranie rankingu społeczności</string>
-    <string name="vote_failed">Nie udało się zagłosować, sprawdź sieć i spróbuj ponownie</string>
+    <string name="vote_failed">Nie udało się zagłosować, sprawdź sieć</string>
     <string name="vote_already">Już zagłosowałeś na tę stację</string>
     <string name="vote_disabled">Wysyłanie do społeczności jest wyłączone; włącz je w Ustawienia → Interakcja</string>
+    <string name="vote_snackbar_voted">Oddano głos na %1$s</string>
+    <string name="vote_undo">Cofnij</string>
     <string name="update_completed_incremental">Aktualizacja przyrostowa zakończona</string>
     <string name="progress_incremental_update">Aktualizacja przyrostowa: synchronizowanie zmian</string>
-    <string name="error_inc_update_need_full">Brak znacznika synchronizacji. Najpierw wykonaj pełną aktualizację bazy danych.</string>
-    <string name="error_inc_update_too_large">Zbyt wiele oczekujących zmian do aktualizacji przyrostowej. Wykonaj pełną aktualizację bazy danych.</string>
-    <string name="error_inc_update_aborted">Aktualizacja przyrostowa została nieoczekiwanie przerwana. Spróbuj ponownie lub wykonaj pełną aktualizację bazy danych.</string>
+    <string name="error_inc_update_need_full">Najpierw wykonaj pełną aktualizację bazy danych.</string>
+    <string name="error_inc_update_too_large">Za dużo zmian, wykonaj pełną aktualizację bazy danych.</string>
+    <string name="error_inc_update_aborted">Aktualizacja została przerwana, spróbuj ponownie; jeśli błąd będzie się powtarzał, wykonaj pełną aktualizację bazy danych.</string>
     <string name="settings_local_database_status_success">Ostatnia aktualizacja: %1$s\nLokalne stacje: %2$d\nZdalne stacje: %3$d</string>
     <string name="settings_local_database_status_success_no_remote">Ostatnia aktualizacja: %1$s\nLokalne stacje: %2$d</string>
     <string name="settings_incremental_update_note">Uwaga: Aktualizacja przyrostowa synchronizuje tylko stacje dodane lub zmienione zdalnie — stacje usunięte zdalnie nie są wykrywane. Po każdej aktualizacji samodzielnie porównaj poniższą liczbę stacji lokalnych i zdalnych. Liczba zdalna zmienia się z minuty na minutę wraz z edycjami społeczności — różnica kilkudziesięciu stacji jest normalna (serwery lustrzane replikują z opóźnieniem rzędu minut i mogą chwilami lekko odbiegać od świeżo zsynchronizowanych danych). Przy znacznej różnicy (np. kilka tysięcy) wykonaj pełną aktualizację przez „Zaktualizuj lokalną bazę danych”.</string>

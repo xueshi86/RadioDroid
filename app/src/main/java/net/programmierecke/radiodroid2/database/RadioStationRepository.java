@@ -336,8 +336,8 @@ public class RadioStationRepository {
                 throw e;
             } catch (Exception e) {
                 Log.e(TAG, "增量同步出错", e);
-                callback.onError(context.getString(R.string.error_sync_failed) + ": " + e.getMessage());
-                throw new RuntimeException(context.getString(R.string.error_sync_failed) + ": " + e.getMessage(), e);
+                callback.onError(context.getString(R.string.error_sync_failed));
+                throw new RuntimeException(context.getString(R.string.error_sync_failed), e);
             }
         }
     }
@@ -519,9 +519,9 @@ public class RadioStationRepository {
             callback.onProgress(String.format(context.getString(R.string.progress_found_stations), totalStations), 0, totalStations);
         } catch (Exception e) {
             Log.e(TAG, "解析统计信息失败", e);
-            callback.onError(context.getString(R.string.error_stats_parse_failed) + ": " + e.getMessage());
+            callback.onError(context.getString(R.string.error_stats_parse_failed));
             // 不重置更新状态，让错误处理流程自然进行
-            throw new RuntimeException(context.getString(R.string.error_stats_parse_failed) + ": " + e.getMessage());
+            throw new RuntimeException(context.getString(R.string.error_stats_parse_failed));
         }
         
         // 保存服务器统计信息到SharedPreferences。
@@ -1767,7 +1767,9 @@ public class RadioStationRepository {
                 } else if (value instanceof Float) {
                     backupEditor.putFloat(key, (Float) value);
                 } else if (value instanceof Set) {
-                    backupEditor.putStringSet(key, (Set<String>) value);
+                    @SuppressWarnings("unchecked")
+                    Set<String> stringSet = (Set<String>) value;
+                    backupEditor.putStringSet(key, stringSet);
                 }
             }
             backupEditor.commit();
@@ -1803,7 +1805,9 @@ public class RadioStationRepository {
                 } else if (value instanceof Float) {
                     restoreEditor.putFloat(key, (Float) value);
                 } else if (value instanceof Set) {
-                    restoreEditor.putStringSet(key, (Set<String>) value);
+                    @SuppressWarnings("unchecked")
+                    Set<String> stringSet = (Set<String>) value;
+                    restoreEditor.putStringSet(key, stringSet);
                 }
             }
             restoreEditor.commit();

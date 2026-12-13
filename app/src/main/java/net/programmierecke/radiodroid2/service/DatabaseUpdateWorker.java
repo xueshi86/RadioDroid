@@ -472,7 +472,7 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
                    message.contains("SQLiteFull")) {
             return getApplicationContext().getString(R.string.update_failed_storage);
         } else {
-            return getApplicationContext().getString(R.string.update_failed_message, message);
+            return getApplicationContext().getString(R.string.update_failed_message);
         }
     }
 

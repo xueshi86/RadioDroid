@@ -291,7 +291,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                             statusPref.setSummary(getString(R.string.settings_local_database_status_failed, error));
                             
                             // 更新数据库状态摘要信息
-                            String statusSummary = getString(R.string.db_status_error, error);
+                            String statusSummary = getString(R.string.db_status_error);
                             SharedPreferences.Editor editor = getPreferenceManager().getSharedPreferences().edit();
                             editor.putString("database_status_summary", statusSummary);
                             editor.apply();
@@ -348,7 +348,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                         }
                     } catch (Exception e) {
                         Log.e("FragmentSettings", "Error launching export dialog", e);
-                        Toast.makeText(requireContext(), getString(R.string.export_failed_message, e.getMessage()), Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), getString(R.string.export_failed_message), Toast.LENGTH_LONG).show();
                     }
                 });
             } catch (Exception e) {
@@ -358,7 +358,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                         return;
                     }
                     String errorMsg = e.getMessage() != null ? e.getMessage() : getString(R.string.export_failed_title);
-                    Toast.makeText(requireContext(), getString(R.string.export_failed_message, errorMsg), Toast.LENGTH_LONG).show();
+                    Toast.makeText(requireContext(), getString(R.string.export_failed_message), Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -436,7 +436,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                     androidx.appcompat.app.AlertDialog.Builder errorBuilder = new androidx.appcompat.app.AlertDialog.Builder(
                             getContext(), Utils.getAlertDialogThemeResId(getContext()));
                     errorBuilder.setTitle(R.string.export_failed_title);
-                    errorBuilder.setMessage(getString(R.string.export_failed_message, errorMessage));
+                    errorBuilder.setMessage(getString(R.string.export_failed_message));
                     errorBuilder.setPositiveButton(R.string.action_ok, null);
                     errorBuilder.show();
                 });
@@ -781,7 +781,7 @@ public abstract class FragmentSettingsDatabase extends FragmentSettingsWebDav im
                     androidx.appcompat.app.AlertDialog.Builder errorBuilder = new androidx.appcompat.app.AlertDialog.Builder(
                             getContext(), Utils.getAlertDialogThemeResId(getContext()));
                     errorBuilder.setTitle(R.string.import_failed_title);
-                    errorBuilder.setMessage(getString(R.string.import_failed_message, errorMessage));
+                    errorBuilder.setMessage(getString(R.string.import_failed_message));
                     errorBuilder.setPositiveButton(R.string.action_ok, null);
                     errorBuilder.show();
                 });

@@ -315,5 +315,5 @@ configurations.all {
 // 输出过时 API 的详细位置（javac 默认只输出汇总行）。
 // 注意：javac 默认 -Xmaxwarns 100 会截断警告输出，必须放宽才能看到全量清单。
 tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs << "-Xlint:deprecation" << "-Xmaxwarns" << "10000"
+    options.compilerArgs << "-Xlint:deprecation" << "-Xlint:unchecked" << "-Xmaxwarns" << "10000"
 }
