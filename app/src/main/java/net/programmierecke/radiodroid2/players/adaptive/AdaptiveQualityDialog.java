@@ -28,6 +28,9 @@ public final class AdaptiveQualityDialog {
     private static final long REPARSE_INTERVAL_MS = 24 * 60 * 60 * 1000L;
     private static final Map<String, Long> lastReparseAt = new HashMap<>();
 
+    /** HLS 直播落后不足该秒数时不额外提示 */
+    private static final long HLS_BEHIND_NOTICE_SECONDS = 3L;
+
     private AdaptiveQualityDialog() {
     }
 
@@ -96,23 +99,44 @@ public final class AdaptiveQualityDialog {
             // 说成「落后直播」会让人以为听的不是当前节目
             DataRadioStation station = PlayerServiceUtil.getCurrentStation();
             boolean liveHls = station != null && Utils.urlIndicatesHlsStream(station.StreamUrl);
-            message += "\n" + context.getString(
-                    liveHls ? R.string.adaptive_behind_live : R.string.adaptive_buffer_depth,
-                    (int) buffered);
+            if (liveHls) {
+                if (buffered >= HLS_BEHIND_NOTICE_SECONDS) {
+                    message += "\n" + context.getString(R.string.adaptive_behind_live, (int) buffered);
+                }
+            } else if (reason == AdaptiveBufferController.Reason.LOW_BUFFER.ordinal()
+                    && buffered > 0) {
+                // 不另设固定秒数阈值：以控制器的缓冲不足判定为准，避免稳定维持 3~5 秒的低缓冲被误报；
+                // 正常缓冲秒数已在全屏胶囊持续显示，仅在控制器判定有风险时补充当前余量
+                message += "\n" + context.getString(R.string.adaptive_buffer_depth, (int) buffered);
+            }
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(context)
                 .setTitle(R.string.adaptive_quality_title)
                 .setMessage(message)
-                // 「重新连接」放在左侧、右侧留给更常用的「关闭」：更符合右利手点击习惯
-                .setNegativeButton(R.string.adaptive_back_to_live,
-                        (dialog, which) -> PlayerServiceUtil.seekToLiveEdge())
                 .setPositiveButton(R.string.adaptive_dialog_close, null);
+
+        if (shouldOfferRetry(reason)) {
+            // 「重新连接」放在左侧、右侧留给更常用的「关闭」：更符合右利手点击习惯
+            builder.setNegativeButton(R.string.adaptive_back_to_live,
+                    (dialog, which) -> PlayerServiceUtil.seekToLiveEdge());
+        }
 
         if (reason == AdaptiveBufferController.Reason.URL_INVALID.ordinal()) {
             builder.setNeutralButton(R.string.adaptive_reparse_address, (dialog, which) ->
                     reparseStationAddress(context));
         }
         builder.show();
+    }
+
+    /** 仅在网络/播放异常时提供重试，正常状态不显示无意义的操作 */
+    private static boolean shouldOfferRetry(int reason) {
+        return reason == AdaptiveBufferController.Reason.BUFFERING.ordinal()
+                || reason == AdaptiveBufferController.Reason.LOW_BANDWIDTH.ordinal()
+                || reason == AdaptiveBufferController.Reason.UNSTABLE.ordinal()
+                || reason == AdaptiveBufferController.Reason.OFFLINE.ordinal()
+                || reason == AdaptiveBufferController.Reason.STALLED.ordinal()
+                || reason == AdaptiveBufferController.Reason.URL_INVALID.ordinal()
+                || reason == AdaptiveBufferController.Reason.LOW_BUFFER.ordinal();
     }
 
     /**
