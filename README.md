@@ -91,7 +91,7 @@ RadioDroid is an independent, actively maintained fork of [segler-alex/RadioDroi
 
 **One-tap recording.** Record the current stream without any storage permission. Recordings are listed in the player, can be exported to a folder of your choice or shared to another app, and never overwrite each other — a second recording in the same minute gets `_1`, `_2`… appended.
 
-**Plays nicely with the system.** Background playback, notification and lock-screen controls, headset buttons, Bluetooth / car audio, volume ducking when another app takes audio focus, and external control through the standard media session (Tasker, voice assistants, `cmd media_session`).
+**Plays nicely with the system.** Background playback, notification and lock-screen controls, headset buttons, Bluetooth / car audio, volume ducking when another app takes audio focus, and external control through the standard media session (Tasker, voice assistants, `cmd media_session`). Automation tools such as MacroDroid can also play a specific favorite station, pause or stop through a dedicated Intent entry (see Compatibility).
 
 **Streams and sound.** HLS and Shoutcast / ICY streams are supported. Volume is mapped on a dB-linear scale (0–100%), and buffering adjusts itself to the current network, output device and available memory — there is nothing to configure, metered connections are treated conservatively, and low-memory devices get a tighter buffer cap.
 
@@ -186,6 +186,12 @@ Importing app settings merges play history and listening stats with what is alre
 - **Android 6.0+** (API 23). Best experience on **Android 9.0+**; hardware decoding is used by default, and the experimental audio-offload option (Android 10+) reduces battery use further.
 - **Two builds**: `play` (with Google Cast support) and `free` (no Google services — ideal for de-Googled phones, F-Droid or self-builds). Core features are identical.
 - **No special permissions** for recording, and the app does not ask for the "install unknown apps" permission.
+- **External automation** — MacroDroid and similar tools can play a station from favorites/history, pause or stop via an explicit Intent to `net.programmierecke.radiodroid2.PlayStationActivity` (actions `com.xueshi86.radiodroid3.action.PLAY_STATION` with `station_uuid`, `com.xueshi86.radiodroid3.action.PAUSE`, `com.xueshi86.radiodroid3.action.STOP`; `station_id` / `STATION_UUID` are also accepted for playback). The automation app needs overlay / background-pop-up permission (on MIUI / HyperOS confirm “Always allow” once when prompted). Android background-launch limits still apply: not reliable while the screen is off / locked or after force-stop.
+
+    ```sh
+    adb shell am start -n com.xueshi86.radiodroid3/net.programmierecke.radiodroid2.PlayStationActivity \
+      -a com.xueshi86.radiodroid3.action.PLAY_STATION --es station_uuid <station-uuid>
+    ```
 
 ---
 
@@ -371,7 +377,7 @@ GPL-3.0. See [LICENCE](LICENCE).
 
 **一键录音。** 无需存储权限即可录制当前电台；同一分钟内重复录音会自动追加 _1、_2 序号，不会覆盖旧录音；录音列表中可以长按导出到自选目录，或分享到其他应用。
 
-**和系统配合得很好。** 后台播放、通知栏与锁屏控制、耳机按键、蓝牙/车机、音频焦点被抢占时自动轻微闪避，并支持标准媒体会话外部控制（Tasker、语音助手、`cmd media_session` 等）。
+**和系统配合得很好。** 后台播放、通知栏与锁屏控制、耳机按键、蓝牙/车机、音频焦点被抢占时自动轻微闪避，并支持标准媒体会话外部控制（Tasker、语音助手、`cmd media_session` 等）；MacroDroid 等自动化工具也可通过专属 Intent 入口指定播放收藏/历史中的电台、暂停或停止（见「兼容性」）。
 
 **流格式与音质。** 支持 HLS 与 Shoutcast / ICY 流；音量按 dB 线性映射（0–100%）；播放缓冲会根据当前网络、输出设备和可用内存自动调整，无需手动设置，计量网络下自动保守处理，低内存机型会自动收紧缓冲上限；升档后仍长时间收不到数据（播放中约 30 秒、起播约 45 秒）会自动停止并提示电台暂时无法播放，按钮回到待播放态。
 
@@ -466,6 +472,12 @@ GPL-3.0. See [LICENCE](LICENCE).
 - **Android 6.0+**（API 23），**Android 9.0+** 体验最佳；默认优先使用硬件解码（个别厂商解码器不吐声时自动切到软件解码继续播放，并把该编码记在本机，之后同类电台直接用软件解码起播，不再逐个电台试错），Android 10+ 还可开启实验性的省电播放进一步省电。
 - **两个版本**：`play`（含 Google Cast 投屏）与 `free`（不含 Google 服务，适合去 Google 化系统、F-Droid 或自行构建），核心功能完全一致。
 - **权限克制**：录音不需要存储权限，也不申请「安装未知应用」权限。
+- **外部自动化控制**：MacroDroid 等自动化工具可通过显式 Intent 指定播放收藏/历史中的电台、暂停或停止，入口为 `net.programmierecke.radiodroid2.PlayStationActivity`（动作 `com.xueshi86.radiodroid3.action.PLAY_STATION` 携带 `station_uuid`，或 `com.xueshi86.radiodroid3.action.PAUSE`、`com.xueshi86.radiodroid3.action.STOP`；播放参数也兼容 `station_id`、`STATION_UUID`）。发起方需要悬浮窗/后台弹出界面权限，MIUI/HyperOS 首次触发时需在系统确认框选择「始终允许」。仍受系统后台限制：熄屏、锁屏或 force-stop 后不保证能起播。
+
+    ```sh
+    adb shell am start -n com.xueshi86.radiodroid3/net.programmierecke.radiodroid2.PlayStationActivity \
+      -a com.xueshi86.radiodroid3.action.PLAY_STATION --es station_uuid <电台UUID>
+    ```
 
 ---
 
@@ -553,7 +565,7 @@ v1.16 起安装包标识改为 `com.xueshi86.radiodroid3`，新旧版本可以�
 录音保存在应用内部。在录音列表中长按即可导出到自选目录或分享给其他应用。
 
 **我的收听数据会被上传吗？**
-应用没有账号，也没有统计分析。播放成功时会向 radio-browser 社区上报一次点击，点击心形投票时上报一次投票，用于保持热度排行准确；两者共用**设置 → 交互**中的社区上报开关，随时可关闭。投票后 5 秒内可撤销，撤销不会发送任何数据。
+应用没有账号，也没有统计分析。播放成功时会向 radio-browser 社区上报一次点击，点击心形投票时上报一次投票，用于保持热度排行准确；两者共用**设置 → 交互**中的社区上报开关，随时可关闭。投票后 10 秒内可撤销，撤销不会发送任何数据。
 
 **换手机会丢数据吗？**
 只要提前导出就不会。使用**导出主数据库**、**导出设置**、**导出收藏**和**导出电台备注**，或直接备份到 WebDAV。

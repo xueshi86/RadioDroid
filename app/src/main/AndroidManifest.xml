@@ -88,6 +88,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- 外部自动化入口：透明无界面、独立任务栈且不进入最近任务 -->
+        <activity
+            android:name=".PlayStationActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:launchMode="singleTask"
+            android:taskAffinity="net.programmierecke.radiodroid2.external"
+            android:noHistory="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="com.xueshi86.radiodroid3.action.PLAY_STATION" />
+                <action android:name="com.xueshi86.radiodroid3.action.PAUSE" />
+                <action android:name="com.xueshi86.radiodroid3.action.STOP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ui.EqualizerActivity"
             android:label="@string/settings_equalizer"

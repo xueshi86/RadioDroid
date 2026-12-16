@@ -12,10 +12,6 @@
     <string name="recording_start_failed">Αδύνατη η έναρξη της ηχογράφησης.</string>
     <string name="recording_write_failed">Αδύνατη η αποθήκευση της ηχογράφησης, η ηχογράφηση σταμάτησε.</string>
     <string name="recording_not_available">Αυτός ο σταθμός δεν υποστηρίζει ηχογράφηση</string>
-    <string name="detail_name">Όνομα</string>
-    <string name="detail_tags">Καρτέλες</string>
-    <string name="detail_country">Χώρα</string>
-    <string name="detail_language">Γλώσσα</string>
     <string name="detail_weblink">Διαδικτυακός δεσμός</string>
     <string name="detail_play">Αναπαραγωγή</string>
     <string name="detail_pause">Παύση</string>
@@ -82,9 +78,6 @@
     
 
     
-    <string name="sleep_timer_title">Πόσα λεπτά πριν τη διακοπή;</string>
-    <string name="sleep_timer_apply">Εφαρμογή</string>
-    <string name="sleep_timer_clear">Καθάρισμα</string>
     <string name="sleep_timer_status_running">Ο χρονοδιακόπτης είναι ενεργός · Διακοπή στις %1$s</string>
     <string name="sleep_timer_status_preview">Διακοπή στις %1$s · Πατήστε Έναρξη χρονοδιακόπτη</string>
     <string name="sleep_timer_status_cancelled">Ο χρονοδιακόπτης ακυρώθηκε</string>
@@ -207,14 +200,11 @@
 
     <string name="alert_press_back_to_exit">Πίεσε το «Επιστροφή» ακόμη μία φορά, για την έξοδο</string>
 
-    <string name="error_stream_url">Η διεύθυνση του σταθμού δεν ισχύει πλέον</string>
-    <string name="error_caching_stream">Αδύνατη η ανάγνωση των δεδομένων αναπαραγωγής</string>
     <string name="error_play_stream">Αυτός ο σταθμός δεν είναι διαθέσιμος</string>
     <string name="error_stream_reconnect_timeout">Η σύνδεση με τον σταθμό διακόπηκε</string>
 
     <string name="error_grant_audiofocus">Μια άλλη εφαρμογή παίζει ήχο</string>
 
-    <string name="error_no_equalizer_found">Δεν υπάρχει διαθέσιμος ισοσταθμιστής σε αυτή τη συσκευή</string>
     
     
     
@@ -232,7 +222,6 @@
     <string name="image_button_delete">Διαγραφή</string>
     <string name="image_button_more">Περισσότερα</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="action_play_to_device">Αναπαραγωγή σε συσκευή</string>
     <string name="cast_session_row_title">Μετάδοση σε εξέλιξη</string>
     <string name="dlna_play_failed">Δεν είναι δυνατή η αναπαραγωγή σε αυτό το ηχείο</string>
@@ -293,11 +282,7 @@
     <string name="install_policy_message">Η εφαρμογή δεν είναι εγγεγραμμένη στο πρόγραμμα επαλήθευσης προγραμματιστών της Google. Από το 2027, σε πιστοποιημένες συσκευές Android με υπηρεσίες Google, η εγκατάσταση ή η ενημέρωση της εφαρμογής από το GitHub ή άλλες εξωτερικές πηγές ενδέχεται να αποκλειστεί με προειδοποίηση «μη επαληθευμένου προγραμματιστή».\n\nΣυνιστάται να ολοκληρώσετε μία φορά τις ακόλουθες ρυθμίσεις σε κάθε συσκευή:\n1. Ενεργοποιήστε τις επιλογές προγραμματιστή (συνήθως Ρυθμίσεις → Σχετικά με το τηλέφωνο → πατήστε 7 φορές τον «Αριθμό κατασκευής»);\n2. Στις επιλογές προγραμματιστή ενεργοποιήστε «Να επιτρέπεται η εγκατάσταση μη επαληθευμένων εφαρμογών», κάντε επανεκκίνηση και περιμένετε περίπου 24 ώρες όπως αναφέρεται;\n3. Επιστρέψτε στον διακόπτη και επιλέξτε «Να επιτρέπεται μόνιμα».\n\nΜετά από αυτό, η εγκατάσταση και οι ενημερώσεις λειτουργούν όπως πριν. Μην απεγκαθιστάτε την εφαρμογή αδιακρίτως — η επανεγκατάσταση απαιτεί να επαναλάβετε όλα τα βήματα.\n\nΕναλλακτικά, μπορείτε να εγκαταστήσετε μέσω adb από υπολογιστή ή να χρησιμοποιήσετε εργαλεία κοινότητας όπως το Shizuku (βλ. οδηγίες εγκατάστασης στη σελίδα του έργου στο GitHub).</string>
     <string name="install_policy_open_guide">Άνοιγμα οδηγιών εγκατάστασης</string>
     <string name="update_download_complete_hint">Σημείωση: από το 2027 ορισμένες συσκευές ενδέχεται να αποκλείσουν την εγκατάσταση λόγω ελέγχου «μη επαληθευμένου προγραμματιστή». Βλ. Ρυθμίσεις → Πληροφορίες πολιτικής εγκατάστασης (από το 2027).</string>
-    <string name="update_apk_missing">Το ληφθέν APK δεν υπάρχει πλέον. Κάντε ξανά λήψη της ενημέρωσης</string>
-    <string name="update_allow_unknown_sources">Επιτρέψτε στο RadioDroid να εγκαθιστά άγνωστες εφαρμογές και πατήστε ξανά Εγκατάσταση</string>
     <string name="update_download_failed">Η λήψη της ενημέρωσης απέτυχε</string>
-    <string name="update_open_installer_failed">Δεν είναι δυνατό το άνοιγμα του εγκαταστάτη. Εγκαταστήστε το APK χειροκίνητα</string>
-    <string name="update_release_notes">Σημειώσεις έκδοσης</string>
     <string name="notification_channel_app_update_name">Ενημερώσεις εφαρμογής</string>
     <string name="notification_channel_app_update_description">Ειδοποιήσεις για νέες εκδόσεις και λήψεις ενημερώσεων</string>
     <string name="notification_channel_app_update_progress_name">Πρόοδος λήψης ενημέρωσης</string>
@@ -317,7 +302,6 @@
     
     
     
-    <string name="refresh">Ανανέωση</string>
     <string name="alarm_fade_invalid_range">Η αρχική ένταση πρέπει να είναι χαμηλότερη από την τελική</string>
     <string name="alarm_no_history_auto_pick">Δεν υπάρχει ιστορικό αναπαραγωγής. Ο πρώτος διαθέσιμος σταθμός επιλέχθηκε αυτόματα ως ξυπνητήρι. Το ξυπνητήρι θα αποθηκευτεί και θα αναπαραχθεί κανονικά.</string>
     <string name="alarm_no_available_station">Δεν υπάρχει διαθέσιμος σταθμός αναπαραγωγής. Δεν είναι δυνατή η δημιουργία ξυπνητηριού. Ενημερώστε τη βάση δεδομένων σταθμών και δοκιμάστε ξανά.</string>
@@ -386,7 +370,6 @@
     <string name="settings_import_success">Εισήχθησαν %1$d ρυθμίσεις</string>
     <string name="settings_import_failed">Αποτυχία εισαγωγής ρυθμίσεων</string>
     <string name="settings_import_invalid">Αυτό δεν είναι έγκυρο αρχείο αντιγράφου ασφαλείας ρυθμίσεων</string>
-    <string name="settings_import_restart_prompt">Επανεκκίνηση της εφαρμογής τώρα για εφαρμογή των εισαχθέντων ρυθμίσεων (θέμα, γλώσσα, διάταξη κ.λπ.);</string>
     <string name="settings_import_restart_now">Επανεκκίνηση τώρα</string>
     <string name="settings_import_restart_later">Αργότερα</string>
     <string name="webdav_connectivity_checking">%1$s · Έλεγχος σύνδεσης</string>
@@ -399,7 +382,6 @@
     <string name="webdav_http_warning">Το HTTP μεταδίδει τα διαπιστευτήρια μη κρυπτογραφημένα· συνιστάται HTTPS</string>
     <string name="webdav_result_backup_success">Δημιουργία αντιγράφου επιτυχής</string>
     <string name="webdav_result_restore_success">Επαναφορά επιτυχής</string>
-    <string name="webdav_result_failed">Αποτυχία</string>
     <string name="webdav_result_pending">Σε αναμονή επιβεβαίωσης</string>
     <string name="webdav_result_canceled">Ακυρώθηκε</string>
     <string name="webdav_restore_failed">Η επαναφορά της βάσης δεδομένων απέτυχε· διατηρήθηκε η αρχική βάση δεδομένων</string>
@@ -553,8 +535,6 @@
     <string name="alarm_volume_zero_warning">Η τρέχουσα ένταση πολυμέσων είναι 0. Ο ξυπνητήρι ενδέχεται να μην ακούγεται. Αύξηση της έντασης τώρα;</string>
     <string name="alert_alarm_not_working">Ο ξυπνητήρι δεν έχει ρυθμιστεί πλήρως</string>
     <string name="alert_alarm_working">Ώρα ξυπνητηριού τώρα</string>
-    <string name="alert_metered_connection_message">Η ενημέρωση θα χρησιμοποιήσει δεδομένα κινητής τηλεφωνίας. Συνέχεια;</string>
-    <string name="alert_metered_connection_title">Χρήση δεδομένων κινητής τηλεφωνίας</string>
     <string name="alert_select_external_alarm_app">Επιλογή προγράμματος αναπαραγωγής ήχου</string>
     <string name="alert_select_mpd_server_password">Κωδικός διακομιστή</string>
     <string name="app_id">5A97BAE4</string>
@@ -567,7 +547,6 @@
     <string name="content_desc_play">Αναπαραγωγή σταθμού</string>
     <string name="content_desc_station_format">Σταθμός %1$s</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
@@ -576,17 +555,12 @@
     <string name="context_menu_visit_homepage">@string/action_station_visit_website</string>
     <string name="database_not_updated">Η βάση δεδομένων δεν έχει ενημερωθεί ακόμη</string>
     <string name="db_status_error">Αδύνατη η λήψη της κατάστασης</string>
-    <string name="db_status_never_updated">Η βάση δεδομένων δεν έχει ενημερωθεί ποτέ</string>
     <string name="db_status_summary">Τελευταία ενημέρωση: %1$s, αριθμός σταθμών: %2$d</string>
     <string name="db_update_incomplete_hint">Η ενημέρωση της βάσης δεδομένων ενδέχεται να είναι ελλιπής· δοκιμάστε να ενημερώσετε την τοπική βάση δεδομένων στις ρυθμίσεις</string>
     <string name="description_btn_setup_alarm">Ορισμός ξυπνητηριού</string>
-    <string name="description_btn_skip_to_next">Μετάβαση στο επόμενο</string>
-    <string name="description_btn_skip_to_previous">Μετάβαση στο προηγούμενο</string>
-    <string name="detail_create_shortcut">Προσθήκη στην αρχική οθόνη</string>
     <string name="detail_equalizer_settings">Ρυθμίσεις ισοσταθμιστή</string>
     <string name="detail_play_in_external_player">@string/action_play_in_external</string>
     <string name="detail_play_in_radiodroid">Αναπαραγωγή στο RadioDroid</string>
-    <string name="detail_shortcut_requested">Αίτημα προσθήκης συντόμευσης στην αρχική οθόνη</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="empty_database_button">Ενημέρωση τοπικής βάσης δεδομένων</string>
     <string name="empty_database_icon_desc">Εικονίδιο κενής βάσης δεδομένων</string>
@@ -612,21 +586,11 @@
     <string name="equalizer_bass_boost">Ενίσχυση μπάσων</string>
     <string name="equalizer_bass_boost_strength">Ένταση</string>
     <string name="equalizer_enabled">Ενεργοποίηση ισοσταθμιστή</string>
-    <string name="equalizer_init_failed">Ο ισοσταθμιστής δεν υποστηρίζεται σε αυτή τη συσκευή.</string>
-    <string name="equalizer_no_external">Δεν βρέθηκε ισοσταθμιστής συστήματος. Χρησιμοποιείται ο ενσωματωμένος ισοσταθμιστής.</string>
     <string name="equalizer_not_playing">Ξεκινήστε πρώτα την αναπαραγωγή ενός σταθμού για να χρησιμοποιήσετε τον ισοσταθμιστή</string>
-    <string name="equalizer_open_external">Άνοιγμα ισοσταθμιστή συστήματος</string>
-    <string name="equalizer_open_external_summary">Άνοιγμα του ενσωματωμένου πίνακα ηχητικών εφέ της συσκευής (αν είναι διαθέσιμος)</string>
     <string name="equalizer_preset">Προεπιλογή</string>
     <string name="equalizer_settings_saved_hint">Οι ρυθμίσεις θα εφαρμοστούν κατά την έναρξη της αναπαραγωγής</string>
     <string name="equalizer_use_builtin">Χρήση ενσωματωμένου ισοσταθμιστή</string>
-    <string name="error_activity_not_available">Η εφαρμογή δεν ξεκίνησε σωστά, ανοίξτε την ξανά</string>
-    <string name="error_adapter_not_initialized">Η σελίδα δεν φορτώθηκε, ανοίξτε την εφαρμογή ξανά</string>
     <string name="error_checking_database">Σφάλμα ελέγχου της τοπικής βάσης δεδομένων</string>
-    <string name="error_context_not_available">Η εφαρμογή δεν ξεκίνησε σωστά, ανοίξτε την ξανά</string>
-    <string name="error_creating_shortcut">Αδύνατη η δημιουργία συντόμευσης στην αρχική οθόνη</string>
-    <string name="error_displaying_data">Η φόρτωση απέτυχε, δοκιμάστε ξανά</string>
-    <string name="error_during_search">Η αναζήτηση απέτυχε</string>
     <string name="error_import_failed">Η εισαγωγή απέτυχε, το αρχείο δεν μπορεί να διαβαστεί</string>
     <string name="error_import_failed_parse">Η εισαγωγή απέτυχε, το αρχείο δεν μπορεί να διαβαστεί</string>
     <string name="error_inc_update_aborted">Η ενημέρωση διακόπηκε, δοκιμάστε ξανά· αν αποτύχει επανειλημμένα, εκτελέστε πλήρη ενημέρωση της βάσης δεδομένων.</string>
@@ -636,24 +600,14 @@
     <string name="error_invalid_file_format">Επιλέξτε αρχείο λίστας αναπαραγωγής μορφής M3U</string>
     <string name="error_loading_data">Η φόρτωση απέτυχε, δοκιμάστε ξανά</string>
     <string name="error_low_battery">Πολύ χαμηλή μπαταρία (%1$d%%), συνδέστε τον φορτιστή πριν την ενημέρωση της βάσης δεδομένων</string>
-    <string name="error_no_matching_stations">Δεν βρέθηκαν σταθμοί που να ταιριάζουν</string>
-    <string name="error_no_servers_available">Αδύνατη η σύνδεση με τη βάση δεδομένων ραδιοσταθμών</string>
-    <string name="error_no_stations_data">Δεν υπάρχουν ακόμη σταθμοί στην τοπική βάση δεδομένων</string>
     <string name="error_no_stations_found">Δεν βρέθηκαν σταθμοί</string>
-    <string name="error_no_stations_in_db">Δεν υπάρχουν ακόμη σταθμοί στην τοπική βάση δεδομένων, ενημερώστε πρώτα τη βάση δεδομένων</string>
     <string name="error_no_top_click_data">Δεν υπάρχουν ακόμη δεδομένα δημοφιλών σταθμών</string>
     <string name="error_no_top_vote_data">Δεν υπάρχουν ακόμη δεδομένα κατάταξης ψήφων</string>
-    <string name="error_no_valid_stations_data">Δεν υπάρχουν ακόμη σταθμοί στην τοπική βάση δεδομένων</string>
-    <string name="error_no_valid_stations_found">Δεν βρέθηκαν έγκυροι σταθμοί</string>
-    <string name="error_no_valid_stations_in_db">Δεν υπάρχουν ακόμη σταθμοί στην τοπική βάση δεδομένων, ενημερώστε πρώτα τη βάση δεδομένων</string>
     <string name="error_no_valid_top_click_data">Δεν υπάρχουν ακόμη δεδομένα δημοφιλών σταθμών</string>
     <string name="error_no_valid_top_vote_data">Δεν υπάρχουν ακόμη δεδομένα κατάταξης ψήφων</string>
     <string name="error_permission_denied">Δεν δόθηκε η απαραίτητη άδεια</string>
-    <string name="error_processing_search_results">Η αναζήτηση απέτυχε</string>
     <string name="error_record_not_playing">Παίξτε πρώτα έναν σταθμό και μετά ξεκινήστε την ηχογράφηση</string>
-    <string name="error_repository_not_initialized">Η εφαρμογή δεν ξεκίνησε σωστά, ανοίξτε την ξανά</string>
     <string name="error_save_file_failed">Αποτυχία αποθήκευσης του αρχείου</string>
-    <string name="error_search_keyword_required">Εισαγάγετε λέξη-κλειδί αναζήτησης</string>
     <string name="error_server_stats_failed">Αδύνατη η λήψη δεδομένων κατάταξης</string>
     <string name="error_stats_parse_failed">Αδύνατη η λήψη δεδομένων κατάταξης</string>
     <string name="error_sync_failed">Η ενημέρωση απέτυχε</string>
@@ -674,9 +628,7 @@
     <string name="icon_click_trend_increasing">Αυξανόμενη δημοτικότητα</string>
     <string name="icon_click_trend_stable">Σταθερή δημοτικότητα</string>
     <string name="ignore_proxy_settings_invalid">Οι μη έγκυρες ρυθμίσεις διαμεσολαβητή αγνοήθηκαν</string>
-    <string name="image_button_dont_repeat">Χωρίς επανάληψη</string>
     <string name="image_button_less">Λιγότερα</string>
-    <string name="image_button_repeat">Επανάληψη</string>
     <string name="import_database_button">Επιλογή αρχείου</string>
 
     <string name="import_database_message">Εισαγωγή της κύριας βάσης δεδομένων από τον εξωτερικό χώρο αποθήκευσης;
@@ -687,15 +639,12 @@
     <string name="import_database_summary">Εισαγωγή της κύριας βάσης δεδομένων από τον εξωτερικό χώρο αποθήκευσης, γρήγορη επαναφορά των δεδομένων ραδιοφωνικών σταθμών</string>
     <string name="import_database_title">Εισαγωγή κύριας βάσης δεδομένων</string>
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
-    <string name="language_brazilian_portuguese">Português (Brasil)</string>
     <string name="language_chinese">Κινεζικά</string>
     <string name="language_english">Αγγλικά</string>
     <string name="language_russian">Ρωσικά</string>
     <string name="language_spanish">Ισπανικά</string>
     <string name="language_system">Προεπιλογή συστήματος</string>
     <string name="last_update">Τελευταία ενημέρωση: %1$s, αριθμός σταθμών: %2$d</string>
-    <string name="loading_all_stations_country_fallback">Δεν βρέθηκαν σταθμοί για τη χώρα (%1$s)· φόρτωση όλων των σταθμών…</string>
-    <string name="loading_all_stations_fallback">Δεν βρέθηκαν σταθμοί για τη γλώσσα (%1$s)· φόρτωση όλων των σταθμών…</string>
     <string name="mpd_no_connection">Δεν υπάρχει σύνδεση</string>
     <string name="multi_search_all">Όλα</string>
     <string name="multi_search_collapse_filters">Σύμπτυξη φίλτρων</string>
@@ -708,7 +657,6 @@
     <string name="multi_search_tag">Ετικέτα</string>
     <string name="nav_item_load_playlist">Εισαγωγή αγαπημένων από λίστα αναπαραγωγής</string>
     <string name="nav_item_multi_search">Αναζήτηση πολλαπλών κριτηρίων</string>
-    <string name="nav_item_save_history_playlist">Εξαγωγή ιστορικού ως λίστα αναπαραγωγής</string>
     <string name="nav_item_save_playlist">Εξαγωγή αγαπημένων ως λίστα αναπαραγωγής</string>
     <string name="network_check_cancel">Ακύρωση</string>
     <string name="network_check_connection_failed">Η σύνδεση απέτυχε</string>
@@ -727,7 +675,6 @@
     <string name="network_check_view_saved">Προβολή αποθηκευμένων αποτελεσμάτων</string>
     <string name="no_audio_apps_found">Δεν βρέθηκαν εφαρμογές αναπαραγωγής ήχου σε αυτή τη συσκευή</string>
     <string name="no_recently_updated_stations">Δεν βρέθηκαν πρόσφατα ενημερωμένοι σταθμοί</string>
-    <string name="no_results_message">Δεν βρέθηκαν κατηγορίες %s, ενημερώστε τη βάση δεδομένων</string>
     <string name="notification_channel_description">Εμφανίζει την πρόοδο της ενημέρωσης της βάσης δεδομένων</string>
     <string name="notification_channel_name">Ενημέρωση βάσης δεδομένων</string>
     <string name="notification_text">Ενημέρωση της ραδιοφωνικής βάσης δεδομένων στο παρασκήνιο· μπορείτε να συνεχίσετε να χρησιμοποιείτε τις άλλες λειτουργίες</string>
@@ -735,7 +682,6 @@
     <string name="notify_load_playlist_nok">Αδύνατη η εισαγωγή από %1$s&#47;%2$s</string>
     <string name="notify_load_playlist_now">Εισαγωγή από %1$s&#47;%2$s· περιμένετε.</string>
     <string name="notify_load_playlist_ok">Εισήχθησαν %1$d σταθμοί από %2$s&#47;%3$s</string>
-    <string name="notify_open_link_failure">Δεν βρέθηκε εφαρμογή για το άνοιγμα του συνδέσμου</string>
     <string name="notify_save_playlist_nok">Αδύνατη η εξαγωγή σε %1$s&#47;%2$s</string>
     <string name="notify_save_playlist_now">Εξαγωγή σε %1$s&#47;%2$s· περιμένετε.</string>
     <string name="notify_save_playlist_ok">Η εξαγωγή σε %1$s&#47;%2$s ολοκληρώθηκε με επιτυχία</string>
@@ -758,12 +704,9 @@
     <string name="progress_preparing_update">Προετοιμασία ενημέρωσης...</string>
     <string name="progress_processing_data">Επεξεργασία των ληφθέντων δεδομένων...</string>
     <string name="progress_reading_temp_db">Ανάγνωση προσωρινής βάσης δεδομένων...</string>
-    <string name="progress_resuming_download">Συνέχιση της λήψης</string>
-    <string name="progress_resuming_update">Συνέχιση της ενημέρωσης...</string>
     <string name="progress_stalled">Η ενημέρωση σταμάτησε· προσπάθεια ανάκτησης...</string>
     <string name="progress_starting_temp_db_update">Έναρξη ενημέρωσης της προσωρινής βάσης δεδομένων</string>
     <string name="progress_switching_db">Μετάβαση στη νέα βάση δεδομένων...</string>
-    <string name="progress_system_paused"> (ενδέχεται να έχει διακοπεί από το σύστημα)</string>
     <string name="progress_system_paused_suffix"> (ενδέχεται να έχει διακοπεί από το σύστημα)</string>
     <string name="progress_validating_data">Έλεγχος ακεραιότητας δεδομένων...</string>
     <string name="progress_writing_main_db">Εγγραφή στην κύρια βάση δεδομένων...</string>
@@ -784,9 +727,6 @@
     <string name="recording_play_error">Αδύνατη η αναπαραγωγή της εγγραφής</string>
     <string name="recording_play_external">Αναπαραγωγή με εξωτερικό πρόγραμμα</string>
     <string name="recording_player_title">Αναπαραγωγή εγγραφής</string>
-    <string name="searchpreference_clear_history">Καθαρισμός ιστορικού</string>
-    <string name="searchpreference_no_results">Κανένα αποτέλεσμα</string>
-    <string name="searchpreference_search">Αναζήτηση…</string>
     <string name="settings_alarm_audio_player_not_selected">Δεν έχει επιλεγεί</string>
     <string name="settings_alarm_external_desc_off">Άνοιγμα του ξυπνητηριού με το RadioDroid</string>
     <string name="settings_alarm_external_desc_on">Άνοιγμα του ξυπνητηριού με την προεπιλεγμένη εξωτερική εφαρμογή</string>
@@ -812,7 +752,6 @@
     <string name="settings_auto_resume_on_wired_headset_connected_on">Συνέχιση αναπαραγωγής κατά τη σύνδεση ενσύρματου ακουστικού</string>
     <string name="settings_bluetooth_connect_permission">Άδεια συσκευών σε κοντινή απόσταση</string>
     <string name="settings_bluetooth_connect_permission_denied">Η άδεια απορρίφθηκε. Οι λειτουργίες αποσύνδεσης/σύνδεσης Bluetooth δεν είναι διαθέσιμες.</string>
-    <string name="settings_bluetooth_connect_permission_not_needed">Δεν απαιτείται σε αυτή την έκδοση Android</string>
     <string name="settings_bluetooth_connect_permission_summary">Απαιτείται για τον εντοπισμό συνδέσεων ακουστικών Bluetooth (η άδεια «Συσκευές σε κοντινή απόσταση»). Χωρίς αυτήν, οι λειτουργίες αποσύνδεσης/σύνδεσης Bluetooth δεν θα λειτουργούν.</string>
     <string name="settings_check_network_connection">Έλεγχος σύνδεσης δικτύου</string>
     <string name="settings_check_network_connection_desc">Δοκιμή σύνδεσης με τη βάση δεδομένων ραδιοσταθμών</string>
@@ -866,11 +805,10 @@
     <string name="settings_report_stats_summary">%1$d κλικ εστάλησαν · %2$d σταθμοί ψηφίστηκαν</string>
     <string name="action_vote">Ψηφίστε αυτόν τον σταθμό</string>
     <string name="action_voted">Ψηφίστηκε</string>
-    <string name="vote_success">Η ψήφος καταχωρίστηκε — ευχαριστούμε για τη στήριξη της κατάταξης</string>
     <string name="vote_failed">Η ψηφοφορία απέτυχε, ελέγξτε το δίκτυο</string>
     <string name="vote_already">Έχετε ήδη ψηφίσει αυτόν τον σταθμό</string>
     <string name="vote_disabled">Η αποστολή στην κοινότητα είναι απενεργοποιημένη· ενεργοποιήστε την στις Ρυθμίσεις → Αλληλεπίδραση</string>
-    <string name="vote_snackbar_voted">Ψήφος για %1$s</string>
+    <string name="vote_snackbar_voted">Ψήφος για %1$s. Δεν αναιρείται μετά από 10 δευτερόλεπτα</string>
     <string name="vote_undo">Αναίρεση</string>
     <string name="settings_resume_timeout">Αναμονή συνέχισης</string>
     <string name="settings_sleep_timer_desc_not_set">Πατήστε για ορισμό χρονοδιακόπτη ύπνου</string>
@@ -884,16 +822,11 @@
     <string name="settings_toolbar_show_toggle_view">Εναλλαγή προβολής</string>
     <string name="settings_update_local_database">Ενημέρωση τοπικής βάσης δεδομένων</string>
     <string name="settings_update_local_database_desc">Λήψη όλων των ραδιοφωνικών σταθμών από το δίκτυο και τοπική αποθήκευση</string>
-    <string name="sleep_timer_hint">Εισαγάγετε λεπτά από 1 έως 99</string>
-    <string name="sleep_timer_minutes_label">λεπτά</string>
-    <string name="sleep_timer_set_title">Ορισμός χρονοδιακόπτη ύπνου (λεπτά)</string>
-    <string name="sort_ascending">Αύξουσα ↑</string>
     <string name="sort_by_click_count">Ταξινόμηση κατά δημοτικότητα</string>
     <string name="sort_by_name">Ταξινόμηση κατά όνομα</string>
     <string name="sort_by_none">Προσαρμοσμένη σειρά</string>
     <string name="sort_by_recent">Ταξινόμηση κατά πρόσφατα</string>
     <string name="sort_by_votes">Ταξινόμηση κατά ψήφους</string>
-    <string name="sort_descending">Φθίνουσα ↓</string>
     <string name="startup_show_player">Εμφάνιση ιστορικού κομματιών</string>
     <string name="station_detail_deleted_on_server">ΔΙΑΓΡΑΦΜΕΝΟΣ</string>
     <string name="success_imported_stations">Εισήχθησαν %1$d σταθμοί από %2$s</string>
@@ -911,14 +844,7 @@
     <string name="update_confirm_cancel_title">Ακύρωση ενημέρωσης</string>
     <string name="update_confirm_replace_message">Τα νέα δεδομένα (%1$d σταθμοί) έχουν λιγότερους σταθμούς από τα υπάρχοντα δεδομένα (%2$d σταθμοί)· αντικατάσταση;</string>
     <string name="update_dialog_title">Ενημέρωση ραδιοφωνικής βάσης δεδομένων</string>
-    <string name="update_failed_toast">Η ενημέρωση της βάσης δεδομένων απέτυχε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="update_interrupted_message">Η ενημέρωση της βάσης δεδομένων διακόπηκε. Δοκιμάστε ξανά ή ελέγξτε τη σύνδεση δικτύου.</string>
-    <string name="update_network_cancel">Ακύρωση</string>
-    <string name="update_network_continue_anyway">Συνέχεια ούτως ή άλλως</string>
-    <string name="update_network_error_warning">Το δίκτυο είναι ασταθές, η ενημέρωση ενδέχεται να αποτύχει. Θέλετε να συνεχίσετε;</string>
-    <string name="update_network_unavailable_warning">Αδύνατη σύνδεση με τον διακομιστή radio-browser. Ελέγξτε τη σύνδεση δικτύου και δοκιμάστε ξανά αργότερα.</string>
-    <string name="update_network_unstable_title">Ασταθές δίκτυο</string>
-    <string name="update_network_unstable_warning">Το δίκτυο είναι αργό, η ενημέρωση ενδέχεται να αποτύχει. Προτείνεται η μετάβαση σε άλλο δίκτυο και δοκιμή ξανά.</string>
     <string name="update_notification_channel_description">Εμφανίζει την πρόοδο της ενημέρωσης της βάσης δεδομένων</string>
     <string name="update_notification_channel_name">Ενημέρωση βάσης δεδομένων</string>
     <string name="update_preparing">Προετοιμασία...</string>
@@ -959,4 +885,5 @@
     <string name="settings_network_indicator_pulse">Παλμικό εικονίδιο</string>
     <string name="settings_network_indicator_pulse_desc_on">Το εικονίδιο σβήνει απαλά όταν το δίκτυο είναι απασχολημένο ή γίνεται προσωρινή αποθήκευση</string>
     <string name="settings_network_indicator_pulse_desc_off">Το εικονίδιο παραμένει σταθερό χωρίς παλμό</string>
+    <string name="external_play_station_not_found">Αδυναμία αναπαραγωγής: ο σταθμός δεν βρίσκεται στα αγαπημένα ή στο ιστορικό</string>
 </resources>

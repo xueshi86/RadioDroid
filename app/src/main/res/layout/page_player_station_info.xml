@@ -409,4 +409,54 @@
         android:scaleType="fitCenter"
         app:srcCompat="@drawable/ic_heart_border_24dp"
         app:tint="@android:color/white" />
+
+    <!-- ⑨ 投票撤销条：投票后 10 秒内可撤销。投票按钮在 Hero 左上角，底部提示条
+         距离点击处太远容易被忽略，故改为在按钮正下方就地提示 -->
+    <LinearLayout
+        android:id="@+id/voteUndoBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_marginLeft="@dimen/space_md"
+        android:layout_marginTop="58dp"
+        android:background="@drawable/bg_vote_undo_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingLeft="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="6dp"
+        android:paddingRight="6dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/textVoteUndoHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="186dp"
+            android:textColor="@android:color/white"
+            android:textSize="12sp"
+            tools:text="已为 Whisperings 投票，10 秒后无法撤销" />
+
+        <TextView
+            android:id="@+id/buttonVoteUndo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginLeft="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:paddingStart="10dp"
+            android:paddingLeft="10dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="10dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="6dp"
+            android:text="@string/vote_undo"
+            android:textColor="#FF7B72"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </FrameLayout>

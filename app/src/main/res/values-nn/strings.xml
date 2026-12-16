@@ -1,9 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="detail_name">Namn</string>
-  <string name="detail_tags">Merkelappar</string>
-  <string name="detail_country">Land</string>
-  <string name="detail_language">Språk</string>
   <string name="detail_weblink">Vevlenkje</string>
   <string name="detail_play">Spel</string>
   <string name="detail_pause">Pause</string>
@@ -42,9 +38,6 @@
   <string name="detail_unstar">Slett frå favorittar</string>
   
   
-  <string name="sleep_timer_title">Kor mange minutt før avspelingsstopp?</string>
-  <string name="sleep_timer_apply">Bruk</string>
-  <string name="sleep_timer_clear">Tøm</string>
   <string name="nav_item_add_sleep">Nedteljing</string>
   <string name="nav_item_save_playlist">Lagra til speleliste</string>
   <string name="nav_item_load_playlist">Last frå speleliste</string>
@@ -118,19 +111,16 @@
   <string name="no">Nei</string>
   
   <string name="alert_select_mpd_server_name">Tenarnamn</string>
-  <!--<string name="alert_select_mpd_server_hostname">Vertsnamn</string>-->
-  <!--<string name="alert_select_mpd_server_port">Port</string>-->
+  <!---->
+  <!---->
   
   <string name="alert_select_mpd_server_save">Lagra</string>
   <string name="alert_select_mpd_server_remove">Fjern</string>
   <string name="alert_add_or_edit_mpd_server">Skriv inn informasjon om ein tenar</string>
   <string name="alert_press_back_to_exit">Trykk «Tilbake» igjen for å avslutta</string>
-  <string name="error_stream_url">Feil ved straumingsadresse</string>
-  <string name="error_caching_stream">Feil ved bufring av radiostraum</string>
   <string name="error_play_stream">Klarar ikkje spela av radiostraum</string>
   <string name="error_stream_reconnect_timeout">Klarar ikkje kopla til straum på nytt: tidsavbrot.</string>
   <string name="error_grant_audiofocus">Førespurnad om lydfokus vart avvist av systemet.</string>
-  <string name="error_no_equalizer_found">Fann ingen app for lydbalanse</string>
   
   
   
@@ -147,12 +137,9 @@
   <string name="image_button_delete">Slett</string>
   <string name="image_button_more">Fleire</string>
   <string name="image_button_less">Færre</string>
-  <string name="image_button_repeat">Gjenta</string>
-  <string name="image_button_dont_repeat">Ikkje gjenta</string>
   <string name="icon_click_trend_decreasing">Aukande popularitet</string>
   <string name="icon_click_trend_increasing">Minkande popularitet</string>
   <string name="icon_click_trend_stable">Stabil popularitet</string>
-  <string name="media_route_menu_title">GoogleCast</string>
   <string name="app_id">5A97BAE4</string>
   <string name="settings_mpd">Musikkavspelingsteneste</string>
   <string name="settings_view_mpd_servers">Tenarane dine</string>
@@ -175,6 +162,5 @@
   
   
   
-  <string name="refresh">Oppdater</string>
   <string name="alarm_fade_invalid_range">Startvolumet må vere lågare enn målvolumet</string>
 </resources>

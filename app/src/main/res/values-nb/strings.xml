@@ -1,11 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 
 <resources>
-  <string name="detail_name">Navn</string>
-  <string name="detail_tags">Merkelapper</string>
-  <string name="detail_country">Land</string>
-  <string name="detail_create_shortcut">Legg til på startskjermen</string>
-  <string name="detail_language">Språk</string>
   <string name="detail_weblink">Hyperlenke</string>
   <string name="detail_visit_website">@string/action_station_visit_website</string>
   <string name="detail_play">Spill</string>
@@ -66,14 +61,10 @@
   
 
   
-  <string name="sleep_timer_title">Stopp avspilling etter valgte minutter</string>
-  <string name="sleep_timer_apply">Bruk</string>
-  <string name="sleep_timer_clear">Tøm</string>
   <string name="nav_item_add_sleep">Søvnnedtelling</string>
 
   <string name="nav_item_save_playlist">Eksporter favoritter som spilleliste</string>
   <string name="nav_item_load_playlist">Importer favoritter fra spilleliste</string>
-  <string name="nav_item_save_history_playlist">Eksporter historikk som spilleliste</string>
   
   
   
@@ -88,9 +79,6 @@
   <string name="notify_save_playlist_ok">Eksportering til %1$s&#47;%2$s vellykket</string>
   
 
-  <string name="searchpreference_clear_history">Tøm historikk</string>
-  <string name="searchpreference_no_results">Ingen resultater</string>
-  <string name="searchpreference_search">Søk …</string>
   <string name="settings_appearance">Utseende</string>
   <string name="settings_theme_selection_title">Tema</string>
   <string name="theme_light">Lyst</string>
@@ -204,7 +192,6 @@
   <string name="notify_deleted_favorites">Favorittene er slettet</string>
   <string name="notify_deleted_history">Historikken er tømt</string>
   
-  <string name="notify_open_link_failure">App for å åpne lenken ikke funnet</string>
   
   <string name="notify_station_removed_from_list">1 fjernet</string>
   <string name="action_station_removed_from_list_undo">ANGRE</string>
@@ -232,8 +219,6 @@
 
   <string name="alert_press_back_to_exit">Trykk «Tilbake» igjen for å avslutte</string>
   
-  <string name="error_stream_url">Feil på strømming-adresse</string>
-  <string name="error_caching_stream">Feil ved bufring av radiostrøm</string>
   <string name="error_play_stream">Kan ikke spille av radiostøm</string>
   <string name="error_stream_reconnect_timeout">Kan ikke koble til radiostrøm på nytt: tidsavbrudd</string>
   <string name="warning_no_network_trying_resume">Nettverk mangler. Gjenoppta når enheten er tilkoblet igjen.</string>
@@ -241,7 +226,6 @@
 	
   <string name="error_grant_audiofocus">Forespørsel om lydfokus ble avvist av systemet</string>
   
-  <string name="error_no_equalizer_found">Fant ingen equalizer app</string>
   
   
   
@@ -267,13 +251,10 @@
   <string name="image_button_delete">Slett</string>
   <string name="image_button_more">Mer</string>
   <string name="image_button_less">Mindre</string>
-  <string name="image_button_repeat">Gjenta</string>
-  <string name="image_button_dont_repeat">Ikke gjenta</string>
   <string name="icon_click_trend_decreasing">Økende popularitet</string>
   <string name="icon_click_trend_increasing">Minkende popularitet</string>
   <string name="icon_click_trend_stable">Stabil popularitet</string>
   
-  <string name="media_route_menu_title">GoogleCast</string>
   <string name="app_id">5A97BAE4</string>
   <string name="app_name">RadioDroid</string>
 	  
@@ -298,8 +279,6 @@
   <string name="settings_statistics">Statistikk</string>
   <string name="settings_about">Om RadioDroid</string>
   
-  <string name="description_btn_skip_to_next">Hopp til neste</string>
-  <string name="description_btn_skip_to_previous">Hopp til forrige</string>
 
   <string name="description_btn_setup_alarm">Angi alarm</string>
   
@@ -318,11 +297,8 @@
   
   
 
-  <string name="alert_metered_connection_title">Forbruksmålt tilkobling oppdaget</string>
-  <string name="alert_metered_connection_message">Forbruksmålt tilkobling kan medføre tilleggsavgifter, trykk \'OK\' for å fortsette.</string>
   
   
-  <string name="refresh">Oppdater</string>
   
   <string name="alarm_backup">Alternative Alarm</string>
     <string name="alarm_fallback_info">System alarm adopted as selected radio station failed to load</string>
@@ -333,7 +309,6 @@
   <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
   <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
   <string name="context_menu_add_alarm">@string/action_alarm</string>
-  <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
   <string name="context_menu_delete">@string/action_delete</string>
   <string name="alarm_fade_invalid_range">Startvolumet må være lavere enn målvolumet</string>
 </resources>

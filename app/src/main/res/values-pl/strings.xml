@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Nazwa</string>
-    <string name="detail_tags">Tagi</string>
-    <string name="detail_country">Kraj</string>
-    <string name="detail_create_shortcut">Dodaj do ekranu głównego</string>
-    <string name="detail_language">Język</string>
     <string name="detail_weblink">Link do strony internetowej</string>
     <string name="detail_play">Odtwarzaj</string>
     <string name="detail_pause">Zatrzymaj</string>
@@ -51,9 +46,6 @@
     
 
     
-    <string name="sleep_timer_title">Zatrzymaj odtwarzanie po wybranej liczbie minut</string>
-    <string name="sleep_timer_apply">Zastosuj</string>
-    <string name="sleep_timer_clear">Wyczyść</string>
     <string name="nav_item_add_sleep">Wyłącznik czasowy</string>
 
     <string name="nav_item_save_playlist">Dopisz do listy odtwarzania </string>
@@ -65,9 +57,6 @@
     
     
 
-    <string name="searchpreference_clear_history">Wyczyść historię</string>
-    <string name="searchpreference_no_results">Brak wyników</string>
-    <string name="searchpreference_search">Szukaj…</string>
     <string name="settings_appearance">Prezentacja</string>
     <string name="settings_theme_selection_title">Wygląd</string>
     <string name="theme_light">Jasny</string>
@@ -185,15 +174,12 @@
 		
     <string name="alert_press_back_to_exit">Naciśnij wstecz, aby wyjść</string>
 
-    <string name="error_stream_url">Adres stacji już nie działa</string>
-    <string name="error_caching_stream">Nie udało się odczytać danych odtwarzania</string>
     <string name="error_play_stream">Ta stacja jest niedostępna</string>
     <string name="error_stream_reconnect_timeout">Połączenie ze stacją zostało przerwane</string>
     <string name="giving_up_resume">Próba wznowienia odtwarzania została zaniechana</string>
 
     <string name="error_grant_audiofocus">Inna aplikacja odtwarza dźwięk</string>
 
-    <string name="error_no_equalizer_found">Na tym urządzeniu nie ma korektora dźwięku</string>
 
     
     
@@ -213,13 +199,10 @@
     <string name="image_button_delete">Usuń</string>
     <string name="image_button_more">Więcej</string>
     <string name="image_button_less">Mniej</string>
-    <string name="image_button_repeat">Powtórz</string>
-    <string name="image_button_dont_repeat">Nie powtarzaj</string>
     <string name="icon_click_trend_decreasing">Spadek popularności</string>
     <string name="icon_click_trend_increasing">Wzrost popularności</string>
     <string name="icon_click_trend_stable">Popularność stabilna</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -250,7 +233,6 @@
 
     
     
-    <string name="refresh">Odśwież</string>
     <string name="alarm_fade_invalid_range">Głośność początkowa musi być niższa niż docelowa</string>
 <!-- v1.06: Incremental update + click reporting -->
     <string name="settings_incremental_update">Aktualizacja przyrostowa</string>
@@ -268,11 +250,10 @@
     <string name="settings_report_stats_summary">Wysłano kliknięć: %1$d · zagłosowano na stacje: %2$d</string>
     <string name="action_vote">Zagłosuj na tę stację</string>
     <string name="action_voted">Zagłosowano</string>
-    <string name="vote_success">Głos zapisany — dziękujemy za wspieranie rankingu społeczności</string>
     <string name="vote_failed">Nie udało się zagłosować, sprawdź sieć</string>
     <string name="vote_already">Już zagłosowałeś na tę stację</string>
     <string name="vote_disabled">Wysyłanie do społeczności jest wyłączone; włącz je w Ustawienia → Interakcja</string>
-    <string name="vote_snackbar_voted">Oddano głos na %1$s</string>
+    <string name="vote_snackbar_voted">Oddano głos na %1$s. Nie można cofnąć po 10 sekundach</string>
     <string name="vote_undo">Cofnij</string>
     <string name="update_completed_incremental">Aktualizacja przyrostowa zakończona</string>
     <string name="progress_incremental_update">Aktualizacja przyrostowa: synchronizowanie zmian</string>

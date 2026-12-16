@@ -322,6 +322,12 @@ public class FragmentPlayerFull extends Fragment {
     private ImageButton btnFavourite;
     /** Hero 左上角社区投票按钮：已投票点亮为红心（区别于黄色收藏星） */
     private ImageButton btnVote;
+    /** 投票撤销条：位于投票按钮正下方（底部提示距离按钮过远），10 秒后自动收起 */
+    private View voteUndoBar;
+    private TextView textVoteUndoHint;
+    /** 撤销条当前展示的那台电台（切台后仍指向点击时的电台） */
+    private String voteUndoBarStationUuid;
+    private final Runnable hideVoteUndoBarTask = this::hideVoteUndoBar;
     /** 睡眠定时：v1.15 起位于 Hero 底部备注行左方；计时中就地展开为「月亮 + 倒计时」胶囊 */
     private LinearLayout layoutSleepTimer;
     private ImageView imageSleepTimerIcon;
@@ -666,6 +672,18 @@ public class FragmentPlayerFull extends Fragment {
         // 收藏/定时/歌词已迁入「电台信息」页 Hero，需从该页的视图树中查找
         btnFavourite = stationInfoPage.findViewById(R.id.buttonFavorite);
         btnVote = stationInfoPage.findViewById(R.id.buttonVote);
+        voteUndoBar = stationInfoPage.findViewById(R.id.voteUndoBar);
+        textVoteUndoHint = stationInfoPage.findViewById(R.id.textVoteUndoHint);
+        TextView buttonVoteUndo = stationInfoPage.findViewById(R.id.buttonVoteUndo);
+        if (buttonVoteUndo != null) {
+            buttonVoteUndo.setOnClickListener(v -> {
+                if (voteUndoBarStationUuid != null) {
+                    VoteReporter.undo(requireContext(), voteUndoBarStationUuid);
+                }
+                hideVoteUndoBar();
+                updateVoteButton();
+            });
+        }
         layoutSleepTimer = stationInfoPage.findViewById(R.id.layoutSleepTimer);
         imageSleepTimerIcon = stationInfoPage.findViewById(R.id.imageSleepTimerIcon);
         textSleepTimerCountdown = stationInfoPage.findViewById(R.id.textSleepTimerCountdown);
@@ -886,7 +904,7 @@ public class FragmentPlayerFull extends Fragment {
                 }
             })) {
                 updateVoteButton();
-                VoteReporter.showUndoSnackbar(requireContext(), btnVote, station);
+                showVoteUndoBar(station);
             }
         });
 
@@ -2300,6 +2318,31 @@ public class FragmentPlayerFull extends Fragment {
                     ColorStateList.valueOf(android.graphics.Color.WHITE));
             btnFavourite.setContentDescription(requireContext().getApplicationContext().getString(R.string.detail_star));
         }
+    }
+
+    /**
+     * 显示投票撤销条：紧贴投票按钮下方，避免用户点完左上角按钮后还要去屏幕底部找提示。
+     * 与撤销窗口同时结束，10 秒后自动收起。
+     */
+    private void showVoteUndoBar(DataRadioStation station) {
+        if (voteUndoBar == null || textVoteUndoHint == null) {
+            return;
+        }
+        voteUndoBarStationUuid = station.StationUuid;
+        textVoteUndoHint.setText(getString(R.string.vote_snackbar_voted,
+                station.Name == null ? "" : station.Name));
+        voteUndoBar.setVisibility(View.VISIBLE);
+        voteUndoBar.removeCallbacks(hideVoteUndoBarTask);
+        voteUndoBar.postDelayed(hideVoteUndoBarTask, VoteReporter.UNDO_WINDOW_MS);
+    }
+
+    private void hideVoteUndoBar() {
+        if (voteUndoBar == null) {
+            return;
+        }
+        voteUndoBar.removeCallbacks(hideVoteUndoBarTask);
+        voteUndoBar.setVisibility(View.GONE);
+        voteUndoBarStationUuid = null;
     }
 
     /**

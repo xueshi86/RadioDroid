@@ -242,61 +242,34 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
                 }
             }
 
-            // 检查是否已有更新在进行中
-            boolean isAlreadyUpdating = prefs.getBoolean(KEY_IS_UPDATING, false);
             boolean isCancelled = prefs.getBoolean(KEY_UPDATE_CANCELLED, false);
-            long existingUpdateId = prefs.getLong(KEY_UPDATE_ID, 0);
-            long updateStartTime = prefs.getLong(KEY_UPDATE_START_TIME, 0);
             long cancelTimestamp = prefs.getLong("cancel_timestamp", 0);
             long currentTime = System.currentTimeMillis();
-            
-            // 如果设置了取消标志，或者取消时间戳在最近10分钟内，不恢复更新
-            if (isCancelled || (cancelTimestamp > 0 && (currentTime - cancelTimestamp) < 10 * 60 * 1000)) {
-                Log.d(TAG, "Previous update was cancelled, not resuming. isCancelled=" + isCancelled + 
-                          ", cancelTimestamp=" + cancelTimestamp + ", currentTime=" + currentTime);
-                
-                // 生成新的更新ID并重置状态
-                updateId = System.currentTimeMillis();
-                updateStartTime = System.currentTimeMillis();
-                
-                // 设置更新状态，并清除取消标志，因为我们现在开始新的更新
-                prefs.edit()
-                    .putBoolean(KEY_IS_UPDATING, true)
-                    .putLong(KEY_UPDATE_ID, updateId)
-                    .putLong(KEY_UPDATE_START_TIME, updateStartTime)
-                    .putString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(R.string.update_preparing))
-                    .putInt(KEY_PROGRESS_CURRENT, 0)
-                    .putInt(KEY_PROGRESS_TOTAL, 0)
-                    .putBoolean(KEY_UPDATE_CANCELLED, false)  // 清除取消标志
-                    .putLong("cancel_timestamp", 0)  // 清除取消时间戳
-                    .commit();
-                
-                Log.d(TAG, "Starting new update after cancelled one with ID: " + updateId + ", cleared cancel flags");
-            }
-            // 如果已有更新在进行中且开始时间在30分钟内，继续该更新
-            else if (isAlreadyUpdating && existingUpdateId > 0 && updateStartTime > 0 && 
-                (currentTime - updateStartTime) < 30 * 60 * 1000) {
-                Log.d(TAG, "Resuming existing update with ID: " + existingUpdateId);
-                updateId = existingUpdateId;
-                
-                // 不重置进度状态，继续使用现有的进度
+            boolean recentlyCancelled = isCancelled
+                    || (cancelTimestamp > 0 && (currentTime - cancelTimestamp) < 10 * 60 * 1000);
+
+            // 全量更新每次都会清空临时库，并不存在真正的断点续传；
+            // 且 UI 轮询 isUpdating() 也会把 is_updating 写为 true，不能据此判断为上次中断。
+            // 因此 Worker 每次启动都按全新更新处理，避免误报“恢复下载进度”。
+            updateId = System.currentTimeMillis();
+            long updateStartTime = System.currentTimeMillis();
+            if (recentlyCancelled) {
+                Log.d(TAG, "Previous update was cancelled, starting a new update. isCancelled=" + isCancelled
+                        + ", cancelTimestamp=" + cancelTimestamp + ", currentTime=" + currentTime);
             } else {
-                // 生成新的更新ID并重置状态
-                updateId = System.currentTimeMillis();
-                updateStartTime = System.currentTimeMillis();
-                
-                // 设置更新状态
-                prefs.edit()
-                    .putBoolean(KEY_IS_UPDATING, true)
-                    .putLong(KEY_UPDATE_ID, updateId)
-                    .putLong(KEY_UPDATE_START_TIME, updateStartTime)
-                    .putString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(R.string.progress_preparing_update))
-                    .putInt(KEY_PROGRESS_CURRENT, 0)
-                    .putInt(KEY_PROGRESS_TOTAL, 0)
-                    .commit();
-                
                 Log.d(TAG, "Starting new update with ID: " + updateId);
             }
+            prefs.edit()
+                    .putBoolean(KEY_IS_UPDATING, true)
+                    .putLong(KEY_UPDATE_ID, updateId)
+                    .putLong(KEY_UPDATE_START_TIME, updateStartTime)
+                    .putString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(
+                            recentlyCancelled ? R.string.update_preparing : R.string.progress_preparing_update))
+                    .putInt(KEY_PROGRESS_CURRENT, 0)
+                    .putInt(KEY_PROGRESS_TOTAL, 0)
+                    .putBoolean(KEY_UPDATE_CANCELLED, false)
+                    .putLong("cancel_timestamp", 0)
+                    .commit();
             
             // 设置为前台服务，确保应用在后台时也能继续更新
             ForegroundInfo foregroundInfo = createForegroundInfo(
@@ -308,50 +281,10 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
             Log.d(TAG, "Set foreground service to ensure background updates continue");
             
             try {
-                // 检查是否是恢复的更新任务
-                boolean isResuming = isAlreadyUpdating && existingUpdateId > 0;
-                
-                // 如果是最近取消的更新（10分钟内），不使用恢复模式
-                if (isCancelled || (cancelTimestamp > 0 && (currentTime - cancelTimestamp) < 10 * 60 * 1000)) {
-                    Log.d(TAG, "Detected recent cancellation, forcing new update instead of resume");
-                    isResuming = false;
-                    
-                    // 不在这里清除取消标志，等到真正开始新更新时再清除
-                }
-                
-                if (isResuming) {
-                    Log.d(TAG, "Resuming existing update with ID: " + existingUpdateId);
-                    updateId = existingUpdateId;
-                    
-                    // 恢复进度信息
-                    String lastProgressMessage = prefs.getString(KEY_PROGRESS_MESSAGE, getApplicationContext().getString(R.string.progress_resuming_update));
-                    int lastProgressCurrent = prefs.getInt(KEY_PROGRESS_CURRENT, 0);
-                    int lastProgressTotal = prefs.getInt(KEY_PROGRESS_TOTAL, 0);
-                    
-                    // 通知进度恢复
-                    onProgress(lastProgressMessage, lastProgressCurrent, lastProgressTotal);
-                } else {
-                    Log.d(TAG, "Starting new update with ID: " + updateId);
-                    
-                    // 在真正开始新更新时，清除取消标志
-                    if (isCancelled || (cancelTimestamp > 0 && (currentTime - cancelTimestamp) < 10 * 60 * 1000)) {
-                        prefs.edit()
-                            .putBoolean(KEY_UPDATE_CANCELLED, false)
-                            .putLong("cancel_timestamp", 0)
-                            .commit();
-                        Log.d(TAG, "Cleared cancellation flags for new update");
-                    }
-                }
-                
-                // 执行数据库更新，根据是否是恢复模式传递相应参数
-                if (isResuming) {
-                    repository.syncAllStationsFromNetworkInternal(getApplicationContext(), this, true);
-                } else {
-                    // 清空临时数据库，确保全新开始
-                    repository.clearTempDatabase();
-                    Log.d(TAG, "Cleared temporary database for new update");
-                    repository.syncAllStationsFromNetworkInternal(getApplicationContext(), this, false);
-                }
+                // 清空临时数据库，确保全新开始
+                repository.clearTempDatabase();
+                Log.d(TAG, "Cleared temporary database for new update");
+                repository.syncAllStationsFromNetworkInternal(getApplicationContext(), this);
                 Log.d(TAG, "Database update completed successfully");
                 
                 // 清除更新状态
@@ -599,7 +532,7 @@ public class DatabaseUpdateWorker extends Worker implements RadioStationReposito
                         
                         Log.d(TAG, "Found running or enqueued work, updating SharedPreferences");
                         
-                        // 更新SharedPreferences状态
+                        // 仅用于同步 UI 的“更新中”状态；Worker 不能据此判断上一次更新是否中断可续传
                         prefs.edit().putBoolean(KEY_IS_UPDATING, true).commit();
                         
                         Log.d(TAG, "Returning true - update is in progress");

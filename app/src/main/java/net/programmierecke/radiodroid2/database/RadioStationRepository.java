@@ -453,11 +453,6 @@ public class RadioStationRepository {
     
     // 内部同步方法，不使用Executor，直接在当前线程执行
     public void syncAllStationsFromNetworkInternal(Context context, SyncCallback callback) {
-        syncAllStationsFromNetworkInternal(context, callback, false);
-    }
-    
-    // 内部同步方法，支持恢复模式
-    public void syncAllStationsFromNetworkInternal(Context context, SyncCallback callback, boolean resumeMode) {
         // 添加线程信息日志
         Log.d(TAG, "Starting syncAllStationsFromNetworkInternal on thread: " + CompatUtils.threadId(Thread.currentThread()) + ", name: " + Thread.currentThread().getName());
         
@@ -610,9 +605,6 @@ public class RadioStationRepository {
         // 清空临时数据库（按国家全量下载无法断点续传，统一从空库开始，保证最终数据完整无重复）
         tempRadioStationDao.deleteAll();
         Log.d(TAG, "已清空临时数据库");
-        if (resumeMode) {
-            callback.onProgress(context.getString(R.string.progress_resuming_download), 0, totalStations);
-        }
             
             // 按国家代码下载所有电台数据。每个国家用 search 端点 limit=100000 一次拉全，
             // 覆盖目录快照遗漏的中文及非拉丁命名电台（中国、日本、韩国、俄罗斯、希腊等）。

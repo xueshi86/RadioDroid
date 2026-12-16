@@ -51,7 +51,7 @@ public class VoteReporter {
     private static final String TAG = "AMA-Vote";
 
     /** 撤销窗口时长：点击后在此时长内撤销不会产生任何网络请求 */
-    public static final long UNDO_WINDOW_MS = 5000L;
+    public static final long UNDO_WINDOW_MS = 10000L;
 
     /** 已投票电台 uuid 集合 */
     private static final String PREF_VOTED_UUIDS = "voted_station_uuids";
@@ -179,7 +179,7 @@ public class VoteReporter {
     }
 
     /**
-     * 展示「已投票 · 撤销」条，5 秒后自动收起（与上报时刻一致）。
+     * 展示「已投票 · 撤销」条，窗口结束（10 秒）时自动收起，与上报时刻一致。
      *
      * @param anyView 任意已附着到窗口的视图，内部会定位到 Activity 内容区作为锚点
      */

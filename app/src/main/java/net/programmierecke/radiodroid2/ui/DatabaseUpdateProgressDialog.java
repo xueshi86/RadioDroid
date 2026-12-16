@@ -49,7 +49,6 @@ public class DatabaseUpdateProgressDialog {
         MESSAGE_TO_RES_ID.put("正在获取电台总数", R.string.progress_getting_station_count);
         MESSAGE_TO_RES_ID.put("查询到网络数据库现存", R.string.progress_found_stations);
         MESSAGE_TO_RES_ID.put("开始更新临时数据库", R.string.progress_starting_temp_db_update);
-        MESSAGE_TO_RES_ID.put("恢复下载进度", R.string.progress_resuming_download);
         MESSAGE_TO_RES_ID.put("正在处理下载的数据", R.string.progress_processing_data);
         MESSAGE_TO_RES_ID.put("正在读取临时数据库", R.string.progress_reading_temp_db);
         MESSAGE_TO_RES_ID.put("正在验证数据完整性", R.string.progress_validating_data);
@@ -68,7 +67,6 @@ public class DatabaseUpdateProgressDialog {
         MESSAGE_TO_RES_ID.put("Getting station count", R.string.progress_getting_station_count);
         MESSAGE_TO_RES_ID.put("Found", R.string.progress_found_stations);
         MESSAGE_TO_RES_ID.put("Starting temporary database update", R.string.progress_starting_temp_db_update);
-        MESSAGE_TO_RES_ID.put("Resuming download progress", R.string.progress_resuming_download);
         MESSAGE_TO_RES_ID.put("Processing downloaded data", R.string.progress_processing_data);
         MESSAGE_TO_RES_ID.put("Reading temporary database", R.string.progress_reading_temp_db);
         MESSAGE_TO_RES_ID.put("Validating data integrity", R.string.progress_validating_data);
@@ -89,7 +87,6 @@ public class DatabaseUpdateProgressDialog {
         MESSAGE_TO_RES_ID.put("Получение количества станций", R.string.progress_getting_station_count);
         MESSAGE_TO_RES_ID.put("Найдено", R.string.progress_found_stations);
         MESSAGE_TO_RES_ID.put("Начинаем обновление временной базы данных", R.string.progress_starting_temp_db_update);
-        MESSAGE_TO_RES_ID.put("Возобновление загрузки", R.string.progress_resuming_download);
         MESSAGE_TO_RES_ID.put("Обработка загруженных данных", R.string.progress_processing_data);
         MESSAGE_TO_RES_ID.put("Чтение временной базы данных", R.string.progress_reading_temp_db);
         MESSAGE_TO_RES_ID.put("Проверка целостности данных", R.string.progress_validating_data);

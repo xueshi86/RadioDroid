@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Nombre</string>
-    <string name="detail_tags">Etiquetas</string>
-    <string name="detail_country">País</string>
-    <string name="detail_create_shortcut">Agregar a la pantalla de inicio</string>
-    <string name="detail_shortcut_requested">Solicitando agregar acceso directo a la pantalla de inicio</string>
-    <string name="detail_language">Idioma</string>
     <string name="detail_weblink">Enlace web</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="detail_play">Reproducir</string>
@@ -76,9 +70,6 @@
     
 
     
-    <string name="sleep_timer_title">Parar la reproducción tras el minuto seleccionado</string>
-    <string name="sleep_timer_apply">Aplicar</string>
-    <string name="sleep_timer_clear">Borrar</string>
     <string name="sleep_timer_status_running">Temporizador activo · Se detiene a las %1$s</string>
     <string name="sleep_timer_status_preview">Se detendrá a las %1$s · Toca Iniciar temporizador</string>
     <string name="sleep_timer_status_cancelled">Temporizador cancelado</string>
@@ -94,7 +85,6 @@
 
     <string name="nav_item_save_playlist">Guardar en lista de reproducción</string>
     <string name="nav_item_load_playlist">Cargar desde lista de reproducción</string>
-    <string name="nav_item_save_history_playlist">Exportar historial como lista de reproducción</string>
     
     
     
@@ -108,9 +98,6 @@
     <string name="notify_save_playlist_now">Exportando a %1$s&#47;%2$s, por favor, espera.</string>
     <string name="notify_save_playlist_ok">Exportado a %1$s&#47;%2$s correctamente</string>
 
-    <string name="searchpreference_clear_history">Limpiar historial</string>
-    <string name="searchpreference_no_results">No hay resultados</string>
-    <string name="searchpreference_search">Buscar…</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme_selection_title">Tema</string>
     <string name="settings_theme_preset_title">Esquema de color</string>
@@ -220,7 +207,6 @@
     <string name="settings_close_when_noisy_summary">Cerrar automáticamente la aplicación cuando se desconectan los auriculares con cable (requiere pausar al desconectar auriculares con cable)</string>
     <string name="settings_bluetooth_connect_permission">Permiso de dispositivos cercanos</string>
     <string name="settings_bluetooth_connect_permission_summary">Necesario para detectar conexiones de auriculares Bluetooth (permiso \"Dispositivos cercanos\"). Sin él, las funciones de desconexión/conexión Bluetooth no funcionarán.</string>
-    <string name="settings_bluetooth_connect_permission_not_needed">No requerido en esta versión de Android</string>
     <string name="settings_bluetooth_connect_permission_denied">Permiso denegado. Las funciones de desconexión/conexión Bluetooth no están disponibles.</string>
     <string name="settings_pause_on_bluetooth_disconnect">Pausar al desconectar Bluetooth</string>
     <string name="settings_pause_on_bluetooth_disconnect_summary">Pausar automáticamente la reproducción cuando se desconecta un dispositivo de audio Bluetooth</string>
@@ -266,7 +252,6 @@
     <string name="notify_deleted_favorites">Los favoritos han sido borrados.</string>
     <string name="notify_deleted_history">El historial ha sido borrado.</string>
 
-    <string name="notify_open_link_failure">No se encontró aplicación para abrir el enlace</string>
 
     <string name="notify_station_removed_from_list">1 borrada</string>
     <string name="action_station_removed_from_list_undo">DESHACER</string>
@@ -296,8 +281,6 @@
 
     <string name="alert_press_back_to_exit">Presiona atrás una vez más para salir</string>
 
-    <string name="error_stream_url">La dirección de la emisora ya no es válida</string>
-    <string name="error_caching_stream">No se pudieron leer los datos de reproducción</string>
     <string name="error_play_stream">Esta emisora no está disponible</string>
     <string name="error_stream_reconnect_timeout">La conexión con la emisora se interrumpió</string>
     <string name="error_sync_timeout">La actualización tardó demasiado, inténtalo de nuevo</string>
@@ -305,7 +288,6 @@
 
     <string name="error_grant_audiofocus">Otra aplicación está reproduciendo sonido</string>
 
-    <string name="error_no_equalizer_found">No hay ecualizador disponible en este dispositivo</string>
     <string name="equalizer_enabled">Activar ecualizador</string>
     <string name="equalizer_bass_boost">Refuerzo de graves</string>
     <string name="equalizer_bass_boost_strength">Intensidad</string>
@@ -343,11 +325,7 @@
     <string name="equalizer_bands">Bandas de frecuencia</string>
     <string name="equalizer_not_playing">Primero inicie la reproducción de una estación para usar el ecualizador</string>
     <string name="equalizer_settings_saved_hint">La configuración surtirá efecto al iniciar la reproducción</string>
-    <string name="equalizer_init_failed">El ecualizador no es compatible con este dispositivo.</string>
-    <string name="equalizer_open_external">Abrir ecualizador del sistema</string>
-    <string name="equalizer_open_external_summary">Abrir el panel de efectos de audio del dispositivo (si está disponible)</string>
     <string name="equalizer_use_builtin">Usar ecualizador integrado</string>
-    <string name="equalizer_no_external">No se encontró ecualizador del sistema. Usando ecualizador integrado.</string>
 
     
     
@@ -373,13 +351,10 @@
     <string name="image_button_delete">Borrar</string>
     <string name="image_button_more">Más</string>
     <string name="image_button_less">Menos</string>
-    <string name="image_button_repeat">Repetir</string>
-    <string name="image_button_dont_repeat">No repetir</string>
     <string name="icon_click_trend_decreasing">Popularidad decreciente</string>
     <string name="icon_click_trend_increasing">Popularidad creciente</string>
     <string name="icon_click_trend_stable">Popularidad estable</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="action_play_to_device">Reproducir en dispositivo</string>
     <string name="cast_session_row_title">Transmitiendo</string>
     <string name="dlna_play_failed">No se puede reproducir en este altavoz</string>
@@ -449,17 +424,11 @@
     <string name="install_policy_message">Esta aplicación no está registrada en el programa de verificación de desarrolladores de Google. A partir de 2027, en dispositivos Android certificados con servicios de Google, instalar o actualizar esta aplicación desde GitHub u otras fuentes externas puede bloquearse con un aviso de “desarrollador no verificado”.\n\nSe recomienda completar una sola vez la siguiente configuración en cada dispositivo:\n1. Active las opciones de desarrollador (normalmente en Ajustes → Acerca del teléfono → toque 7 veces “Número de compilación”);\n2. En las opciones de desarrollador, active “Permitir instalación de aplicaciones no verificadas”, reinicie y espere unas 24 horas según las indicaciones;\n3. Vuelva al interruptor y elija “Permitir siempre”.\n\nDespués de eso, las instalaciones y actualizaciones funcionarán como antes. No desinstale la aplicación sin necesidad: volver a instalarla requiere repetir todos los pasos.\n\nTambién puede instalarla mediante adb desde un ordenador o usar herramientas comunitarias como Shizuku (véase la guía de instalación en la página del proyecto en GitHub).</string>
     <string name="install_policy_open_guide">Abrir la guía de instalación</string>
     <string name="update_download_complete_hint">Nota: desde 2027, algunos dispositivos pueden bloquear la instalación por la comprobación de “desarrollador no verificado”. Consulte Ajustes → Información de instalación (desde 2027).</string>
-    <string name="update_apk_missing">El APK descargado ya no existe. Vuelva a descargar la actualización</string>
-    <string name="update_allow_unknown_sources">Permita que RadioDroid instale aplicaciones desconocidas y vuelva a pulsar Instalar</string>
     <string name="update_download_failed">Error al descargar la actualización</string>
-    <string name="update_open_installer_failed">No se puede abrir el instalador. Instale el APK manualmente</string>
-    <string name="update_release_notes">Notas de la versión</string>
     <string name="notification_channel_app_update_name">Actualizaciones de la app</string>
     <string name="notification_channel_app_update_description">Notificaciones sobre nuevas versiones y descargas de actualizaciones</string>
     <string name="notification_channel_app_update_progress_name">Progreso de descarga de la actualización</string>
 
-    <string name="description_btn_skip_to_next">Saltar al siguiente</string>
-    <string name="description_btn_skip_to_previous">Saltar al anterior</string>
 
     <string name="description_btn_setup_alarm">Establecer alarma</string>
 
@@ -472,7 +441,6 @@
     <string name="language_russian">Русский</string>
     <string name="language_french">Français</string>
     <string name="language_italian">Italiano</string>
-    <string name="language_brazilian_portuguese">Português (Brasil)</string>
 
     <string-array name="weekdays">
         <item>D</item>
@@ -489,11 +457,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Usando datos móviles</string>
-    <string name="alert_metered_connection_message">La actualización usará datos móviles. ¿Continuar?</string>
     
     
-    <string name="refresh">Recargar</string>
 
     <string name="alarm_backup">Alarma alternativa</string>
     <string name="alarm_no_history_auto_pick">Sin historial de reproducción. Se ha seleccionado automáticamente la primera emisora disponible como alarma. La alarma se guardará y reproducirá con normalidad.</string>
@@ -505,7 +470,6 @@
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     
     <string name="empty_database_title">La base de datos local está vacía</string>
@@ -513,24 +477,8 @@
     <string name="empty_database_button">Actualizar base de datos local</string>
     <string name="empty_database_icon_desc">Icono de base de datos vacía</string>
     <string name="error_checking_database">Error al comprobar la base de datos local</string>
-    <string name="error_no_valid_stations_in_db">Aún no hay emisoras en la base de datos local, actualiza primero la base de datos</string>
-    <string name="error_no_stations_in_db">Aún no hay emisoras en la base de datos local, actualiza primero la base de datos</string>
-    <string name="error_no_valid_stations_data">Aún no hay emisoras en la base de datos local</string>
-    <string name="error_no_stations_data">Aún no hay emisoras en la base de datos local</string>
-    <string name="error_repository_not_initialized">La aplicación no se inició bien, vuelve a abrirla</string>
     <string name="no_recently_updated_stations">No se encontraron estaciones actualizadas recientemente</string>
     <string name="db_update_incomplete_hint">La actualización de la base de datos puede estar incompleta, intente actualizar la base de datos local en la configuración</string>
-    <string name="error_context_not_available">La aplicación no se inició bien, vuelve a abrirla</string>
-    <string name="error_activity_not_available">La aplicación no se inició bien, vuelve a abrirla</string>
-    <string name="error_no_valid_stations_found">No se encontraron estaciones válidas</string>
-    <string name="error_no_matching_stations">No se encontraron estaciones coincidentes</string>
-    <string name="loading_all_stations_fallback">No se encontraron estaciones para el idioma(%1$s), cargando todas las estaciones…</string>
-    <string name="loading_all_stations_country_fallback">No se encontraron estaciones para el país(%1$s), cargando todas las estaciones…</string>
-    <string name="error_adapter_not_initialized">La página no se pudo cargar, vuelve a abrir la aplicación</string>
-    <string name="error_displaying_data">Error al cargar, inténtalo de nuevo</string>
-    <string name="error_search_keyword_required">Ingrese una palabra clave de búsqueda</string>
-    <string name="error_during_search">Error en la búsqueda</string>
-    <string name="error_processing_search_results">Error en la búsqueda</string>
     <string name="error_no_valid_top_click_data">Aún no hay datos de emisoras populares</string>
     <string name="error_no_top_click_data">Aún no hay datos de emisoras populares</string>
     <string name="error_no_valid_top_vote_data">Aún no hay datos del ranking de votos</string>
@@ -543,11 +491,9 @@
     <string name="content_desc_no_station_selected">Ninguna estación seleccionada</string>
     <string name="content_desc_listening_station">Escuchando la estación %1$s</string>
     <string name="db_status_summary">Última actualización: %1$s, Cantidad de estaciones: %2$d</string>
-    <string name="db_status_never_updated">La base de datos aún no ha sido actualizada</string>
     <string name="db_status_error">No se pudo obtener el estado</string>
     <string name="export_type_file">Archivo</string>
 
-    <string name="error_creating_shortcut">No se pudo crear el acceso directo en la pantalla de inicio</string>
     <string name="action_retry">Reintentar</string>
     <string name="error_loading_data">Error al cargar, inténtalo de nuevo</string>
 
@@ -567,9 +513,6 @@
     <string name="now_playing_all_unknown">Reproduciendo música, artista y pista desconocidos</string>
     <string name="now_playing_stream">Reproduciendo ahora: %s</string>
 
-    <string name="sleep_timer_set_title">Establecer temporizador de sueño (minutos)</string>
-    <string name="sleep_timer_minutes_label">minutos</string>
-    <string name="sleep_timer_hint">Introduzca minutos entre 1 y 99</string>
 
     <string name="action_random_play">Reproducción aleatoria</string>
 
@@ -645,7 +588,6 @@ Esto sobrescribirá la base de datos principal actual, asegúrese de haber reali
     
     
 
-    <string name="no_results_message">No se encontraron categorías de %s, actualiza la base de datos</string>
 
     <string name="startup_show_player">Mostrar historial de pistas</string>
 
@@ -678,8 +620,6 @@ Esto sobrescribirá la base de datos principal actual, asegúrese de haber reali
     <string name="sort_by_recent">Ordenar por recientes</string>
     <string name="sort_by_default">Orden predeterminado</string>
     <string name="action_sort">Ordenar</string>
-    <string name="sort_ascending">Ascendente ↑</string>
-    <string name="sort_descending">Descendente ↓</string>
 
     <string name="station_detail_deleted_on_server">ELIMINADA</string>
 
@@ -712,16 +652,13 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="export_database_empty">El archivo de la base de datos principal está vacío y no se puede exportar</string>
 
     <string name="progress_preparing_update">Preparando actualización...</string>
-    <string name="progress_resuming_update">Reanudando actualización...</string>
     <string name="progress_downloading_stations">Descargando datos de estaciones</string>
     
     
     <string name="update_failed">Error en la actualización</string>
-    <string name="update_failed_toast">Error en la actualización de la base de datos. Compruebe su conexión e inténtelo de nuevo.</string>
     <string name="update_failed_message">Error al actualizar</string>
     <string name="progress_stalled">El progreso de la actualización se ha estancado, intentando recuperar...</string>
     <string name="progress_downloading_data">Descargando datos de estaciones</string>
-    <string name="progress_system_paused"> (puede estar en pausa por el sistema)</string>
     <string name="update_dialog_title">Actualizar base de datos de radio</string>
     <string name="update_cancelled">Actualización cancelada</string>
     <string name="update_system_paused">Actualización en pausa por el sistema, esperando para reanudar...</string>
@@ -739,7 +676,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="progress_getting_station_count">Obteniendo cantidad de estaciones</string>
     <string name="progress_found_stations">Se encontraron %d estaciones en la base de datos de red</string>
     <string name="progress_starting_temp_db_update">Iniciando actualización de base de datos temporal</string>
-    <string name="progress_resuming_download">Reanudando progreso de descarga</string>
     <string name="progress_processing_data">Procesando datos descargados...</string>
     <string name="progress_reading_temp_db">Leyendo base de datos temporal...</string>
     <string name="progress_validating_data">Validando integridad de datos...</string>
@@ -775,7 +711,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="error_no_stations_found">No se encontraron emisoras</string>
     <string name="error_sync_failed">Error al actualizar</string>
     <string name="error_network_check_failed">Error en la comprobación de red</string>
-    <string name="error_no_servers_available">No se pudo conectar a la base de datos de radios</string>
 
     <string name="warning_no_network_trying_resume">Sin red. La reproducción se reanudará automáticamente al conectar.</string>
     <string name="recording_delete_title">Eliminar grabación</string>
@@ -811,12 +746,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="update_failed_db_migration">Error al actualizar: versión de base de datos incompatible. La base de datos se reconstruirá automáticamente en la próxima actualización.</string>
     <string name="update_failed_network">Error al actualizar: fallo de conexión de red. Comprueba tu red.</string>
     <string name="update_failed_storage">Error al actualizar: no hay espacio suficiente en el teléfono. Libera espacio e inténtalo de nuevo.</string>
-    <string name="update_network_unavailable_warning">No se puede conectar al servidor de directorio de radios. Compruebe su conexión de red e inténtelo más tarde.</string>
-    <string name="update_network_unstable_title">Red inestable</string>
-    <string name="update_network_unstable_warning">La red va lenta, la actualización puede fallar. Se recomienda cambiar a otra red e intentarlo de nuevo.</string>
-    <string name="update_network_continue_anyway">Continuar de todos modos</string>
-    <string name="update_network_cancel">Cancelar</string>
-    <string name="update_network_error_warning">La red es inestable, la actualización puede fallar. ¿Deseas continuar?</string>
 
     <!-- Buffer strategy -->
 
@@ -853,11 +782,10 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_report_stats_summary">%1$d clics enviados · %2$d emisoras votadas</string>
     <string name="action_vote">Votar por esta emisora</string>
     <string name="action_voted">Votada</string>
-    <string name="vote_success">Voto registrado: gracias por apoyar el ranking de la comunidad</string>
     <string name="vote_failed">No se pudo votar, comprueba la red</string>
     <string name="vote_already">Ya has votado por esta emisora</string>
     <string name="vote_disabled">El envío a la comunidad está desactivado; actívalo en Ajustes → Interacción</string>
-    <string name="vote_snackbar_voted">Votado por %1$s</string>
+    <string name="vote_snackbar_voted">Votado por %1$s. No se puede deshacer tras 10 segundos</string>
     <string name="vote_undo">Deshacer</string>
     <string name="update_completed_incremental">Actualización incremental completada</string>
     <string name="progress_incremental_update">Actualización incremental: sincronizando cambios</string>
@@ -926,7 +854,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_import_success">Se importaron %1$d ajustes</string>
     <string name="settings_import_failed">No se pudieron importar los ajustes</string>
     <string name="settings_import_invalid">No es un archivo de copia de seguridad de ajustes válido</string>
-    <string name="settings_import_restart_prompt">¿Reiniciar la aplicación ahora para aplicar los ajustes importados (tema, idioma, diseño, etc.)?</string>
     <string name="settings_import_restart_now">Reiniciar ahora</string>
     <string name="settings_import_restart_later">Más tarde</string>
     <string name="webdav_connectivity_checking">%1$s · Comprobando conexión</string>
@@ -939,7 +866,6 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="webdav_http_warning">HTTP transmite credenciales sin cifrar; se recomienda HTTPS</string>
     <string name="webdav_result_backup_success">Copia de seguridad realizada correctamente</string>
     <string name="webdav_result_restore_success">Restauración realizada correctamente</string>
-    <string name="webdav_result_failed">Error</string>
     <string name="webdav_result_pending">Pendiente de confirmación</string>
     <string name="webdav_result_canceled">Cancelado</string>
     <string name="webdav_restore_failed">Error al restaurar la base de datos; se conservó la base de datos original</string>
@@ -1041,4 +967,5 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_network_indicator_pulse">Icono con respiración</string>
     <string name="settings_network_indicator_pulse_desc_on">El icono se atenúa suavemente cuando la red está ocupada o almacenando en búfer</string>
     <string name="settings_network_indicator_pulse_desc_off">El icono permanece fijo, sin pulsar</string>
+    <string name="external_play_station_not_found">No se puede reproducir: la emisora no está en favoritos ni en el historial</string>
 </resources>

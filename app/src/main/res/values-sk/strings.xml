@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Názov</string>
-    <string name="detail_tags">Značky</string>
-    <string name="detail_country">Krajina</string>
-    <string name="detail_language">Jazyk</string>
     <string name="detail_weblink">URL Adresa</string>
     <string name="detail_play">Prehrať</string>
     <string name="detail_pause">Pozastaviť</string>
@@ -46,9 +42,6 @@
     
 
     
-    <string name="sleep_timer_title">Koľko minút do automatického zastavenia</string>
-    <string name="sleep_timer_apply">Použiť</string>
-    <string name="sleep_timer_clear">Vynulovať</string>
     <string name="nav_item_add_sleep">Časovač zaspávania</string>
 
     <string name="settings_theme_selection_title">Vzhľad</string>
@@ -147,14 +140,11 @@
 
     <string name="alert_press_back_to_exit">Ukončíte opätovným stlačením tlačidla Späť</string>
 
-    <string name="error_stream_url">Vyskytol sa problém s URL adresou streamu</string>
-    <string name="error_caching_stream">Vyskytol sa problém pri ukladaní streamu do vyrovnávacej pamäte</string>
     <string name="error_play_stream">Nie je možné prehrať stream</string>
     <string name="error_stream_reconnect_timeout">Nie je možné znovu sa pripojiť ku streamu: časový limit uplynul</string>
 
     <string name="error_grant_audiofocus">Systém odmietol žiadosť o audio fokus</string>
 
-    <string name="error_no_equalizer_found">Nie je možné nájsť žiadnu aplikáciu ekvalizér!</string>
 
     
     
@@ -174,8 +164,6 @@
     <string name="image_button_delete">Odstrániť</string>
     <string name="image_button_more">Viac</string>
     <string name="image_button_less">Menej</string>
-    <string name="image_button_repeat">Opakovať</string>
-    <string name="image_button_dont_repeat">Neopakovať</string>
     <string name="icon_click_trend_decreasing">Klesajúca popularita</string>
     <string name="icon_click_trend_increasing">Stúpajúca popularita</string>
     <string name="icon_click_trend_stable">Stabilná popularita</string>
@@ -196,6 +184,5 @@
 
     
     
-    <string name="refresh">Obnoviť</string>
     <string name="alarm_fade_invalid_range">Počiatočná hlasitosť musí byť nižšia ako cieľová</string>
 </resources>

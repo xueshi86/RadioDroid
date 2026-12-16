@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="detail_name">Nimi</string>
-    <string name="detail_tags">Tunnisteet</string>
-    <string name="detail_country">Maa</string>
-    <string name="detail_language">Kieli</string>
     <string name="detail_weblink">Kotisivu</string>
     <string name="detail_play">Toista</string>
     <string name="detail_stop">Pysäytä</string>
@@ -58,8 +54,6 @@
 
     <string name="notify_play">Toistetaan</string>
 
-    <string name="error_stream_url">Ongelma URL-osoitteen avaamisessa</string>
-    <string name="error_caching_stream">Ongelma suoratoiston puskuroinnissa</string>
     <string name="error_play_stream">Suoratoistoa ei voida avata</string>
 
     <string name="error_grant_audiofocus">Järjestelmä ei sallinut äänikanavan kohdennuspyyntöä.</string>

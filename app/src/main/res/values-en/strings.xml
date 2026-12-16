@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Name</string>
-    <string name="detail_tags">Tags</string>
-    <string name="detail_country">Country</string>
-    <string name="detail_create_shortcut">Add to home screen</string>
-    <string name="detail_language">Language</string>
     <string name="detail_weblink">Weblink</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="detail_play">Play</string>
@@ -69,9 +64,6 @@
     
 
     
-    <string name="sleep_timer_title">Stop playing after the selected minute</string>
-    <string name="sleep_timer_apply">Apply</string>
-    <string name="sleep_timer_clear">Clear</string>
     <string name="sleep_timer_status_running">Timer running · Stop at %1$s</string>
     <string name="sleep_timer_status_preview">Stop at %1$s · Tap Start timer</string>
     <string name="sleep_timer_status_cancelled">Timer cancelled</string>
@@ -87,7 +79,6 @@
 
     <string name="nav_item_save_playlist">Export favorites as playlist</string>
     <string name="nav_item_load_playlist">Import favorites from playlist</string>
-    <string name="nav_item_save_history_playlist">Export history as playlist</string>
     
     
     
@@ -102,9 +93,6 @@
     <string name="notify_save_playlist_ok">Exported to %1$s&#47;%2$s successfully</string>
     
 
-    <string name="searchpreference_clear_history">Clear history</string>
-    <string name="searchpreference_no_results">No results</string>
-    <string name="searchpreference_search">Search…</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_local_database_update">Local Database Update</string>
     <string name="settings_update_local_database">Update Local Database</string>
@@ -261,7 +249,6 @@
     <string name="notify_deleted_favorites">The favorites have been deleted</string>
     <string name="notify_deleted_history">The history has been deleted</string>
 
-    <string name="notify_open_link_failure">No application found to open the link</string>
 
     <string name="notify_station_removed_from_list">1 Removed</string>
     <string name="action_station_removed_from_list_undo">UNDO</string>
@@ -289,8 +276,6 @@
 
     <string name="alert_press_back_to_exit">Press back once more to exit</string>
 
-    <string name="error_stream_url">Stream URL problem</string>
-    <string name="error_caching_stream">Stream caching problem</string>
     <string name="error_play_stream">Unable to play stream</string>
     <string name="error_stream_reconnect_timeout">Unable to reconnect to the stream: timeout</string>
     <string name="warning_no_network_trying_resume">No network connection. Trying to resume when connection is back.</string>
@@ -300,7 +285,6 @@
     <string name="error_permission_denied">Permission denied</string>
     <string name="error_grant_audiofocus">Request for audio focus was not granted by the system</string>
 
-    <string name="error_no_equalizer_found">No equalizer app found</string>
     <string name="equalizer_enabled">Enable Equalizer</string>
     <string name="equalizer_bass_boost">Bass Boost</string>
     <string name="equalizer_bass_boost_strength">Strength</string>
@@ -338,11 +322,7 @@
     <string name="equalizer_bands">Frequency Bands</string>
     <string name="equalizer_not_playing">Start playing a station first to use the equalizer</string>
     <string name="equalizer_settings_saved_hint">Settings will take effect when playback starts</string>
-    <string name="equalizer_init_failed">Failed to initialize equalizer. Your device may not support this feature.</string>
-    <string name="equalizer_open_external">Open System Equalizer</string>
-    <string name="equalizer_open_external_summary">Open your device\'s built-in audio effect panel (if available)</string>
     <string name="equalizer_use_builtin">Use Built-in Equalizer</string>
-    <string name="equalizer_no_external">No system equalizer found. Using built-in equalizer.</string>
     <string name="sort_by_none">Custom Order</string>
     <string name="sort_by_name">Sort by Name</string>
     <string name="sort_by_click_count">Sort by Popularity</string>
@@ -384,13 +364,10 @@
     <string name="image_button_delete">Delete</string>
     <string name="image_button_more">More</string>
     <string name="image_button_less">Less</string>
-    <string name="image_button_repeat">Repeat</string>
-    <string name="image_button_dont_repeat">Do not repeat</string>
     <string name="icon_click_trend_decreasing">Popularity decreasing</string>
     <string name="icon_click_trend_increasing">Popularity increasing</string>
     <string name="icon_click_trend_stable">Popularity stable</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="action_play_to_device">Play on device</string>
     <string name="cast_session_row_title">Casting</string>
     <string name="dlna_play_failed">Unable to play on this speaker</string>
@@ -466,17 +443,11 @@
     <string name="install_policy_message">This app is not registered with Google’s developer verification program. Starting in 2027, on Android devices certified with Google services, installing or updating this app from GitHub or other outside sources may be blocked with an “unverified developer” warning.\n\nIt is recommended to complete the following one-time setup on each device:\n1. Enable Developer options (usually in Settings → About phone → tap Build number 7 times);\n2. In Developer options, turn on “Allow installation of unverified apps”, then reboot and wait about 24 hours as prompted;\n3. Return to that toggle and choose “Allow permanently”.\n\nAfter that, installs and updates work as before. Do not uninstall the app casually — reinstalling requires going through the above steps again.\n\nAlternatively, install via adb from a computer, or use community tools such as Shizuku (see the install notes on the GitHub project page).</string>
     <string name="install_policy_open_guide">Open install notes</string>
     <string name="update_download_complete_hint">Note: from 2027, some devices may block the installation due to the “unverified developer” check. Open Settings → Install policy info (from 2027) for how to handle it.</string>
-    <string name="update_apk_missing">The downloaded APK is no longer available. Please download the update again</string>
-    <string name="update_allow_unknown_sources">Allow RadioDroid to install unknown apps, then tap Install again</string>
     <string name="update_download_failed">Update download failed</string>
-    <string name="update_open_installer_failed">Cannot open the installer. Please install the APK manually</string>
-    <string name="update_release_notes">Release notes</string>
     <string name="notification_channel_app_update_name">App updates</string>
     <string name="notification_channel_app_update_description">Notifications about new app versions and update downloads</string>
     <string name="notification_channel_app_update_progress_name">Update download progress</string>
 
-    <string name="description_btn_skip_to_next">Skip to next</string>
-    <string name="description_btn_skip_to_previous">Skip to previous</string>
 
     <string name="description_btn_setup_alarm">Set alarm</string>
 
@@ -495,11 +466,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Metered connection detected</string>
-    <string name="alert_metered_connection_message">Metered connection may incur additional charges, press \'OK\' to continue.</string>
     
     
-    <string name="refresh">Refresh</string>
 
     <string name="alarm_backup">Alternative Alarm</string>
     <string name="alarm_no_history_auto_pick">No playback history. Auto-selected the first playable station as the alarm. The alarm will be saved and play normally.</string>
@@ -512,14 +480,12 @@
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     
     <string name="empty_database_message">Local database is empty, please update the local database in settings first</string>
     <string name="empty_database_title">Local Database is Empty</string>
     <string name="empty_database_button">Update Local Database</string>
     <string name="empty_database_icon_desc">Empty database icon</string>
-    <string name="no_results_message">No %s categories found, database update may be incomplete, please try updating the local database in settings</string>
     
     <string name="settings_language">Interface Language</string>
     
@@ -530,7 +496,6 @@
     <string name="language_russian">Russian</string>
     <string name="language_french">French</string>
     <string name="language_italian">Italian</string>
-    <string name="language_brazilian_portuguese">Português (Brasil)</string>
     <string name="language_german">German</string>
     <string name="language_greek">Greek</string>
     
@@ -547,24 +512,8 @@
     <string name="multi_search_collapse_filters">Collapse Filters</string>
     
     <string name="error_checking_database">Error checking local database: %1$s</string>
-    <string name="error_no_valid_stations_in_db">No valid station data found in local database, please try updating the local database</string>
-    <string name="error_no_stations_in_db">No stations found in local database, please try updating the local database</string>
-    <string name="error_no_valid_stations_data">No valid station data in local database</string>
-    <string name="error_no_stations_data">No station data in local database</string>
-    <string name="error_repository_not_initialized">Data repository not initialized, please restart the app</string>
     <string name="no_recently_updated_stations">No recently updated stations found</string>
     <string name="db_update_incomplete_hint">Database update may be incomplete, please try updating the local database in settings</string>
-    <string name="error_context_not_available">Application context not available, please restart the app</string>
-    <string name="error_activity_not_available">Activity not available, please restart the app</string>
-    <string name="error_no_valid_stations_found">No valid stations found</string>
-    <string name="error_no_matching_stations">No matching stations found</string>
-    <string name="loading_all_stations_fallback">No stations found for language(%1$s), loading all stations…</string>
-    <string name="loading_all_stations_country_fallback">No stations found for country(%1$s), loading all stations…</string>
-    <string name="error_adapter_not_initialized">Adapter not initialized, please restart the app</string>
-    <string name="error_displaying_data">Error displaying data, please try again</string>
-    <string name="error_search_keyword_required">Please enter a search keyword</string>
-    <string name="error_during_search">Error during search: %1$s</string>
-    <string name="error_processing_search_results">Error processing search results: %1$s</string>
     <string name="error_no_valid_top_click_data">No valid top click data found</string>
     <string name="error_no_top_click_data">No top click data found</string>
     <string name="error_no_valid_top_vote_data">No valid top vote data found</string>
@@ -577,7 +526,6 @@
     <string name="content_desc_no_station_selected">No station selected</string>
     <string name="content_desc_listening_station">Listening to %1$s station</string>
     <string name="db_status_summary">Last updated: %1$s, Station count: %2$d</string>
-    <string name="db_status_never_updated">Database not yet updated</string>
     <string name="db_status_error">Failed to get status: %1$s</string>
     <string name="export_type_file">File</string>
     <string name="settings_clear_icon_cache">Clear icon cache</string>
@@ -646,7 +594,6 @@
     <string name="settings_import_success">Imported %1$d settings</string>
     <string name="settings_import_failed">Failed to import settings: %1$s</string>
     <string name="settings_import_invalid">Invalid settings backup file: %1$s</string>
-    <string name="settings_import_restart_prompt">Restart the app now to apply the imported settings (theme, language, layout, etc.)?</string>
     <string name="settings_import_restart_now">Restart now</string>
     <string name="settings_import_restart_later">Later</string>
     <string name="webdav_connectivity_checking">%1$s · Connectivity: checking</string>
@@ -659,7 +606,6 @@
     <string name="webdav_http_warning">HTTP transmits credentials unencrypted; HTTPS is recommended</string>
     <string name="webdav_result_backup_success">Backup successful</string>
     <string name="webdav_result_restore_success">Restore successful</string>
-    <string name="webdav_result_failed">Failed</string>
     <string name="webdav_result_pending">Awaiting confirmation</string>
     <string name="webdav_result_canceled">Canceled</string>
 
@@ -792,10 +738,8 @@ The app will automatically restart to load the new database.</string>
     <string name="context_menu_refresh_icon">Refresh icon</string>
     <string name="database_not_updated">Database Not Updated Yet</string>
     <string name="detail_equalizer_settings">Equalizer settings</string>
-    <string name="detail_shortcut_requested">Requesting to add shortcut to home screen</string>
     <string name="empty_starred_hint">Tap the star on any station to add it here</string>
     <string name="empty_starred_title">No favorites yet</string>
-    <string name="error_creating_shortcut">Failed to create shortcut</string>
     <string name="error_import_failed">Import failed: %1$s</string>
     <string name="error_import_failed_parse">Import failed: Unable to parse file</string>
     <string name="error_inc_update_aborted">Incremental update aborted abnormally. Please try again, or run a full database update.</string>
@@ -805,7 +749,6 @@ The app will automatically restart to load the new database.</string>
     <string name="error_invalid_file_format">Please select an M3U format playlist file</string>
     <string name="error_loading_data">Error loading data</string>
     <string name="error_low_battery">Very low battery (%1$d%%), please connect charger before updating database</string>
-    <string name="error_no_servers_available">No servers available</string>
     <string name="error_no_stations_found">No radio stations found</string>
     <string name="error_save_file_failed">Failed to save file: %1$s</string>
     <string name="error_server_stats_failed">Failed to get server statistics</string>
@@ -868,12 +811,9 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="progress_preparing_update">Preparing update...</string>
     <string name="progress_processing_data">Processing downloaded data...</string>
     <string name="progress_reading_temp_db">Reading temporary database...</string>
-    <string name="progress_resuming_download">Resuming download progress</string>
-    <string name="progress_resuming_update">Resuming update...</string>
     <string name="progress_stalled">Update progress stalled, trying to recover...</string>
     <string name="progress_starting_temp_db_update">Starting temporary database update</string>
     <string name="progress_switching_db">Switching to new database...</string>
-    <string name="progress_system_paused"> (may be paused by system)</string>
     <string name="progress_system_paused_suffix"> (may be paused by system)</string>
     <string name="progress_validating_data">Validating data integrity...</string>
     <string name="progress_writing_main_db">Writing to main database...</string>
@@ -901,7 +841,6 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_auto_incremental_wifi_only_on">Only auto-sync on Wi-Fi</string>
     <string name="settings_bluetooth_connect_permission">Nearby devices permission</string>
     <string name="settings_bluetooth_connect_permission_denied">Permission denied. Bluetooth disconnect/connect features are unavailable.</string>
-    <string name="settings_bluetooth_connect_permission_not_needed">Not required on this Android version</string>
     <string name="settings_bluetooth_connect_permission_summary">Required on Android 12+ to detect Bluetooth audio device connections. This permission belongs to the \"Nearby devices\" category. Without it, Bluetooth disconnect/connect features will not work.</string>
     <string name="settings_bottom_navigation_summary">When disabled, navigation falls back to the side drawer</string>
     <string name="settings_close_on_bluetooth_disconnect">Close app on Bluetooth disconnect</string>
@@ -919,11 +858,10 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_report_stats_summary">%1$d play clicks reported · %2$d stations voted for</string>
     <string name="action_vote">Vote for this station</string>
     <string name="action_voted">Voted</string>
-    <string name="vote_success">Voted — thanks for supporting the community ranking</string>
     <string name="vote_failed">Vote failed, please check your network and try again</string>
     <string name="vote_already">You already voted for this station</string>
     <string name="vote_disabled">Community reporting is off; enable it in Settings → Interaction</string>
-    <string name="vote_snackbar_voted">Voted for %1$s</string>
+    <string name="vote_snackbar_voted">Voted for %1$s — can\'t be undone after 10 seconds</string>
     <string name="vote_undo">Undo</string>
     <string name="settings_toolbar_buttons_category">Toolbar buttons</string>
     <string name="settings_toolbar_show_cast">Play on device</string>
@@ -932,11 +870,6 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_toolbar_show_sleep_timer">Sleep timer</string>
     <string name="settings_toolbar_show_sort">Sort</string>
     <string name="settings_toolbar_show_toggle_view">Toggle view</string>
-    <string name="sleep_timer_hint">Enter minutes between 1 and 99</string>
-    <string name="sleep_timer_minutes_label">minutes</string>
-    <string name="sleep_timer_set_title">Set Sleep Timer (minutes)</string>
-    <string name="sort_ascending">Ascending ↑</string>
-    <string name="sort_descending">Descending ↓</string>
     <string name="startup_show_player">Show track history</string>
     <string name="success_imported_stations">Imported %1$d stations from %2$s</string>
     <string name="unknown">Unknown</string>
@@ -950,14 +883,7 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="update_confirm_cancel_title">Cancel Update</string>
     <string name="update_confirm_replace_message">New data (%1$d stations) has fewer stations than existing data (%2$d stations), do you want to replace?</string>
     <string name="update_dialog_title">Update Radio Database</string>
-    <string name="update_failed_toast">Database update failed. Check your connection and try again.</string>
     <string name="update_interrupted_message">Database update was interrupted. Please try again or check your network connection.</string>
-    <string name="update_network_cancel">Cancel</string>
-    <string name="update_network_continue_anyway">Continue Anyway</string>
-    <string name="update_network_error_warning">Network check failed: %1$s\n\nThe update may fail. Do you want to continue?</string>
-    <string name="update_network_unavailable_warning">Unable to connect to radio browser server. Please check your network connection and try again later.</string>
-    <string name="update_network_unstable_title">Network Unstable</string>
-    <string name="update_network_unstable_warning">Network connection is slow (fastest response: %1$dms). The update may fail repeatedly. It is recommended to switch to a more stable network or try again later.</string>
     <string name="update_notification_channel_description">Shows database update progress</string>
     <string name="update_notification_channel_name">Database Update</string>
     <string name="update_preparing">Preparing...</string>
@@ -997,4 +923,5 @@ This will overwrite the current main database, please ensure you have backed up 
     <string name="settings_network_indicator_pulse">Breathing icon</string>
     <string name="settings_network_indicator_pulse_desc_on">The icon slowly fades while the network is busy or buffering</string>
     <string name="settings_network_indicator_pulse_desc_off">The icon stays steady</string>
+    <string name="external_play_station_not_found">Unable to play: the station is not in your favorites or history</string>
 </resources>

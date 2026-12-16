@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Nom</string>
-    <string name="detail_tags">Etiquetes</string>
-    <string name="detail_country">País</string>
-    <string name="detail_create_shortcut">Afegeix a pantalla d\'inici</string>
-    <string name="detail_language">Idioma</string>
     <string name="detail_weblink">Enllaç web</string>
     <string name="detail_play">Reprodueix</string>
     <string name="detail_pause">Posa en pausa</string>
@@ -51,9 +46,6 @@
     
 
     
-    <string name="sleep_timer_title">Atura la reproducció després del minut seleccionat</string>
-    <string name="sleep_timer_apply">Aplica</string>
-    <string name="sleep_timer_clear">Esborra</string>
     <string name="nav_item_add_sleep">Temporitzador</string>
 
     <string name="nav_item_save_playlist">Desa a la llista de reproducció</string>
@@ -65,9 +57,6 @@
     
     
 
-    <string name="searchpreference_clear_history">Esborra historial</string>
-    <string name="searchpreference_no_results">Sense resultats</string>
-    <string name="searchpreference_search">Cerca...</string>
     <string name="settings_appearance">Aparença</string>
     <string name="settings_theme_selection_title">Tema</string>
     <string name="theme_light">Clar</string>
@@ -170,15 +159,12 @@
 
     <string name="alert_press_back_to_exit">Torneu a prémer enrera per sortir</string>
 
-    <string name="error_stream_url">Problema amb l\'URL del flux de dades</string>
-    <string name="error_caching_stream">Problema amb la memòria cau del flux de dades</string>
     <string name="error_play_stream">No es pot reproduir el flux de dades</string>
     <string name="error_stream_reconnect_timeout">No es pot tornar a connectar al flux de dades: timeout</string>
     <string name="giving_up_resume">No s\'ha pogut reprendre la reproducció</string>
 
     <string name="error_grant_audiofocus">El sistema no ha donat reposta a la sol·licitud d\'àudio</string>
 
-    <string name="error_no_equalizer_found">No s\'ha trobat cap aplicació d\'equalització</string>
 
     
     
@@ -198,13 +184,10 @@
     <string name="image_button_delete">Suprimir</string>
     <string name="image_button_more">Més</string>
     <string name="image_button_less">Menys</string>
-    <string name="image_button_repeat">Repetició</string>
-    <string name="image_button_dont_repeat">Sense repetició</string>
     <string name="icon_click_trend_decreasing">Popularitat decreixent</string>
     <string name="icon_click_trend_increasing">Augment de la popularitat</string>
     <string name="icon_click_trend_stable">Popularitat estable</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -235,7 +218,6 @@
 
     
     
-    <string name="refresh">Actualització</string>
 
     <string name="alarm_fade_invalid_range">El volum inicial ha de ser inferior al volum objectiu</string>
 </resources>

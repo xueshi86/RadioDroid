@@ -4,10 +4,6 @@
     <string name="language_french">Französisch</string>
     <string name="language_italian">Italienisch</string>
     <string name="language_greek">Griechisch</string>
-    <string name="detail_name">Name</string>
-    <string name="detail_tags">Tags</string>
-    <string name="detail_country">Land</string>
-    <string name="detail_language">Sprache</string>
     <string name="detail_weblink">Weblink</string>
     <string name="detail_play">Abspielen</string>
     <string name="detail_stop">Stoppen</string>
@@ -61,9 +57,6 @@
     
 
     
-    <string name="sleep_timer_title">Wie viele Minuten bis zum Stop?</string>
-    <string name="sleep_timer_apply">Anwenden</string>
-    <string name="sleep_timer_clear">Löschen</string>
     <string name="sleep_timer_status_running">Timer läuft · Stopp um %1$s</string>
     <string name="sleep_timer_status_preview">Stopp um %1$s · „Timer starten“ antippen</string>
     <string name="sleep_timer_status_cancelled">Timer abgebrochen</string>
@@ -79,7 +72,6 @@
 
     <string name="nav_item_save_playlist">Favoriten als Playlist exportieren</string>
     <string name="nav_item_load_playlist">Favoriten von Playlist importieren</string>
-    <string name="nav_item_save_history_playlist">Verlauf als Playlist exportieren</string>
 
     <string name="settings_appearance">Aussehen</string>
     <string name="settings_theme_selection_title">Thema</string>
@@ -181,11 +173,7 @@
     <string name="install_policy_message">Diese App ist nicht im Entwickler-Verifizierungsprogramm von Google registriert. Ab 2027 kann die Installation oder Aktualisierung dieser App aus GitHub oder anderen externen Quellen auf Android-Geräten mit Google-Diensten durch die Warnung „nicht verifizierter Entwickler“ blockiert werden.\n\nEs wird empfohlen, die folgende einmalige Einrichtung auf jedem Gerät vorzunehmen:\n1. Entwickleroptionen aktivieren (meistens Einstellungen → Telefoninfo → 7-mal auf „Build-Nummer“ tippen);\n2. In den Entwickleroptionen „Installation nicht verifizierter Apps erlauben“ einschalten, dann wie angegeben neu starten und ca. 24 Stunden warten;\n3. Zurück zum Schalter und „Dauerhaft erlauben“ wählen.\n\nDanach funktionieren Installation und Updates wie bisher. Die App nicht leichtfertig deinstallieren – eine Neuinstallation erfordert das erneute Durchlaufen aller Schritte.\n\nAlternativ lässt sich die App per adb vom Computer installieren oder mit Community-Tools wie Shizuku (siehe Installationshinweise auf der GitHub-Projektseite).</string>
     <string name="install_policy_open_guide">Installationshinweise öffnen</string>
     <string name="update_download_complete_hint">Hinweis: Ab 2027 kann die Installation auf einigen Geräten durch die Prüfung „nicht verifizierter Entwickler“ blockiert werden. Siehe Einstellungen → Info zur Installationsrichtlinie (ab 2027).</string>
-    <string name="update_apk_missing">Die heruntergeladene APK ist nicht mehr vorhanden. Bitte laden Sie das Update erneut herunter</string>
-    <string name="update_allow_unknown_sources">Erlauben Sie RadioDroid die Installation unbekannter Apps und tippen Sie erneut auf Installieren</string>
     <string name="update_download_failed">Update-Download fehlgeschlagen</string>
-    <string name="update_open_installer_failed">Installationsprogramm kann nicht geöffnet werden. Bitte APK manuell installieren</string>
-    <string name="update_release_notes">Versionshinweise</string>
     <string name="notification_channel_app_update_name">App-Updates</string>
     <string name="notification_channel_app_update_description">Benachrichtigungen über neue Versionen und Update-Downloads</string>
     <string name="notification_channel_app_update_progress_name">Update-Downloadfortschritt</string>
@@ -225,15 +213,12 @@
 
     <string name="alert_press_back_to_exit">Drücke noch einmal, um die App zu beenden</string>
 
-    <string name="error_stream_url">Die Adresse des Senders ist nicht mehr gültig</string>
-    <string name="error_caching_stream">Wiedergabedaten konnten nicht gelesen werden</string>
     <string name="error_play_stream">Dieser Sender ist nicht verfügbar</string>
 
     <string name="error_record_not_playing">Spiele zuerst einen Sender ab und starte dann die Aufnahme</string>
     <string name="error_permission_denied">Erforderliche Berechtigung nicht erteilt</string>
     <string name="error_grant_audiofocus">Eine andere App spielt Ton ab</string>
 
-    <string name="error_no_equalizer_found">Auf diesem Gerät ist kein Equalizer verfügbar</string>
     
     
     
@@ -278,7 +263,6 @@
     <string name="alert_alarm_working">Weckzeit jetzt</string>
     <string name="alert_select_external_alarm_app">Wählen Sie den Audioplayer</string>
     
-    <string name="detail_create_shortcut">Zum Startbildschirm hinzufügen</string>
     
     
     
@@ -287,17 +271,14 @@
     <string name="icon_click_trend_decreasing">Popularität abnehmend</string>
     <string name="icon_click_trend_increasing">Popularität steigt</string>
     <string name="icon_click_trend_stable">Beliebtheit stabil</string>
-    <string name="image_button_dont_repeat">Wiederhole nicht</string>
     <string name="image_button_less">Weniger</string>
     
-    <string name="image_button_repeat">Wiederholen</string>
     
     
     
     
     <string name="notify_paused">Angehalten</string>
     <string name="notify_pre_play">Verbinde</string>
-    <string name="refresh">Aktualisierung</string>
     <string name="settings_alarm_external_desc_off">Den Alarm mit RadioDroid abspielen.</string>
     <string name="settings_alarm_external_desc_on">Den Alarm mit einer externen Standard-App abspielen.</string>
     <string name="settings_bottom_navigation">Navigation unten</string>
@@ -345,24 +326,8 @@
     <string name="empty_database_button">Lokale Datenbank aktualisieren</string>
     <string name="empty_database_icon_desc">Symbol für leere Datenbank</string>
     <string name="error_checking_database">Fehler beim Prüfen der lokalen Datenbank</string>
-    <string name="error_no_valid_stations_in_db">Noch keine Sender in der lokalen Datenbank, bitte zuerst die Datenbank aktualisieren</string>
-    <string name="error_no_stations_in_db">Noch keine Sender in der lokalen Datenbank, bitte zuerst die Datenbank aktualisieren</string>
-    <string name="error_no_valid_stations_data">Noch keine Sender in der lokalen Datenbank</string>
-    <string name="error_no_stations_data">Noch keine Sender in der lokalen Datenbank</string>
-    <string name="error_repository_not_initialized">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
     <string name="no_recently_updated_stations">Keine kürzlich aktualisierten Sender gefunden</string>
     <string name="db_update_incomplete_hint">Datenbankaktualisierung möglicherweise unvollständig, versuchen Sie die lokale Datenbank in den Einstellungen zu aktualisieren</string>
-    <string name="error_context_not_available">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
-    <string name="error_activity_not_available">Die App wurde nicht richtig gestartet, bitte neu öffnen</string>
-    <string name="error_no_valid_stations_found">Keine gültigen Sender gefunden</string>
-    <string name="error_no_matching_stations">Keine passenden Sender gefunden</string>
-    <string name="loading_all_stations_fallback">Keine Sender für Sprache(%1$s) gefunden, lade alle Sender…</string>
-    <string name="loading_all_stations_country_fallback">Keine Sender für Land(%1$s) gefunden, lade alle Sender…</string>
-    <string name="error_adapter_not_initialized">Die Seite konnte nicht geladen werden, bitte App neu öffnen</string>
-    <string name="error_displaying_data">Laden fehlgeschlagen, bitte erneut versuchen</string>
-    <string name="error_search_keyword_required">Bitte geben Sie einen Suchbegriff ein</string>
-    <string name="error_during_search">Suche fehlgeschlagen</string>
-    <string name="error_processing_search_results">Suche fehlgeschlagen</string>
     <string name="error_no_valid_top_click_data">Noch keine Daten zu beliebten Sendern</string>
     <string name="error_no_top_click_data">Noch keine Daten zu beliebten Sendern</string>
     <string name="error_no_valid_top_vote_data">Noch keine Daten der Bewertungs-Rangliste</string>
@@ -375,7 +340,6 @@
     <string name="content_desc_no_station_selected">Kein Sender ausgewählt</string>
     <string name="content_desc_listening_station">Höre Sender %1$s</string>
     <string name="db_status_summary">Letzte Aktualisierung: %1$s, Senderanzahl: %2$d</string>
-    <string name="db_status_never_updated">Datenbank wurde noch nicht aktualisiert</string>
     <string name="db_status_error">Status konnte nicht abgerufen werden</string>
     <string name="export_type_file">Datei</string>
     <string name="export_database_corrupted">Auf die Hauptdatenbank kann nicht zugegriffen werden, die Datei ist möglicherweise beschädigt</string>
@@ -423,11 +387,10 @@
     <string name="settings_report_stats_summary">%1$d Clicks gesendet · %2$d Sender bewertet</string>
     <string name="action_vote">Für diesen Sender stimmen</string>
     <string name="action_voted">Abgestimmt</string>
-    <string name="vote_success">Stimme gezählt – danke für die Unterstützung des Community-Rankings</string>
     <string name="vote_failed">Abstimmung fehlgeschlagen, bitte Netzwerk prüfen</string>
     <string name="vote_already">Du hast bereits für diesen Sender gestimmt</string>
     <string name="vote_disabled">Community-Meldungen sind aus; aktiviere sie unter Einstellungen → Interaktion</string>
-    <string name="vote_snackbar_voted">Für %1$s gestimmt</string>
+    <string name="vote_snackbar_voted">Für %1$s gestimmt. Nach 10 Sekunden nicht mehr rückgängig</string>
     <string name="vote_undo">Rückgängig</string>
     <string name="update_completed_incremental">Inkrementelles Update abgeschlossen</string>
     <string name="progress_incremental_update">Inkrementelles Update: Änderungen werden synchronisiert</string>
@@ -499,7 +462,6 @@
     <string name="settings_import_success">%1$d Einstellungen importiert</string>
     <string name="settings_import_failed">Einstellungen konnten nicht importiert werden</string>
     <string name="settings_import_invalid">Dies ist keine gültige Einstellungen-Sicherungsdatei</string>
-    <string name="settings_import_restart_prompt">App jetzt neu starten, um die importierten Einstellungen (Design, Sprache, Layout usw.) anzuwenden?</string>
     <string name="settings_import_restart_now">Jetzt neu starten</string>
     <string name="settings_import_restart_later">Später</string>
     <string name="webdav_connectivity_checking">%1$s · Verbindung wird geprüft</string>
@@ -512,7 +474,6 @@
     <string name="webdav_http_warning">HTTP überträgt Zugangsdaten unverschlüsselt; HTTPS wird empfohlen</string>
     <string name="webdav_result_backup_success">Sicherung erfolgreich</string>
     <string name="webdav_result_restore_success">Wiederherstellung erfolgreich</string>
-    <string name="webdav_result_failed">Fehlgeschlagen</string>
     <string name="webdav_result_pending">Wartet auf Bestätigung</string>
     <string name="webdav_result_canceled">Abgebrochen</string>
     <string name="webdav_restore_failed">Wiederherstellung der Datenbank fehlgeschlagen; die ursprüngliche Datenbank wurde beibehalten</string>
@@ -663,13 +624,10 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="alarm_target_volume">Ziellautstärke</string>
     <string name="alarm_volume_percent">%1$d %%</string>
     <string name="alarm_volume_zero_warning">Die aktuelle Medienlautstärke ist 0. Der Wecker könnte nicht hörbar sein. Lautstärke jetzt erhöhen?</string>
-    <string name="alert_metered_connection_message">Das Update wird mobile Daten verwenden. Fortfahren?</string>
-    <string name="alert_metered_connection_title">Mobile Daten werden verwendet</string>
     <string name="alert_select_mpd_server_password">Server-Passwort</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
@@ -678,14 +636,11 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="context_menu_visit_homepage">@string/action_station_visit_website</string>
     <string name="database_not_updated">Datenbank noch nicht aktualisiert</string>
     <string name="description_btn_setup_alarm">Wecker stellen</string>
-    <string name="description_btn_skip_to_next">Zum nächsten Titel springen</string>
-    <string name="description_btn_skip_to_previous">Zum vorherigen Titel springen</string>
     <string name="detail_equalizer_settings">Equalizer-Einstellungen</string>
     <string name="detail_pause">Pause</string>
     <string name="detail_play_in_external_player">@string/action_play_in_external</string>
     <string name="detail_play_in_radiodroid">In RadioDroid abspielen</string>
     <string name="detail_share">Teilen</string>
-    <string name="detail_shortcut_requested">Verknüpfung zum Startbildschirm wird angefordert</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="eq_preset_blues">Blues</string>
     <string name="eq_preset_classical">Klassik</string>
@@ -707,22 +662,16 @@ Die App wird automatisch neu gestartet, um die neue Datenbank zu laden.</string>
     <string name="equalizer_bass_boost">Bass-Boost</string>
     <string name="equalizer_bass_boost_strength">Stärke</string>
     <string name="equalizer_enabled">Equalizer aktivieren</string>
-    <string name="equalizer_init_failed">Der Equalizer wird auf diesem Gerät nicht unterstützt.</string>
-    <string name="equalizer_no_external">Kein System-Equalizer gefunden. Der integrierte Equalizer wird verwendet.</string>
     <string name="equalizer_not_playing">Zum Verwenden des Equalizers zuerst einen Sender abspielen</string>
-    <string name="equalizer_open_external">System-Equalizer öffnen</string>
-    <string name="equalizer_open_external_summary">Integriertes Audioeffekt-Panel des Geräts öffnen (falls verfügbar)</string>
     <string name="equalizer_preset">Voreinstellung</string>
     <string name="equalizer_settings_saved_hint">Einstellungen werden beim Start der Wiedergabe wirksam</string>
     <string name="equalizer_use_builtin">Integrierten Equalizer verwenden</string>
-    <string name="error_creating_shortcut">Verknüpfung auf dem Startbildschirm konnte nicht erstellt werden</string>
     <string name="error_import_failed">Import fehlgeschlagen, die Datei kann nicht gelesen werden</string>
     <string name="error_import_failed_parse">Import fehlgeschlagen, die Datei kann nicht gelesen werden</string>
     <string name="error_insufficient_storage">Nicht genug Speicherplatz auf dem Handy, mindestens 50 MB erforderlich</string>
     <string name="error_invalid_file_format">Bitte eine Wiedergabeliste im M3U-Format auswählen</string>
     <string name="error_loading_data">Laden fehlgeschlagen, bitte erneut versuchen</string>
     <string name="error_low_battery">Sehr geringer Akkustand (%1$d%%), bitte Ladegerät anschließen, bevor die Datenbank aktualisiert wird</string>
-    <string name="error_no_servers_available">Verbindung zur Radiodatenbank nicht möglich</string>
     <string name="error_no_stations_found">Keine Sender gefunden</string>
     <string name="error_save_file_failed">Datei konnte nicht gespeichert werden</string>
     <string name="error_server_stats_failed">Ranglistendaten konnten nicht abgerufen werden</string>
@@ -750,14 +699,12 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="import_database_summary">Hauptdatenbank aus dem externen Speicher importieren, Radiosender-Daten schnell wiederherstellen</string>
     <string name="import_database_title">Hauptdatenbank importieren</string>
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
-    <string name="language_brazilian_portuguese">Português (Brasil)</string>
     <string name="language_chinese">Chinesisch</string>
     <string name="language_english">Englisch</string>
     <string name="language_russian">Russisch</string>
     <string name="language_spanish">Spanisch</string>
     <string name="language_system">Systemstandard</string>
     <string name="last_update">Letzte Aktualisierung: %1$s, Senderanzahl: %2$d</string>
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="action_play_to_device">Auf Gerät wiedergeben</string>
     <string name="cast_session_row_title">Wird übertragen</string>
     <string name="dlna_play_failed">Wiedergabe auf diesem Lautsprecher nicht möglich</string>
@@ -799,7 +746,6 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="network_check_title">Netzwerkverbindungsprüfung</string>
     <string name="network_check_view_saved">Gespeicherte Ergebnisse ansehen</string>
     <string name="no_audio_apps_found">Keine Audio-Player-Apps auf diesem Gerät gefunden</string>
-    <string name="no_results_message">Keine %s-Kategorien gefunden, bitte Datenbank aktualisieren</string>
     <string name="notification_channel_description">Zeigt den Fortschritt der Datenbankaktualisierung</string>
     <string name="notification_channel_name">Datenbankaktualisierung</string>
     <string name="notification_text">Radiodatenbank wird im Hintergrund aktualisiert, andere Funktionen können weiterhin genutzt werden</string>
@@ -807,7 +753,6 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="notify_load_playlist_nok">Import aus %1$s&#47;%2$s nicht möglich</string>
     <string name="notify_load_playlist_now">Import aus %1$s&#47;%2$s läuft, bitte warten.</string>
     <string name="notify_load_playlist_ok">%1$d Sender aus %2$s&#47;%3$s importiert</string>
-    <string name="notify_open_link_failure">Keine Anwendung zum Öffnen des Links gefunden</string>
     <string name="notify_save_playlist_nok">Export nach %1$s&#47;%2$s nicht möglich</string>
     <string name="notify_save_playlist_now">Export nach %1$s&#47;%2$s läuft, bitte warten.</string>
     <string name="notify_save_playlist_ok">Export nach %1$s&#47;%2$s erfolgreich</string>
@@ -830,18 +775,12 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="progress_preparing_update">Aktualisierung wird vorbereitet...</string>
     <string name="progress_processing_data">Heruntergeladene Daten werden verarbeitet...</string>
     <string name="progress_reading_temp_db">Temporäre Datenbank wird gelesen...</string>
-    <string name="progress_resuming_download">Download wird fortgesetzt</string>
-    <string name="progress_resuming_update">Aktualisierung wird fortgesetzt...</string>
     <string name="progress_stalled">Aktualisierung stockt, Wiederherstellung wird versucht...</string>
     <string name="progress_starting_temp_db_update">Aktualisierung der temporären Datenbank wird gestartet</string>
     <string name="progress_switching_db">Wechsel zur neuen Datenbank...</string>
-    <string name="progress_system_paused"> (kann vom System pausiert sein)</string>
     <string name="progress_system_paused_suffix"> (kann vom System pausiert sein)</string>
     <string name="progress_validating_data">Datenintegrität wird geprüft...</string>
     <string name="progress_writing_main_db">In Hauptdatenbank wird geschrieben...</string>
-    <string name="searchpreference_clear_history">Verlauf löschen</string>
-    <string name="searchpreference_no_results">Keine Ergebnisse</string>
-    <string name="searchpreference_search">Suchen…</string>
     <string name="settings_alarm_audio_player_not_selected">Nicht ausgewählt</string>
     <string name="settings_auto_off_on_startup">Automatischer Stopp</string>
     <string name="settings_auto_off_on_startup_off">Kein Auto-Stopp-Timer bei automatischer Wiedergabe</string>
@@ -850,7 +789,6 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_auto_off_sleep_timer_desc">Wiedergabe nach %1$s Minuten stoppen</string>
     <string name="settings_bluetooth_connect_permission">Berechtigung für Geräte in der Nähe</string>
     <string name="settings_bluetooth_connect_permission_denied">Berechtigung verweigert. Bluetooth-Trenn-/Verbindungsfunktionen sind nicht verfügbar.</string>
-    <string name="settings_bluetooth_connect_permission_not_needed">Auf dieser Android-Version nicht erforderlich</string>
     <string name="settings_bluetooth_connect_permission_summary">Erforderlich, um Bluetooth-Kopfhörer-Verbindungen zu erkennen (Berechtigung \"Geräte in der Nähe\"). Ohne sie funktionieren die Bluetooth-Funktionen zum Trennen/Verbinden nicht.</string>
     <string name="settings_check_network_connection">Netzwerkverbindung prüfen</string>
     <string name="settings_check_network_connection_desc">Verbindung zur Radiodatenbank testen</string>
@@ -895,16 +833,11 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_toolbar_show_toggle_view">Ansicht umschalten</string>
     <string name="settings_update_local_database">Lokale Datenbank aktualisieren</string>
     <string name="settings_update_local_database_desc">Alle Radiosender aus dem Netzwerk herunterladen und lokal speichern</string>
-    <string name="sleep_timer_hint">Minuten zwischen 1 und 99 eingeben</string>
-    <string name="sleep_timer_minutes_label">Minuten</string>
-    <string name="sleep_timer_set_title">Sleep-Timer einstellen (Minuten)</string>
-    <string name="sort_ascending">Aufsteigend ↑</string>
     <string name="sort_by_click_count">Nach Beliebtheit sortieren</string>
     <string name="sort_by_name">Nach Name sortieren</string>
     <string name="sort_by_none">Eigene Reihenfolge</string>
     <string name="sort_by_recent">Nach Aktualität sortieren</string>
     <string name="sort_by_votes">Nach Stimmen sortieren</string>
-    <string name="sort_descending">Absteigend ↓</string>
     <string name="startup_action_title_desc">%s</string>
     <string name="startup_show_player">Titelverlauf anzeigen</string>
     <string name="station_detail_deleted_on_server">GELÖSCHT</string>
@@ -922,14 +855,7 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="update_confirm_cancel_title">Aktualisierung abbrechen</string>
     <string name="update_confirm_replace_message">Die neuen Daten (%1$d Sender) enthalten weniger Sender als die vorhandenen Daten (%2$d Sender), ersetzen?</string>
     <string name="update_dialog_title">Radio-Datenbank aktualisieren</string>
-    <string name="update_failed_toast">Datenbankaktualisierung fehlgeschlagen. Verbindung prüfen und erneut versuchen.</string>
     <string name="update_interrupted_message">Datenbankaktualisierung wurde unterbrochen. Bitte erneut versuchen oder die Netzwerkverbindung prüfen.</string>
-    <string name="update_network_cancel">Abbrechen</string>
-    <string name="update_network_continue_anyway">Trotzdem fortfahren</string>
-    <string name="update_network_error_warning">Das Netz ist instabil, das Update kann fehlschlagen. Möchten Sie fortfahren?</string>
-    <string name="update_network_unavailable_warning">Verbindung zum Radio-Browser-Server nicht möglich. Bitte Netzwerkverbindung prüfen und später erneut versuchen.</string>
-    <string name="update_network_unstable_title">Netzwerk instabil</string>
-    <string name="update_network_unstable_warning">Das Netz ist langsam, das Update kann fehlschlagen. Es wird empfohlen, zu einem anderen Netz zu wechseln und es erneut zu versuchen.</string>
     <string name="update_notification_channel_description">Zeigt den Fortschritt der Datenbankaktualisierung</string>
     <string name="update_notification_channel_name">Datenbankaktualisierung</string>
     <string name="update_preparing">Wird vorbereitet...</string>
@@ -970,4 +896,5 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="settings_network_indicator_pulse">Pulsierendes Symbol</string>
     <string name="settings_network_indicator_pulse_desc_on">Das Symbol pulsiert langsam, wenn das Netzwerk ausgelastet ist oder gepuffert wird</string>
     <string name="settings_network_indicator_pulse_desc_off">Das Symbol leuchtet dauerhaft ohne Pulsieren</string>
+    <string name="external_play_station_not_found">Wiedergabe nicht möglich: Der Sender ist nicht in Favoriten oder Verlauf</string>
 </resources>

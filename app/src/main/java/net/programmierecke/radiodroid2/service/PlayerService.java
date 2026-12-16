@@ -88,6 +88,7 @@ import net.programmierecke.radiodroid2.players.loudness.LoudnessSessionCache;
 import net.programmierecke.radiodroid2.playlist.PlaylistParser;
 import net.programmierecke.radiodroid2.players.selector.PlayerType;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.StationUuidAliases;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 import net.programmierecke.radiodroid2.utils.BackgroundTask;
@@ -120,6 +121,12 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     public static final String PLAYER_SERVICE_STATE_EXTRA_KEY = "state";
 
     public static final String PLAYER_SERVICE_BOUND = "net.programmierecke.radiodroid2.playerservicebound";
+
+    // 外部自动化入口（PlayStationActivity）转发的命令，属于对外稳定接口
+    public static final String ACTION_EXTERNAL_PLAY_STATION = "com.xueshi86.radiodroid3.action.PLAY_STATION";
+    public static final String ACTION_EXTERNAL_PAUSE = "com.xueshi86.radiodroid3.action.PAUSE";
+    public static final String ACTION_EXTERNAL_STOP = "com.xueshi86.radiodroid3.action.STOP";
+    public static final String EXTRA_EXTERNAL_STATION_UUID = "station_uuid";
 
     private final String TAG = "PLAY";
 
@@ -293,6 +300,10 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
     private long totalPlayTimeAccumulatedMillis = 0;
     private long currentPlayingSessionStart = 0;
     private volatile boolean playStateIsPlaying = false;
+
+    // 外部播放命令代次：连续命令只允许最新请求生效，PAUSE/STOP 也会作废未完成的查询
+    private int externalPlayRequestSeq = 0;
+    private volatile boolean serviceDestroyed = false;
 
     // ---- 电台累计收听统计（Issue #58 用户建议第 3 点）----
     /** 持久化收听统计管理器（默认 SharedPreferences，随设置导出/备份） */
@@ -959,6 +970,7 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
 
     @Override
     public void onDestroy() {
+        serviceDestroyed = true;
         // 服务销毁时务必先恢复系统音量，避免闹钟渐增后的 100% 残留
         currentIsAlarm = false;
         alarmFadeApplied = false;
@@ -1028,6 +1040,8 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         boolean showNotification = true;
+        boolean oneShotCommand = false;
+        final boolean serviceWasActive = isPlaybackActive();
 
         if (intent != null) {
             String action = intent.getAction();
@@ -1036,6 +1050,27 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             boolean mediaKeyHandled = false;
             if (action != null) {
                 switch (action) {
+                    case ACTION_EXTERNAL_PLAY_STATION:
+                        playExternalStation(intent.getStringExtra(EXTRA_EXTERNAL_STATION_UUID), serviceWasActive);
+                        mediaKeyHandled = true;
+                        oneShotCommand = true;
+                        break;
+                    case ACTION_EXTERNAL_PAUSE:
+                        externalPlayRequestSeq++;
+                        if (isPlaybackActive()) {
+                            pause(PauseReason.USER);
+                        } else {
+                            stopSelf();
+                        }
+                        return START_NOT_STICKY;
+                    case ACTION_EXTERNAL_STOP:
+                        externalPlayRequestSeq++;
+                        if (isPlaybackActive()) {
+                            stop();
+                        } else {
+                            stopSelf();
+                        }
+                        return START_NOT_STICKY;
                     case ACTION_SKIP_TO_PREVIOUS:
                         previous();
                         break;
@@ -1106,8 +1141,71 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
             }
         }
 
-        // 原 JobIntentService.onStartCommand 的返回语义：服务被杀后重启并重投递 intent
-        return START_REDELIVER_INTENT;
+        // 原 JobIntentService.onStartCommand 的返回语义：服务被杀后重启并重投递 intent；
+        // 外部一次性命令不应在进程重启后重放
+        return oneShotCommand ? START_NOT_STICKY : START_REDELIVER_INTENT;
+    }
+
+    /**
+     * 外部自动化命令：播放收藏/历史中的指定电台（不接受任意本地库电台）。
+     * <p>只采用最新一次请求（{@link #externalPlayRequestSeq}），避免异步查询乱序覆盖；
+     * 结果为空或电台不在收藏/历史中时给出提示并记录日志。</p>
+     */
+    private void playExternalStation(@Nullable String rawUuid, final boolean serviceWasActive) {
+        final int requestSeq = ++externalPlayRequestSeq;
+        final String uuid = rawUuid == null ? "" : rawUuid.trim();
+        if (uuid.isEmpty()) {
+            Log.w(TAG, "External play ignored: empty station uuid");
+            toastOnUi(R.string.external_play_station_not_found);
+            return;
+        }
+
+        final Context appContext = getApplicationContext();
+        final RadioDroidApp app = (RadioDroidApp) getApplication();
+        Log.i(TAG, "External play requested: " + uuid);
+        BackgroundTask.run(() -> {
+            if (app == null) {
+                return null;
+            }
+            String resolvedUuid = StationUuidAliases.resolve(appContext, uuid);
+            DataRadioStation station = app.getFavouriteManager().getById(resolvedUuid);
+            if (station != null) {
+                station.queue = app.getFavouriteManager();
+                return station;
+            }
+            station = app.getHistoryManager().getById(resolvedUuid);
+            if (station != null) {
+                station.queue = app.getHistoryManager();
+            }
+            return station;
+        }, station -> {
+            if (serviceDestroyed || requestSeq != externalPlayRequestSeq) {
+                Log.i(TAG, "External play superseded or cancelled: seq=" + requestSeq);
+                return;
+            }
+            if (station == null) {
+                Log.w(TAG, "External play: station not found in favourites/history: " + uuid);
+                toastOnUi(R.string.external_play_station_not_found);
+                if (!serviceWasActive) {
+                    stop();
+                    stopSelf();
+                }
+                return;
+            }
+            if (!remoteDlnaMode && playStateIsPlaying && currentStation != null
+                    && station.StationUuid != null
+                    && station.StationUuid.equals(currentStation.StationUuid)) {
+                Log.i(TAG, "External play: already playing " + station.Name);
+                return;
+            }
+            Log.i(TAG, "External play: playing " + station.Name);
+            setStation(station);
+            playCurrentStation(false);
+        });
+    }
+
+    private boolean isPlaybackActive() {
+        return playStateIsPlaying || notificationIsActive || remoteDlnaMode || remoteDlnaPlaying;
     }
 
     private void playWithoutWarnings(DataRadioStation station) {

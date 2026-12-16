@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Ad</string>
-    <string name="detail_tags">Etiketler</string>
-    <string name="detail_country">Ülke</string>
-    <string name="detail_language">Dil</string>
     <string name="detail_weblink">Web adresi</string>
     <string name="detail_play">Oynat</string>
     <string name="detail_pause">Duraklat</string>
@@ -48,9 +44,6 @@
     
 
     
-    <string name="sleep_timer_title">Durmadan önce kaç dakika?</string>
-    <string name="sleep_timer_apply">Uygula</string>
-    <string name="sleep_timer_clear">Temizle</string>
     <string name="nav_item_add_sleep">Uyku zamanlayıcı</string>
     
     <string name="nav_item_save_playlist">Oynatma listesine kaydet</string>
@@ -152,14 +145,11 @@
 
     <string name="alert_press_back_to_exit">Çıkmak için geriye bir daha basın</string>
 
-    <string name="error_stream_url">Yayın url sorunu</string>
-    <string name="error_caching_stream">Yayın önbellekleme sorunu</string>
     <string name="error_play_stream">Yayın oynatılamıyor</string>
     <string name="error_stream_reconnect_timeout">Yayına yeniden bağlanılamıyor: zaman aşımı.</string>
 
     <string name="error_grant_audiofocus">Ses odağı isteği sistem tarafından onaylanmadı.</string>
 
-    <string name="error_no_equalizer_found">Ekolayzır uygulaması bulunmadı!</string>
 
     
     
@@ -179,13 +169,10 @@
     <string name="image_button_delete">Sil</string>
     <string name="image_button_more">Daha çok</string>
     <string name="image_button_less">Daha az</string>
-    <string name="image_button_repeat">Tekrar et</string>
-    <string name="image_button_dont_repeat">Tekrar etme</string>
     <string name="icon_click_trend_decreasing">Popülerlik azalan</string>
     <string name="icon_click_trend_increasing">Popülerlik artan</string>
     <string name="icon_click_trend_stable">Popülerlik dengeli</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE4</string>
 
     <string name="settings_mpd">Music Player Daemon</string>
@@ -213,6 +200,5 @@
     
     
     
-    <string name="refresh">Yenile</string>
     <string name="alarm_fade_invalid_range">Başlangıç ses düzeyi hedef ses düzeyinden düşük olmalı</string>
 </resources>

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Nome</string>
-    <string name="detail_tags">Etiquetas</string>
-    <string name="detail_country">País</string>
-    <string name="detail_create_shortcut">Engadir á pantalla de Inicio</string>
-    <string name="detail_language">Idioma</string>
     <string name="detail_weblink">Ligazón web</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="detail_play">Reproducir</string>
@@ -66,14 +61,10 @@
     
 
     
-    <string name="sleep_timer_title">Deixar de reproducir após os minutos indicados</string>
-    <string name="sleep_timer_apply">Aplicar</string>
-    <string name="sleep_timer_clear">Limpar</string>
     <string name="nav_item_add_sleep">Apagado automático</string>
 
     <string name="nav_item_save_playlist">Exportar favoritas como lista de reprodución</string>
     <string name="nav_item_load_playlist">Importar favoritas desde lista de reprodución</string>
-    <string name="nav_item_save_history_playlist">Exportar historial como lista de reprodución</string>
     
     
     
@@ -88,9 +79,6 @@
     <string name="notify_save_playlist_ok">Exportadas a %1$s&#47;%2$s correctamente</string>
     
 
-    <string name="searchpreference_clear_history">Limpar historial</string>
-    <string name="searchpreference_no_results">Sen resultados</string>
-    <string name="searchpreference_search">Buscar…</string>
     <string name="settings_appearance">Aparencia</string>
     <string name="settings_theme_selection_title">Decorado</string>
     <string name="theme_light">Claro</string>
@@ -204,7 +192,6 @@
     <string name="notify_deleted_favorites">Elimináronse as favoritas</string>
     <string name="notify_deleted_history">Borrouse o historial</string>
 
-    <string name="notify_open_link_failure">Non se atopa unha aplicación para abrir a ligazón</string>
 
     <string name="notify_station_removed_from_list">1 Eliminada</string>
     <string name="action_station_removed_from_list_undo">DESFACER</string>
@@ -232,8 +219,6 @@
 
     <string name="alert_press_back_to_exit">Preme outra vez para saír</string>
 
-    <string name="error_stream_url">Problema co URL do fluxo</string>
-    <string name="error_caching_stream">Problema coa caché do fluxo</string>
     <string name="error_play_stream">Non se puido reproducir o fluxo</string>
     <string name="error_stream_reconnect_timeout">Non se puido reconectar co fluxo: caducidade</string>
     <string name="warning_no_network_trying_resume">Sen conexión á rede. Intentaremos reconectar ao recuperala.</string>
@@ -241,7 +226,6 @@
 
     <string name="error_grant_audiofocus">Request for audio focus was not granted by the system</string>
 
-    <string name="error_no_equalizer_found">Non se atopa app equalizador</string>
 
     
     
@@ -267,13 +251,10 @@
     <string name="image_button_delete">Eliminar</string>
     <string name="image_button_more">Máis</string>
     <string name="image_button_less">Menos</string>
-    <string name="image_button_repeat">Repetir</string>
-    <string name="image_button_dont_repeat">Non repetir</string>
     <string name="icon_click_trend_decreasing">Descenso da popularidade</string>
     <string name="icon_click_trend_increasing">Aumento da popularidade</string>
     <string name="icon_click_trend_stable">Popularidade estable</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -298,8 +279,6 @@
     <string name="settings_statistics">Estatísticas</string>
     <string name="settings_about">Acerca de RadioDroid</string>
 
-    <string name="description_btn_skip_to_next">Ir á seguinte</string>
-    <string name="description_btn_skip_to_previous">Ir á anterior</string>
 
     <string name="description_btn_setup_alarm">Establecer alarma</string>
 
@@ -318,11 +297,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Detectouse conexión datos medidos</string>
-    <string name="alert_metered_connection_message">A conexión de datos medidos pode traer gastos adicionais, preme \'OK\' para continuar.</string>
     
     
-    <string name="refresh">Actualizar</string>
 
     <string name="alarm_backup">Alarma alternativa</string>
     <string name="alarm_fallback_info">Fallou a carga da emisora seleccionada como alarma do sistema</string>
@@ -333,7 +309,6 @@
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     <string name="alarm_fade_invalid_range">O volume inicial debe ser inferior ao volume obxectivo</string>
 </resources>

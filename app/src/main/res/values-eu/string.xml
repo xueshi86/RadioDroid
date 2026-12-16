@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Izena</string>
-    <string name="detail_tags">Etiketak</string>
-    <string name="detail_country">Estatua</string>
-    <string name="detail_create_shortcut">Gehitu hasierako pantailan</string>
-    <string name="detail_language">Hizkuntza</string>
     <string name="detail_weblink">Web-esteka</string>
     <string name="detail_visit_website">Bisitatu webgunea</string>
     <string name="detail_play">Erreproduzitu</string>
@@ -66,14 +61,10 @@
     
 
     
-    <string name="sleep_timer_title">Gelditu erreprodukzioa hautatutako minutua eta gero</string>
-    <string name="sleep_timer_apply">Aplikatu</string>
-    <string name="sleep_timer_clear">Ezabatu</string>
     <string name="nav_item_add_sleep">Lo egiteko tenporizadorea</string>
 
     <string name="nav_item_save_playlist">Gorde erreprodukzio-ilaran</string>
     <string name="nav_item_load_playlist">Kargatu erreprodukzio-ilaratik</string>
-    <string name="nav_item_save_history_playlist">Esportatu historiala erreprodukzio-ilara gisa</string>
     
     
     
@@ -87,9 +78,6 @@
     <string name="notify_save_playlist_now">Esportatzen hona %1$s&#47;%2$s, mesedez, itxaron.</string>
     <string name="notify_save_playlist_ok">Behar bezala esportatu da hona: %1$s&#47;%2$s</string>
 
-    <string name="searchpreference_clear_history">Garbitu historiala</string>
-    <string name="searchpreference_no_results">Emaitzarik ez</string>
-    <string name="searchpreference_search">Bilatu…</string>
     <string name="settings_appearance">Itxura</string>
     <string name="settings_theme_selection_title">Gaia</string>
     <string name="theme_light">Argia</string>
@@ -198,7 +186,6 @@
     <string name="notify_deleted_favorites">Gogokoak ezabatu dira.</string>
     <string name="notify_deleted_history">Historiala ezabatu da.</string>
 
-    <string name="notify_open_link_failure">Esteka irekitzeko ez da aplikaziorik topatu</string>
 
     <string name="notify_station_removed_from_list">1 ezabatu da</string>
     <string name="action_station_removed_from_list_undo">DESEGIN</string>
@@ -226,15 +213,12 @@
 
     <string name="alert_press_back_to_exit">Ateratzeko sakatu atzera berriro</string>
 
-    <string name="error_stream_url">Errorea igorpenaren URLan</string>
-    <string name="error_caching_stream">Errorea igorpenaren cachean</string>
     <string name="error_play_stream">Ezin da igorpena erreproduzitu</string>
     <string name="error_stream_reconnect_timeout">Ezin da berriro konektatu igorpenera: itxaron-denbora agortu da</string>
     <string name="giving_up_resume">Utzitako igorpena jarraitzeko saiatzen</string>
 
     <string name="error_grant_audiofocus">Sistemak ez du audio erreproduzitzeko baimenik eman</string>
 
-    <string name="error_no_equalizer_found">Ez da ekualizadorerik aurkitu</string>
 
     
     
@@ -259,13 +243,10 @@
     <string name="image_button_delete">Ezabatu</string>
     <string name="image_button_more">Gehiago</string>
     <string name="image_button_less">Gutxiago</string>
-    <string name="image_button_repeat">Errepikatu</string>
-    <string name="image_button_dont_repeat">Ez errepikatu</string>
     <string name="icon_click_trend_decreasing">Arrakasta galtzen</string>
     <string name="icon_click_trend_increasing">Arrakasta handitzen</string>
     <string name="icon_click_trend_stable">Arrakasta egonkorra</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE4</string>
     <string name="app_name">RadioDroid</string>
 
@@ -288,8 +269,6 @@
     <string name="settings_statistics">Estatistikak</string>
     <string name="settings_about">RadioDroid-i buruz</string>
 
-    <string name="description_btn_skip_to_next">Hurrengora</string>
-    <string name="description_btn_skip_to_previous">Aurrekora</string>
 
     <string name="description_btn_setup_alarm">Ezarri alarma</string>
 
@@ -308,11 +287,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Neurtutako erabilpeneko konexioa detektatu da</string>
-    <string name="alert_metered_connection_message">Neurtutako erabilpeneko konexioa erabiltzeak karguak sor ditzake, sakatu \'Onartu\' jarraitzeko.</string>
     
     
-    <string name="refresh">Birkargatu</string>
 
     <string name="alarm_backup">Alarma alternatiboa</string>
     <string name="alarm_fallback_info">Sistemaren alarma gisa aukeratutako irrati-etxearen erreproduzioak huts egin du</string>
@@ -322,7 +298,6 @@
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     <string name="alarm_fade_invalid_range">Hasierako bolumenak helburuko bolumena baino txikiagoa izan behar du</string>
 </resources>

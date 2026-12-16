@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <string name="detail_name">Nome</string>
-    <string name="detail_tags">Etiquetas</string>
-    <string name="detail_country">País</string>
-    <string name="detail_create_shortcut">Adicionar à tela inicial</string>
-    <string name="detail_language">Idioma</string>
     <string name="detail_weblink">Weblink</string>
     <string name="detail_visit_website">@string/action_station_visit_website</string>
     <string name="detail_play">Reproduzir</string>
@@ -66,14 +61,10 @@
     
 
     
-    <string name="sleep_timer_title">Parar de reproduzir após o tempo selecionado</string>
-    <string name="sleep_timer_apply">Aplicar</string>
-    <string name="sleep_timer_clear">Limpar</string>
     <string name="nav_item_add_sleep">Despertador do sono</string>
 
     <string name="nav_item_save_playlist">Exportar os favoritos para lista de reprodução </string>
     <string name="nav_item_load_playlist">Importar os favoritos da lista de reprodução</string>
-    <string name="nav_item_save_history_playlist">Exportar histórico como lista de reprodução</string>
     
     
     
@@ -87,9 +78,6 @@
     <string name="notify_save_playlist_now">Exportando para %1$s&#47;%2$s, aguarde.</string>
     <string name="notify_save_playlist_ok">Exportou para %1$s&#47;%2$s com êxito</string>
 
-    <string name="searchpreference_clear_history">Excluir histórico</string>
-    <string name="searchpreference_no_results">Nenhum resultado</string>
-    <string name="searchpreference_search">Pesquisar...</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_theme_selection_title">Tema</string>
     <string name="theme_light">Claro</string>
@@ -198,7 +186,6 @@
     <string name="notify_deleted_favorites">Os favoritos foram excluídos</string>
     <string name="notify_deleted_history">O histórico foi excluído</string>
 
-    <string name="notify_open_link_failure">Nenhum aplicativo encontrado para abrir o link</string>
 
     <string name="notify_station_removed_from_list">1 Excluído</string>
     <string name="action_station_removed_from_list_undo">DESFAZER</string>
@@ -226,8 +213,6 @@
 
     <string name="alert_press_back_to_exit">Clique de novo para sair</string>
 
-    <string name="error_stream_url">Problema de URL da transmissão</string>
-    <string name="error_caching_stream">Problema de cacheamento da transmissão</string>
     <string name="error_play_stream">Incapaz de reproduzir</string>
     <string name="error_stream_reconnect_timeout">Incapaz de se reconectar à transmissão: tempo esgotado</string>
     <string name="warning_no_network_trying_resume">Nenhuma conexão da rede. Retomarei quando a conexão estiver de volta.</string>
@@ -235,7 +220,6 @@
 
     <string name="error_grant_audiofocus">O pedido de foco de áudio não foi concedido pelo app</string>
 
-    <string name="error_no_equalizer_found">Nenhum equalizador de música encontrado</string>
 
     
     
@@ -260,13 +244,10 @@
     <string name="image_button_delete">Excluir</string>
     <string name="image_button_more">Mais</string>
     <string name="image_button_less">Menos</string>
-    <string name="image_button_repeat">Repetir</string>
-    <string name="image_button_dont_repeat">Não repetir</string>
     <string name="icon_click_trend_decreasing">Popularidade decrescente</string>
     <string name="icon_click_trend_increasing">Popularidade crescente</string>
     <string name="icon_click_trend_stable">Popularidade normal</string>
 
-    <string name="media_route_menu_title">GoogleCast</string>
     <string name="app_id">5A97BAE</string>
     <string name="app_name">RadioDroid</string>
 
@@ -289,8 +270,6 @@
     <string name="settings_statistics">Estatísticas</string>
     <string name="settings_about">Sobre RadioDroid</string>
 
-    <string name="description_btn_skip_to_next">Pular para a próxima</string>
-    <string name="description_btn_skip_to_previous">Voltar para a anterior</string>
 
     <string name="description_btn_setup_alarm">Ajustar alarme</string>
 
@@ -303,7 +282,6 @@
     <string name="language_russian">Русский</string>
     <string name="language_french">Français</string>
     <string name="language_italian">Italiano</string>
-    <string name="language_brazilian_portuguese">Português (Brasil)</string>
 
     <string-array name="weekdays">
         <item>S</item>
@@ -320,11 +298,8 @@
 
     
 
-    <string name="alert_metered_connection_title">Conexão medida detectada</string>
-    <string name="alert_metered_connection_message">A conexão medida pode invocar cobrança adicional, pressione \'OK\' para continuar.</string>
     
     
-    <string name="refresh">Atualizar</string>
 
     <string name="alarm_backup">Alarme alternativo</string>
     <string name="alarm_fallback_info">O rádio escolhido como alarme falhou ao carregar</string>
@@ -335,7 +310,6 @@
     <string name="context_menu_play_in_radiodroid">@string/detail_play_in_radiodroid</string>
     <string name="context_menu_play_in_external_player">@string/action_play_in_external</string>
     <string name="context_menu_add_alarm">@string/action_alarm</string>
-    <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
     
     <string name="empty_database_title">O banco de dados local está vazio</string>
@@ -343,24 +317,8 @@
     <string name="empty_database_button">Atualizar banco de dados local</string>
     <string name="empty_database_icon_desc">Ícone de banco de dados vazio</string>
     <string name="error_checking_database">Erro ao verificar o banco de dados local: %1$s</string>
-    <string name="error_no_valid_stations_in_db">Nenhum dado de estação válido encontrado no banco de dados local, tente atualizar o banco de dados local</string>
-    <string name="error_no_stations_in_db">Nenhuma estação encontrada no banco de dados local, tente atualizar o banco de dados local</string>
-    <string name="error_no_valid_stations_data">Nenhum dado de estação válido no banco de dados local</string>
-    <string name="error_no_stations_data">Nenhum dado de estação no banco de dados local</string>
-    <string name="error_repository_not_initialized">Repositório de dados não inicializado, reinicie o aplicativo</string>
     <string name="no_recently_updated_stations">Nenhuma estação atualizada recentemente encontrada</string>
     <string name="db_update_incomplete_hint">A atualização do banco de dados pode estar incompleta, tente atualizar o banco de dados local nas configurações</string>
-    <string name="error_context_not_available">Contexto do aplicativo não disponível, reinicie o aplicativo</string>
-    <string name="error_activity_not_available">Activity não disponível, reinicie o aplicativo</string>
-    <string name="error_no_valid_stations_found">Nenhuma estação válida encontrada</string>
-    <string name="error_no_matching_stations">Nenhuma estação correspondente encontrada</string>
-    <string name="loading_all_stations_fallback">Nenhuma estação encontrada para o idioma(%1$s), carregando todas as estações…</string>
-    <string name="loading_all_stations_country_fallback">Nenhuma estação encontrada para o país(%1$s), carregando todas as estações…</string>
-    <string name="error_adapter_not_initialized">Adaptador não inicializado, reinicie o aplicativo</string>
-    <string name="error_displaying_data">Erro ao exibir dados, tente novamente</string>
-    <string name="error_search_keyword_required">Insira uma palavra-chave de busca</string>
-    <string name="error_during_search">Erro durante a busca: %1$s</string>
-    <string name="error_processing_search_results">Erro ao processar resultados da busca: %1$s</string>
     <string name="error_no_valid_top_click_data">Nenhum dado válido de top por cliques encontrado</string>
     <string name="error_no_top_click_data">Nenhum dado de top por cliques encontrado</string>
     <string name="error_no_valid_top_vote_data">Nenhum dado válido de top por votos encontrado</string>
@@ -373,7 +331,6 @@
     <string name="content_desc_no_station_selected">Nenhuma estação selecionada</string>
     <string name="content_desc_listening_station">Ouvindo a estação %1$s</string>
     <string name="db_status_summary">Última atualização: %1$s, Quantidade de estações: %2$d</string>
-    <string name="db_status_never_updated">O banco de dados ainda não foi atualizado</string>
     <string name="db_status_error">Falha ao obter o status: %1$s</string>
     <string name="export_type_file">Arquivo</string>
     <string name="recording_delete_title">Excluir gravação</string>
