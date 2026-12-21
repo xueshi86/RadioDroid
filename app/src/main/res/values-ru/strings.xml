@@ -519,9 +519,8 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Статистика прослушивания станций</string>
     <string name="listen_stats_empty">Истории прослушивания пока нет</string>
-    <string name="listen_stats_scope_toggle">Сменить диапазон</string>
-    <string name="listen_stats_scope_all">Суммарно (вкл. импортированные источники)</string>
-    <string name="listen_stats_scope_local">Только это устройство</string>
+    <string name="listen_stats_scope_include_title">Учитывать импортированные источники</string>
+    <string name="listen_stats_scope_include_summary">Вкл.: суммирует время прослушивания на этом устройстве и импортированные данные с других устройств; выкл.: только это устройство</string>
     <string name="settings_about">О RadioDroid</string>
     <string name="settings_check_update">Проверить обновления</string>
     <string name="settings_auto_check_update">Проверять обновления автоматически</string>
@@ -916,6 +915,7 @@
     <string name="statistics_working_stations">Рабочие станции</string>
     <string name="statistics_broken_stations">Нерабочие станции</string>
     <string name="statistics_favourite_stations">Избранные станции</string>
+    <string name="statistics_note_stations">Станции с заметками</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Сменить станцию</string>
@@ -956,8 +956,8 @@
     <string name="settings_network_indicator">Значок состояния сети</string>
     <string name="settings_network_indicator_desc_on">Показывает используемую сеть (Wi-Fi или мобильные данные) и её качество цветом значка</string>
     <string name="settings_network_indicator_desc_off">Не показывать значок состояния сети</string>
-    <string name="settings_network_indicator_pulse">Пульсация значка</string>
-    <string name="settings_network_indicator_pulse_desc_on">Значок плавно меняет яркость, когда сеть загружена или идёт буферизация</string>
-    <string name="settings_network_indicator_pulse_desc_off">Значок горит ровно, без пульсации</string>
+    <string name="settings_network_indicator_pulse">Пульсация значка сети</string>
+    <string name="settings_network_indicator_pulse_desc_on">Значок состояния сети плавно меняет яркость, когда сеть загружена или идёт буферизация</string>
+    <string name="settings_network_indicator_pulse_desc_off">Значок состояния сети горит ровно, без пульсации</string>
     <string name="external_play_station_not_found">Не удалось воспроизвести: радиостанции нет в избранном или истории</string>
 </resources>

@@ -7,15 +7,25 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.annotation.SuppressLint;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.Manifest;
 import android.app.Activity;
+import android.app.Dialog;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +36,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -40,8 +52,13 @@ import android.text.style.ForegroundColorSpan;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -50,9 +67,12 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceGroup;
+import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceManager;
 import androidx.preference.Preference.OnPreferenceClickListener;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial;
@@ -113,6 +133,159 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         FragmentTransaction fragmentTransaction = activity.getSupportFragmentManager().beginTransaction();
         fragmentTransaction.replace(R.id.containerView, f).addToBackStack(String.valueOf(FRAGMENT_FROM_BACKSTACK)).commit();
         return f;
+    }
+
+    /** 设置项从属层级：键 → 缩进级数（每级 16dp），显式依赖与运行期逻辑从属都列在这里 */
+    private static final Map<String, Integer> SETTING_INDENT_LEVELS = buildSettingIndentLevels();
+
+    private static Map<String, Integer> buildSettingIndentLevels() {
+        Map<String, Integer> levels = new HashMap<>();
+        // 本地数据库更新
+        levels.put("incremental_update_note", 1);
+        levels.put("auto_incremental_wifi_only", 1);
+        // 外观
+        levels.put("network_indicator_pulse", 1);
+        levels.put("station_notes_visible", 1);
+        // 启动行为（两级）
+        levels.put("auto_off_on_startup", 1);
+        levels.put("auto_off_timeout", 2);
+        // 交互
+        levels.put("clear_icon_cache", 1);
+        levels.put("icon_click_toggles_favorite", 1);
+        levels.put("report_stats_summary", 1);
+        // 播放
+        levels.put("close_when_noisy", 1);
+        levels.put("auto_resume_on_wired_headset_connection", 1);
+        levels.put("close_on_bluetooth_disconnect", 1);
+        levels.put("auto_resume_on_bluetooth_a2dp_connection", 1);
+        // 歌词
+        levels.put("lyrics_lrclib_base_url", 1);
+        levels.put("lyrics_lrcapi_base_url", 1);
+        levels.put("lyrics_netease_enabled", 1);
+        levels.put("lyrics_auto_query_enabled", 1);
+        // 闹钟与其他
+        levels.put("shareapp_package", 1);
+        levels.put("auto_check_wifi_only", 1);
+        return levels;
+    }
+
+    @NonNull
+    @Override
+    protected androidx.recyclerview.widget.RecyclerView.Adapter onCreateAdapter(@NonNull PreferenceScreen preferenceScreen) {
+        return new IndentedPreferenceGroupAdapter(preferenceScreen);
+    }
+
+    /** 在默认偏好适配器绑定完成后套用缩进与引导线。 */
+    private final class IndentedPreferenceGroupAdapter extends PreferenceGroupAdapter {
+        IndentedPreferenceGroupAdapter(@NonNull PreferenceGroup preferenceGroup) {
+            super(preferenceGroup);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder, int position) {
+            super.onBindViewHolder(holder, position);
+            Preference preference = getItem(position);
+            if (preference != null) {
+                bindPreferenceIndent(holder.itemView, preference);
+            }
+        }
+    }
+
+    /**
+     * 为从属设置项增加缩进与左侧引导线，让父项与子项在视觉上形成分组。
+     * 视图会被 RecyclerView 复用，因此每次都从缓存的原始内边距和默认标题颜色恢复后再应用。
+     */
+    private void bindPreferenceIndent(View itemView, Preference preference) {
+        String key = preference.getKey();
+        Integer mappedLevel = key == null ? null : SETTING_INDENT_LEVELS.get(key);
+        int level = mappedLevel == null ? 0 : mappedLevel;
+
+        Integer baseStart = (Integer) itemView.getTag(R.id.tag_preference_base_padding_start);
+        Integer baseEnd = (Integer) itemView.getTag(R.id.tag_preference_base_padding_end);
+        if (baseStart == null || baseEnd == null) {
+            baseStart = itemView.getPaddingStart();
+            baseEnd = itemView.getPaddingEnd();
+            itemView.setTag(R.id.tag_preference_base_padding_start, baseStart);
+            itemView.setTag(R.id.tag_preference_base_padding_end, baseEnd);
+        }
+
+        Context context = itemView.getContext();
+        int indentStep = getResources().getDimensionPixelSize(R.dimen.space_lg);
+        itemView.setPaddingRelative(baseStart + indentStep * level, itemView.getPaddingTop(),
+                baseEnd, itemView.getPaddingBottom());
+
+        if (level > 0) {
+            int lineColor = ColorUtils.setAlphaComponent(
+                    Utils.getThemeColor(context, R.attr.presetAccentColor), 90);
+            int lineWidth = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
+            int[] offsets = new int[level];
+            for (int i = 1; i <= level; i++) {
+                offsets[i - 1] = baseStart + i * indentStep - indentStep / 2;
+            }
+            boolean rtl = itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            itemView.setForeground(new PreferenceIndentGuideDrawable(offsets, lineWidth, lineColor, rtl));
+        } else {
+            itemView.setForeground(null);
+        }
+
+        TextView title = itemView.findViewById(android.R.id.title);
+        if (title != null) {
+            ColorStateList originalColors = (ColorStateList) itemView.getTag(R.id.tag_preference_title_colors);
+            if (originalColors == null) {
+                originalColors = title.getTextColors();
+                itemView.setTag(R.id.tag_preference_title_colors, originalColors);
+            }
+            if (level > 0 && !preference.isSelectable()) {
+                title.setTextColor(Utils.getThemeColor(context, R.attr.colorTextSecondary));
+            } else {
+                title.setTextColor(originalColors);
+            }
+        }
+    }
+
+    /** 在从属设置行左侧绘制与缩进层级对应的细竖线。 */
+    private static final class PreferenceIndentGuideDrawable extends Drawable {
+        private final int[] lineOffsetsPx;
+        private final Paint paint;
+        private final boolean rtl;
+
+        PreferenceIndentGuideDrawable(int[] lineOffsetsPx, int lineWidthPx, int color, boolean rtl) {
+            this.lineOffsetsPx = lineOffsetsPx;
+            this.rtl = rtl;
+            paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(color);
+            paint.setStrokeWidth(lineWidthPx);
+            paint.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            float halfStroke = paint.getStrokeWidth() / 2f;
+            for (int offset : lineOffsetsPx) {
+                float x = rtl ? bounds.right - offset : bounds.left + offset;
+                x = Math.max(bounds.left + halfStroke, Math.min(bounds.right - halfStroke, x));
+                canvas.drawLine(x, bounds.top, x, bounds.bottom, paint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
     
     /**
@@ -901,13 +1074,91 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
      * 引导用户完成一次性预授权（高级流程），并提供 adb/Shizuku 备选路径。
      */
     private void showInstallPolicyDialog() {
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext(), Utils.getAlertDialogThemeResId(requireContext()))
-                .setTitle(R.string.install_policy_title)
-                .setMessage(R.string.install_policy_message)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.install_policy_open_guide, (dialog, which) -> openReleasePage(
-                        "https://github.com/xueshi86/RadioDroid#install-notes-android-developer-verification-2027"))
-                .show();
+        int themeResId = Utils.getAlertDialogThemeResId(requireContext());
+        Dialog dialog = new Dialog(requireContext(), themeResId);
+        View dialogView = View.inflate(dialog.getContext(), R.layout.dialog_install_policy, null);
+        dialog.setContentView(dialogView);
+
+        View.OnClickListener dismissListener = v -> dialog.dismiss();
+        dialogView.findViewById(R.id.buttonInstallPolicyGuide).setOnClickListener(v -> {
+            dialog.dismiss();
+            openReleasePage("https://github.com/xueshi86/RadioDroid#install-notes-android-developer-verification-2027");
+        });
+        dialogView.findViewById(R.id.buttonInstallPolicyOk).setOnClickListener(dismissListener);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+        dialog.show();
+        fitInstallPolicyDialog(dialog, dialogView);
+    }
+
+    /**
+     * 安装政策对话框自适应尺寸：正文按内容高度显示，超出屏幕可用高度时在独立区域滚动；
+     * 底部按钮始终留在屏幕内，并通过系统栏 insets 追加安全边距，避免长翻译/大字号下被裁切。
+     */
+    private void fitInstallPolicyDialog(Dialog dialog, View dialogView) {
+        ScrollView scrollView = dialogView.findViewById(R.id.scrollInstallPolicyMessage);
+        TextView messageView = dialogView.findViewById(R.id.textInstallPolicyMessage);
+        int padLg = getResources().getDimensionPixelSize(R.dimen.space_lg);
+        int padXl = getResources().getDimensionPixelSize(R.dimen.space_xl);
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int maxDialogWidth = Math.min(screenWidth, getResources().getDimensionPixelSize(R.dimen.dialog_max_width));
+        int dialogWidth = Math.max(1, maxDialogWidth);
+
+        // 先给出初始窗口宽度并收起正文高度，避免首帧以超高内容展示被裁切
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        scrollView.getLayoutParams().height = 0;
+
+        dialogView.post(() -> {
+            if (!dialog.isShowing()) {
+                return;
+            }
+            WindowInsetsCompat insetsCompat = ViewCompat.getRootWindowInsets(dialogView);
+            int insetTop = 0;
+            int insetBottom = 0;
+            int insetLeft = 0;
+            int insetRight = 0;
+            if (insetsCompat != null) {
+                Insets bars = insetsCompat.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                insetTop = bars.top;
+                insetBottom = bars.bottom;
+                insetLeft = bars.left;
+                insetRight = bars.right;
+            }
+            dialogView.setPadding(padLg + insetLeft, padLg + insetTop,
+                    padLg + insetRight, padLg + insetBottom);
+
+            int contentWidth = Math.max(1, dialogWidth - (padLg + insetLeft) - (padLg + insetRight) - 2 * padXl);
+            messageView.measure(
+                    View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int desiredMessageHeight = messageView.getMeasuredHeight();
+
+            // 正文高度置 0 时测量其余固定区域（标题、分隔线、按钮）的总高度
+            ViewGroup.LayoutParams scrollParams = scrollView.getLayoutParams();
+            scrollParams.height = 0;
+            scrollView.setLayoutParams(scrollParams);
+            dialogView.measure(
+                    View.MeasureSpec.makeMeasureSpec(dialogWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int fixedHeight = dialogView.getMeasuredHeight();
+            int maxTotalHeight = getResources().getDisplayMetrics().heightPixels - insetTop - insetBottom;
+            int maxScrollHeight = Math.max(1, maxTotalHeight - fixedHeight);
+            scrollParams.height = Math.min(desiredMessageHeight, maxScrollHeight);
+            scrollView.setLayoutParams(scrollParams);
+
+            Window currentWindow = dialog.getWindow();
+            if (currentWindow != null) {
+                currentWindow.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dialogView.requestLayout();
+        });
     }
 
     // Method to show network connection results

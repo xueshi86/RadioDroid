@@ -818,7 +818,7 @@ public class Utils {
      * 统一处理状态栏与导航栏 insets：
      * 顶栏背景延伸到状态栏下方（内容仍保持原有高度），底部内容避让导航栏。
      *
-     * @param toolbar   顶栏；其高度会加上状态栏高度，并通过 paddingTop 让内容下移
+     * @param toolbar   顶栏；固定高度时高度会加上状态栏高度，wrap_content 时仅增加状态栏 padding（支持标题换行），都通过 paddingTop 让内容下移
      * @param bottomView 需要避让底部导航栏的视图（可为 null）
      */
     @SuppressWarnings("deprecation")
@@ -835,10 +835,12 @@ public class Utils {
                 Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout());
                 ViewGroup.LayoutParams lp = view.getLayoutParams();
-                int height = baseHeight + bars.top;
-                if (lp.height != height) {
-                    lp.height = height;
-                    view.setLayoutParams(lp);
+                if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    int height = baseHeight + bars.top;
+                    if (lp.height != height) {
+                        lp.height = height;
+                        view.setLayoutParams(lp);
+                    }
                 }
                 view.setPadding(view.getPaddingLeft(), bars.top, view.getPaddingRight(), view.getPaddingBottom());
                 return insets;

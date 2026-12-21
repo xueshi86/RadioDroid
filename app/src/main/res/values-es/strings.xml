@@ -392,9 +392,8 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Estadísticas de escucha por emisora</string>
     <string name="listen_stats_empty">Aún no hay historial de escucha</string>
-    <string name="listen_stats_scope_toggle">Cambiar ámbito</string>
-    <string name="listen_stats_scope_all">Total (incl. orígenes importados)</string>
-    <string name="listen_stats_scope_local">Solo este dispositivo</string>
+    <string name="listen_stats_scope_include_title">Incluir fuentes importadas</string>
+    <string name="listen_stats_scope_include_summary">Activado: suma la escucha de este dispositivo y los datos importados de otros dispositivos; desactivado: solo este dispositivo</string>
     <string name="settings_about">Acerca de RadioDroid</string>
     <string name="settings_check_update">Buscar actualizaciones</string>
     <string name="settings_auto_check_update">Buscar actualizaciones automáticamente</string>
@@ -924,6 +923,7 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="statistics_working_stations">Emisoras en funcionamiento</string>
     <string name="statistics_broken_stations">Emisoras dañadas</string>
     <string name="statistics_favourite_stations">Emisoras favoritas</string>
+    <string name="statistics_note_stations">Emisoras con notas</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambiar emisora</string>
@@ -964,8 +964,8 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="settings_network_indicator">Icono de estado de red</string>
     <string name="settings_network_indicator_desc_on">Muestra la red en uso (Wi-Fi o datos móviles) y su calidad con el color del icono</string>
     <string name="settings_network_indicator_desc_off">No mostrar el icono de estado de red</string>
-    <string name="settings_network_indicator_pulse">Icono con respiración</string>
-    <string name="settings_network_indicator_pulse_desc_on">El icono se atenúa suavemente cuando la red está ocupada o almacenando en búfer</string>
-    <string name="settings_network_indicator_pulse_desc_off">El icono permanece fijo, sin pulsar</string>
+    <string name="settings_network_indicator_pulse">Respiración del icono de red</string>
+    <string name="settings_network_indicator_pulse_desc_on">El icono de estado de red se atenúa suavemente cuando la red está ocupada o almacenando en búfer</string>
+    <string name="settings_network_indicator_pulse_desc_off">El icono de estado de red permanece fijo, sin pulsar</string>
     <string name="external_play_station_not_found">No se puede reproducir: la emisora no está en favoritos ni en el historial</string>
 </resources>

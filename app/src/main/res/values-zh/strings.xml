@@ -486,9 +486,8 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">电台收听统计</string>
     <string name="listen_stats_empty">还没有收听记录</string>
-    <string name="listen_stats_scope_toggle">切换统计范围</string>
-    <string name="listen_stats_scope_all">合计（含导入来源）</string>
-    <string name="listen_stats_scope_local">仅本机</string>
+    <string name="listen_stats_scope_include_title">包含导入来源</string>
+    <string name="listen_stats_scope_include_summary">开启时合计本机与其他设备导入的收听时长；关闭时仅统计本机</string>
     <string name="statistics_total_stations">全部电台数（含损坏）</string>
     <string name="statistics_working_stations">未损坏电台数</string>
     <string name="statistics_broken_stations">损坏电台数</string>
@@ -911,6 +910,7 @@
     <string name="settings_audio_offload_summary_unsupported">本设备不支持省电播放。</string>
     <string name="settings_version">版本</string>
     <string name="statistics_favourite_stations">收藏电台数</string>
+    <string name="statistics_note_stations">备注电台数</string>
 
     <!-- 全屏播放器控制条：睡眠定时与换台 -->
     <string name="action_switch_station">换台</string>
@@ -951,8 +951,8 @@
     <string name="settings_network_indicator">网络状况图标</string>
     <string name="settings_network_indicator_desc_on">显示当前使用的网络（WiFi/流量），并用图标的颜色反映电台的网络状况</string>
     <string name="settings_network_indicator_desc_off">不显示网络状况图标</string>
-    <string name="settings_network_indicator_pulse">图标呼吸提示</string>
-    <string name="settings_network_indicator_pulse_desc_on">网络繁忙或正在缓冲时，图标缓缓明暗变化</string>
-    <string name="settings_network_indicator_pulse_desc_off">图标保持常亮，不做明暗变化</string>
+    <string name="settings_network_indicator_pulse">网络图标呼吸提示</string>
+    <string name="settings_network_indicator_pulse_desc_on">网络状况图标在网络繁忙或正在缓冲时缓缓明暗变化</string>
+    <string name="settings_network_indicator_pulse_desc_off">网络状况图标保持常亮，不做明暗变化</string>
     <string name="external_play_station_not_found">无法播放：该电台不在收藏或历史中</string>
 </resources>

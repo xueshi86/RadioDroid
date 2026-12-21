@@ -250,9 +250,8 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Στατιστικά ακρόασης σταθμών</string>
     <string name="listen_stats_empty">Δεν υπάρχει ακόμη ιστορικό ακρόασης</string>
-    <string name="listen_stats_scope_toggle">Αλλαγή εύρους</string>
-    <string name="listen_stats_scope_all">Σύνολο (με εισαγόμενες πηγές)</string>
-    <string name="listen_stats_scope_local">Μόνο αυτή η συσκευή</string>
+    <string name="listen_stats_scope_include_title">Συμπερίληψη εισαγόμενων πηγών</string>
+    <string name="listen_stats_scope_include_summary">Ενεργό: αθροίζει τον χρόνο ακρόασης αυτής της συσκευής και τα εισαγόμενα δεδομένα άλλων συσκευών· ανενεργό: μόνο αυτή η συσκευή</string>
     <string name="settings_about">Σχετικά με το ΡάδιοΔροειδές</string>
     <string name="settings_check_update">Έλεγχος για ενημερώσεις</string>
     <string name="settings_auto_check_update">Αυτόματος έλεγχος για ενημερώσεις</string>
@@ -470,6 +469,7 @@
     <string name="statistics_working_stations">Λειτουργικοί σταθμοί</string>
     <string name="statistics_broken_stations">Προβληματικοί σταθμοί</string>
     <string name="statistics_favourite_stations">Αγαπημένοι σταθμοί</string>
+    <string name="statistics_note_stations">Σταθμοί με σημειώσεις</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Αλλαγή σταθμού</string>
@@ -882,8 +882,8 @@
     <string name="settings_network_indicator">Εικονίδιο κατάστασης δικτύου</string>
     <string name="settings_network_indicator_desc_on">Εμφανίζει το δίκτυο που χρησιμοποιείται (Wi-Fi ή δεδομένα) και την ποιότητά του με το χρώμα του εικονιδίου</string>
     <string name="settings_network_indicator_desc_off">Να μην εμφανίζεται το εικονίδιο κατάστασης δικτύου</string>
-    <string name="settings_network_indicator_pulse">Παλμικό εικονίδιο</string>
-    <string name="settings_network_indicator_pulse_desc_on">Το εικονίδιο σβήνει απαλά όταν το δίκτυο είναι απασχολημένο ή γίνεται προσωρινή αποθήκευση</string>
-    <string name="settings_network_indicator_pulse_desc_off">Το εικονίδιο παραμένει σταθερό χωρίς παλμό</string>
+    <string name="settings_network_indicator_pulse">Παλμός εικονιδίου δικτύου</string>
+    <string name="settings_network_indicator_pulse_desc_on">Το εικονίδιο κατάστασης δικτύου σβήνει απαλά όταν το δίκτυο είναι απασχολημένο ή γίνεται προσωρινή αποθήκευση</string>
+    <string name="settings_network_indicator_pulse_desc_off">Το εικονίδιο κατάστασης δικτύου παραμένει σταθερό χωρίς παλμό</string>
     <string name="external_play_station_not_found">Αδυναμία αναπαραγωγής: ο σταθμός δεν βρίσκεται στα αγαπημένα ή στο ιστορικό</string>
 </resources>

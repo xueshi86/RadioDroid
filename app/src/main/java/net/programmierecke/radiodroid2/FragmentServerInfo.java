@@ -60,6 +60,10 @@ public class FragmentServerInfo extends Fragment implements IFragmentRefreshable
         final RadioDroidApp app = getActivity() == null
                 ? null
                 : (RadioDroidApp) getActivity().getApplication();
+        // 备注数量在主线程读取，避免后台线程与备注编辑同时访问 JSONObject（Issue #64）
+        final int noteCount = app == null || app.getStationNoteManager() == null
+                ? 0
+                : app.getStationNoteManager().count();
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -77,7 +81,7 @@ public class FragmentServerInfo extends Fragment implements IFragmentRefreshable
                         getActivity().runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
-                                updateStatisticsUI(totalCount, workingCount, brokenCount, favouriteCount);
+                                updateStatisticsUI(totalCount, workingCount, brokenCount, favouriteCount, noteCount);
                             }
                         });
                     }
@@ -88,7 +92,7 @@ public class FragmentServerInfo extends Fragment implements IFragmentRefreshable
         }).start();
     }
     
-    private void updateStatisticsUI(int totalCount, int workingCount, int brokenCount, int favouriteCount) {
+    private void updateStatisticsUI(int totalCount, int workingCount, int brokenCount, int favouriteCount, int noteCount) {
         // 创建统计数据
         ArrayList<DataStatistics> statistics = new ArrayList<>();
         
@@ -115,6 +119,12 @@ public class FragmentServerInfo extends Fragment implements IFragmentRefreshable
         favouriteStations.Name = getString(R.string.statistics_favourite_stations);
         favouriteStations.Value = String.valueOf(favouriteCount);
         statistics.add(favouriteStations);
+
+        // 用户添加备注的电台数（Issue #64）
+        DataStatistics noteStations = new DataStatistics();
+        noteStations.Name = getString(R.string.statistics_note_stations);
+        noteStations.Value = String.valueOf(noteCount);
+        statistics.add(noteStations);
             
         // 更新UI
         itemAdapterStatistics.clear();
@@ -122,7 +132,7 @@ public class FragmentServerInfo extends Fragment implements IFragmentRefreshable
             itemAdapterStatistics.add(item);
         }
             
-        Log.d(TAG, "Loaded statistics: " + totalCount + " total stations, " + workingCount + " working, " + brokenCount + " broken");
+        Log.d(TAG, "Loaded statistics: " + totalCount + " total stations, " + workingCount + " working, " + brokenCount + " broken, " + favouriteCount + " favourite, " + noteCount + " with notes");
     }
 
 

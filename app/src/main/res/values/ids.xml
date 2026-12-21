@@ -2,4 +2,8 @@
 <resources>
     <!-- 用于 ImageView 标记当前显示的电台 UUID，后台图标升级时验证身份 -->
     <id name="tag_station_uuid" />
+    <!-- 设置项缩进：缓存行原始内边距与标题默认颜色，避免视图复用后状态残留 -->
+    <id name="tag_preference_base_padding_start" />
+    <id name="tag_preference_base_padding_end" />
+    <id name="tag_preference_title_colors" />
 </resources>

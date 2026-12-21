@@ -17,6 +17,8 @@
     <dimen name="radius_sm">8dp</dimen>
     <dimen name="radius_card">12dp</dimen>
     <dimen name="radius_dialog">16dp</dimen>
+    <!-- 自定义对话框最大宽度（平板/横屏时避免内容过宽，手机上仍按屏幕宽度自适应） -->
+    <dimen name="dialog_max_width">600dp</dimen>
     <dimen name="radius_cover">16dp</dimen>
 
     <!-- ================= 尺寸 ================= -->

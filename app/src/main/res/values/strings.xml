@@ -676,9 +676,8 @@ This will overwrite the current main database, please ensure you have backed up 
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening history yet</string>
-    <string name="listen_stats_scope_toggle">Switch range</string>
-    <string name="listen_stats_scope_all">Total (incl. imported sources)</string>
-    <string name="listen_stats_scope_local">This device only</string>
+    <string name="listen_stats_scope_include_title">Include imported sources</string>
+    <string name="listen_stats_scope_include_summary">When on, totals listening time from this device and imported data from other devices; when off, only this device</string>
     <string name="statistics_total_stations">Total stations (incl. broken)</string>
     <string name="statistics_working_stations">Working stations</string>
     <string name="statistics_broken_stations">Broken stations</string>
@@ -921,6 +920,7 @@ The app will automatically restart to load the new database.</string>
     <string name="settings_audio_offload_summary_unsupported">Power-saving playback is not supported on this device.</string>
     <string name="settings_version">Version</string>
     <string name="statistics_favourite_stations">Favourite stations</string>
+    <string name="statistics_note_stations">Stations with notes</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Switch station</string>
@@ -961,8 +961,8 @@ The app will automatically restart to load the new database.</string>
     <string name="settings_network_indicator">Network status icon</string>
     <string name="settings_network_indicator_desc_on">Shows the network in use (Wi-Fi or mobile data) and its quality by the icon\'s color</string>
     <string name="settings_network_indicator_desc_off">Do not show the network status icon</string>
-    <string name="settings_network_indicator_pulse">Breathing icon</string>
-    <string name="settings_network_indicator_pulse_desc_on">The icon slowly fades while the network is busy or buffering</string>
-    <string name="settings_network_indicator_pulse_desc_off">The icon stays steady</string>
+    <string name="settings_network_indicator_pulse">Network icon breathing</string>
+    <string name="settings_network_indicator_pulse_desc_on">The network status icon slowly fades while the network is busy or buffering</string>
+    <string name="settings_network_indicator_pulse_desc_off">The network status icon stays steady</string>
     <string name="external_play_station_not_found">Unable to play: the station is not in your favorites or history</string>
 </resources>

@@ -193,6 +193,8 @@ Importing app settings merges play history and listening stats with what is alre
       -a com.xueshi86.radiodroid3.action.PLAY_STATION --es station_uuid <station-uuid>
     ```
 
+    📖 **Full guide:** [External automation guide](docs/automation.md) — Intent specification, behavior by device state, MacroDroid / Tasker / Home Assistant / AI examples, permission requirements and troubleshooting.
+
 ---
 
 <a name="download"></a>
@@ -478,6 +480,8 @@ GPL-3.0. See [LICENCE](LICENCE).
     adb shell am start -n com.xueshi86.radiodroid3/net.programmierecke.radiodroid2.PlayStationActivity \
       -a com.xueshi86.radiodroid3.action.PLAY_STATION --es station_uuid <电台UUID>
     ```
+
+    📖 **完整说明（英文）：** [External automation guide](docs/automation.md) — 包含 Intent 规格、各状态实测矩阵、MacroDroid / Tasker / Home Assistant / AI 调用示例、权限要求与常见问题。
 
 ---
 

@@ -327,9 +327,8 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Statistiche di ascolto delle stazioni</string>
     <string name="listen_stats_empty">Ancora nessuna cronologia di ascolto</string>
-    <string name="listen_stats_scope_toggle">Cambia ambito</string>
-    <string name="listen_stats_scope_all">Totale (incl. origini importate)</string>
-    <string name="listen_stats_scope_local">Solo questo dispositivo</string>
+    <string name="listen_stats_scope_include_title">Includi fonti importate</string>
+    <string name="listen_stats_scope_include_summary">Attivo: somma l\'ascolto di questo dispositivo e i dati importati da altri dispositivi; disattivo: solo questo dispositivo</string>
     <string name="settings_about">Circa RadioDroid</string>
     <string name="settings_check_update">Controlla aggiornamenti</string>
     <string name="settings_auto_check_update">Controlla aggiornamenti automaticamente</string>
@@ -642,6 +641,7 @@ L\'app si riavvierà automaticamente per caricare la nuova base dati.</string>
     <string name="statistics_working_stations">Stazioni funzionanti</string>
     <string name="statistics_broken_stations">Stazioni non funzionanti</string>
     <string name="statistics_favourite_stations">Stazioni preferite</string>
+    <string name="statistics_note_stations">Stazioni con note</string>
 
     <!-- Full player controls: sleep timer & station switcher -->
     <string name="action_switch_station">Cambia stazione</string>
@@ -914,8 +914,8 @@ Questa operazione sovrascriverà il database principale attuale; assicurati di a
     <string name="settings_network_indicator">Icona di stato della rete</string>
     <string name="settings_network_indicator_desc_on">Mostra la rete in uso (Wi-Fi o dati mobili) e la sua qualità con il colore dell\'icona</string>
     <string name="settings_network_indicator_desc_off">Non mostrare l\'icona di stato della rete</string>
-    <string name="settings_network_indicator_pulse">Icona con respirazione</string>
-    <string name="settings_network_indicator_pulse_desc_on">L\'icona pulsa lentamente quando la rete è occupata o in buffering</string>
-    <string name="settings_network_indicator_pulse_desc_off">L\'icona resta fissa, senza pulsazione</string>
+    <string name="settings_network_indicator_pulse">Respirazione dell\'icona di rete</string>
+    <string name="settings_network_indicator_pulse_desc_on">L\'icona di stato della rete pulsa lentamente quando la rete è occupata o in buffering</string>
+    <string name="settings_network_indicator_pulse_desc_off">L\'icona di stato della rete resta fissa, senza pulsazione</string>
     <string name="external_play_station_not_found">Impossibile riprodurre: la stazione non è nei preferiti né nella cronologia</string>
 </resources>

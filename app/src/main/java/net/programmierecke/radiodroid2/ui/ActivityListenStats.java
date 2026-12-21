@@ -3,7 +3,6 @@ package net.programmierecke.radiodroid2.ui;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -14,7 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import net.programmierecke.radiodroid2.ListenStatsManager;
 import net.programmierecke.radiodroid2.R;
@@ -40,9 +39,11 @@ public class ActivityListenStats extends AppCompatActivity {
     private ListenStatsAdapter adapter;
     private TextView emptyView;
     private StationIconMetaResolver iconMetaResolver;
-    private MaterialToolbar toolbar;
+    private View layoutScopeRow;
+    private SwitchMaterial switchScope;
     /** 统计范围：false=合计全部来源桶（默认），true=仅本机。仅存在多个来源桶时可切换。 */
     private boolean showLocalOnly;
+    private boolean updatingScope;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,9 +58,21 @@ public class ActivityListenStats extends AppCompatActivity {
         // 系统栏颜色显式同步一次：Activity 重建时窗口装饰可能被复用，仅靠主题声明会回落成基础主题色
         Utils.applyThemePresetToSystemBars(this);
 
-        toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle(R.string.settings_listen_stats);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        View appBar = findViewById(R.id.appBarListenStats);
+        View backButton = findViewById(R.id.buttonListenStatsBack);
+        backButton.setContentDescription(getString(androidx.appcompat.R.string.abc_action_bar_up_description));
+        backButton.setOnClickListener(v -> finish());
+
+        layoutScopeRow = findViewById(R.id.layoutListenStatsScope);
+        switchScope = findViewById(R.id.switchListenStatsScope);
+        layoutScopeRow.setOnClickListener(v -> switchScope.toggle());
+        switchScope.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (updatingScope) {
+                return;
+            }
+            showLocalOnly = !isChecked;
+            adapter.refresh();
+        });
 
         // 统计条目入库时只记了 IconUrl，无 favicon 的电台需要按 uuid 回查数据库拿主页地址，
         // 才能走到与播放器一致的站点 favicon 兜底链路
@@ -70,8 +83,8 @@ public class ActivityListenStats extends AppCompatActivity {
         adapter = new ListenStatsAdapter();
         recyclerView.setAdapter(adapter);
 
-        // targetSdk 36：列表底部避让系统导航栏
-        Utils.applyEdgeToEdge(this, toolbar, recyclerView);
+        // targetSdk 36：顶部避让状态栏（标题可换行），列表底部避让系统导航栏
+        Utils.applyEdgeToEdge(this, appBar, recyclerView);
 
         emptyView = findViewById(R.id.textListenStatsEmpty);
     }
@@ -84,28 +97,22 @@ public class ActivityListenStats extends AppCompatActivity {
     }
 
     /**
-     * 统计范围切换：存在多个来源桶（本机 + 导入）时在工具栏提供切换入口，
-     * 副标题实时显示当前口径；只有本机桶时不显示，避免无关选项干扰。
+     * 统计范围开关：存在多个来源桶（本机 + 导入）时显示顶栏下方的开关行，
+     * 开启表示合计本机与导入来源；只有本机桶时整行隐藏，避免无关选项干扰。
      */
     private void updateScopeUi() {
         ListenStatsManager manager = ((RadioDroidApp) getApplication()).getListenStatsManager();
         if (manager.getBucketCount() <= 1) {
-            toolbar.setSubtitle(null);
+            layoutScopeRow.setVisibility(View.GONE);
             return;
         }
-        if (toolbar.getMenu().size() == 0) {
-            MenuItem item = toolbar.getMenu().add(R.string.listen_stats_scope_toggle);
-            item.setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-            item.setOnMenuItemClickListener(i -> {
-                showLocalOnly = !showLocalOnly;
-                updateScopeUi();
-                adapter.refresh();
-                return true;
-            });
+        layoutScopeRow.setVisibility(View.VISIBLE);
+        boolean includeImported = !showLocalOnly;
+        if (switchScope.isChecked() != includeImported) {
+            updatingScope = true;
+            switchScope.setChecked(includeImported);
+            updatingScope = false;
         }
-        toolbar.setSubtitle(showLocalOnly
-                ? R.string.listen_stats_scope_local
-                : R.string.listen_stats_scope_all);
     }
 
     /** 紧凑模式列表适配器：图标 · 名称 · 累计时长（HH:MM:SS）。 */
