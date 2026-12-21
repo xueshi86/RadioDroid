@@ -140,7 +140,9 @@ public class RadioAlarmManager {
         }
 
         editor.putString("alarm.ids",items);
-        editor.apply();
+        // commit 而非 apply：apply 的落盘依赖 QueuedWork 刷新时机，用户保存后立刻
+        // 强制停止应用时可能丢失写入；闹钟数据量极小，同步落盘成本可忽略
+        editor.commit();
 
         notifyAlarmsChanged();
     }
@@ -156,29 +158,36 @@ public class RadioAlarmManager {
             if(BuildConfig.DEBUG) { Log.d("ALARM", "load() - " + idsArr.length); }
             for (String id : idsArr) {
                 DataRadioStationAlarm alarm = new DataRadioStationAlarm();
-
-                alarm.station = DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm." + id + ".station", null));
-                String weekDaysString  = sharedPref.getString("alarm." + id + ".weekDays", "[]");
-                Gson gson = new Gson();
-                alarm.weekDays = gson.fromJson(weekDaysString, new TypeToken<List<Integer>>(){}.getType());
-                alarm.hour = sharedPref.getInt("alarm." + id + ".timeHour", 0);
-                alarm.minute = sharedPref.getInt("alarm." + id + ".timeMinutes", 0);
-                alarm.enabled = sharedPref.getBoolean("alarm." + id + ".enabled", false);
-                alarm.repeating  = sharedPref.getBoolean("alarm." + id + ".repeating", false);
-                // 旧版本可能保存了 0%，统一归一化到 [1,100]（app 永不将系统音量设为 0）
-                alarm.startVolume = Math.max(1, Math.min(100, sharedPref.getInt("alarm." + id + ".startVolume", 1)));
-                alarm.targetVolume = Math.max(1, Math.min(100, sharedPref.getInt("alarm." + id + ".targetVolume", 50)));
-                alarm.fadeDurationSeconds = sharedPref.getInt("alarm." + id + ".fadeDurationSeconds", 30);
-                // 旧版本数据没有该字段时默认 -1（不误判为错过）
-                alarm.nextTriggerTime = sharedPref.getLong("alarm." + id + ".nextTriggerTime", -1);
-
                 try {
+                    alarm.station = DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm." + id + ".station", null));
+                    String weekDaysString  = sharedPref.getString("alarm." + id + ".weekDays", "[]");
+                    Gson gson = new Gson();
+                    List<Integer> weekDays = gson.fromJson(weekDaysString, new TypeToken<List<Integer>>(){}.getType());
+                    // JSON 损坏或为 "null" 时回退空列表，避免重复闹钟顺延排序时 NPE
+                    alarm.weekDays = weekDays != null ? new ArrayList<>(weekDays) : new ArrayList<>();
+                    alarm.hour = sharedPref.getInt("alarm." + id + ".timeHour", 0);
+                    alarm.minute = sharedPref.getInt("alarm." + id + ".timeMinutes", 0);
+                    alarm.enabled = sharedPref.getBoolean("alarm." + id + ".enabled", false);
+                    alarm.repeating  = sharedPref.getBoolean("alarm." + id + ".repeating", false);
+                    // 旧版本可能保存了 0%，统一归一化到 [1,100]（app 永不将系统音量设为 0）
+                    alarm.startVolume = Math.max(1, Math.min(100, sharedPref.getInt("alarm." + id + ".startVolume", 1)));
+                    alarm.targetVolume = Math.max(1, Math.min(100, sharedPref.getInt("alarm." + id + ".targetVolume", 50)));
+                    alarm.fadeDurationSeconds = sharedPref.getInt("alarm." + id + ".fadeDurationSeconds", 30);
+                    // 旧版本数据没有该字段时默认 -1（不误判为错过）
+                    alarm.nextTriggerTime = sharedPref.getLong("alarm." + id + ".nextTriggerTime", -1);
+
                     alarm.id = Integer.parseInt(id);
                     if (alarm.station != null) {
                         list.add(alarm);
+                    } else {
+                        Log.w("ALARM", "could not decode station json for alarm:" + id);
+                        removeOrphanAlarmKeys(sharedPref, id);
                     }
                 } catch (Exception e) {
-                    Log.e("ALARM", "could not decode:" + id);
+                    // load() 在 Application 构造期调用，单条损坏绝不能让整次加载失败（否则启动崩溃循环）：
+                    // 清理该条孤儿键后跳过，避免 id 被复用时读到新旧混杂数据
+                    Log.w("ALARM", "could not load alarm:" + id, e);
+                    removeOrphanAlarmKeys(sharedPref, id);
                 }
             }
         }else{
@@ -201,6 +210,22 @@ public class RadioAlarmManager {
         if (disabledMissed) {
             save();
         }
+    }
+
+    /** 解析失败条目的键清理，防止 id 被复用时读到新旧混杂数据 */
+    private static void removeOrphanAlarmKeys(SharedPreferences sharedPref, String id) {
+        SharedPreferences.Editor editor = sharedPref.edit();
+        editor.remove("alarm." + id + ".station");
+        editor.remove("alarm." + id + ".timeHour");
+        editor.remove("alarm." + id + ".timeMinutes");
+        editor.remove("alarm." + id + ".enabled");
+        editor.remove("alarm." + id + ".repeating");
+        editor.remove("alarm." + id + ".weekDays");
+        editor.remove("alarm." + id + ".startVolume");
+        editor.remove("alarm." + id + ".targetVolume");
+        editor.remove("alarm." + id + ".fadeDurationSeconds");
+        editor.remove("alarm." + id + ".nextTriggerTime");
+        editor.apply();
     }
 
     public void setEnabled(int alarmId, boolean enabled) {

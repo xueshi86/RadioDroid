@@ -117,6 +117,11 @@ public class RadioDroidApp extends MultiDexApplication {
         fallbackStationsManager = new FallbackStationsManager(this);
         recordingsManager = new RecordingsManager(this);
         alarmManager = new RadioAlarmManager(this);
+        // 强制停止会清除系统的 AlarmManager 注册（设备重启场景由 BootReceiver 恢复），
+        // 应用启动时补注册所有已启用闹钟，否则强停后闹钟在界面显示开启却永不触发（Issue #65）。
+        // reregisterAll 内部切主线程执行 load+resetAllAlarms，与 BootReceiver 并发时
+        // 按 requestCode 覆盖注册，幂等无害
+        RadioAlarmManager.reregisterAll(this);
         listenStatsManager = new ListenStatsManager(this,
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
 

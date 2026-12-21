@@ -357,54 +357,33 @@ public class DataRadioStation implements Parcelable {
 					JSONObject anObject = new JSONObject(result);
 
 					DataRadioStation aStation = new DataRadioStation();
-					aStation.Name = anObject.getString("name");
-					aStation.StreamUrl = "";
-					if (anObject.has("url")) {
-						aStation.StreamUrl = anObject.getString("url");
-					}
-					if (anObject.has("stationuuid")) {
-						aStation.StationUuid = anObject.getString("stationuuid");
-					}
+					// 历史数据或字段值为 null 时保存的 JSON 会缺键（Android org.json 对
+					// put(key, null) 的语义是删除该键），无保护的 getString/getInt 会抛
+					// JSONException 导致整条数据被静默丢弃（曾致强制停止后闹钟消失，
+					// Issue #65），统一改用 opt 系列容错读取，缺键时由 fixStationFields() 兜底
+					aStation.Name = anObject.optString("name", "");
+					aStation.StreamUrl = anObject.optString("url", "");
+					aStation.StationUuid = anObject.optString("stationuuid", "");
 					if (!aStation.hasValidUuid()) {
-						aStation.StationId = anObject.getString("id");
+						aStation.StationId = anObject.optString("id", "");
 					}
-					if (anObject.has("changeuuid")) {
-						aStation.ChangeUuid = anObject.getString("changeuuid");
-					}
-					aStation.Votes = anObject.getInt("votes");
-					if (anObject.has("refreshretrycount")) {
-						aStation.RefreshRetryCount = anObject.getInt("refreshretrycount");
-					} else {
-						aStation.RefreshRetryCount = 0;
-					}
-					aStation.HomePageUrl = anObject.getString("homepage");
-					aStation.TagsAll = anObject.getString("tags");
-					aStation.Country = anObject.getString("country");
-					if (anObject.has("countrycode")) {
-						aStation.CountryCode = anObject.getString("countrycode");
-					}
-					aStation.State = anObject.getString("state");
-					aStation.IconUrl = anObject.getString("favicon");
-					aStation.Language = anObject.getString("language");
-					if (anObject.has("lastchangetime")) {
-						aStation.LastChangeTime = anObject.getString("lastchangetime");
-					}
-					aStation.ClickCount = anObject.getInt("clickcount");
-					if (anObject.has("clicktrend")) {
-						aStation.ClickTrend = anObject.getInt("clicktrend");
-					}
-					if (anObject.has(("bitrate"))) {
-						aStation.Bitrate = anObject.getInt("bitrate");
-					}
-					if (anObject.has("codec")) {
-						aStation.Codec = anObject.getString("codec");
-					}
-					if (anObject.has("lastcheckok")){
-						aStation.Working = anObject.getInt("lastcheckok") != 0;
-					}
-					if (anObject.has("DeletedOnServer")){
-						aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0;
-					}
+					aStation.ChangeUuid = anObject.optString("changeuuid", "");
+					aStation.Votes = anObject.optInt("votes", 0);
+					aStation.RefreshRetryCount = anObject.optInt("refreshretrycount", 0);
+					aStation.HomePageUrl = anObject.optString("homepage", "");
+					aStation.TagsAll = anObject.optString("tags", "");
+					aStation.Country = anObject.optString("country", "");
+					aStation.CountryCode = anObject.optString("countrycode", "");
+					aStation.State = anObject.optString("state", "");
+					aStation.IconUrl = anObject.optString("favicon", "");
+					aStation.Language = anObject.optString("language", "");
+					aStation.LastChangeTime = anObject.optString("lastchangetime", "");
+					aStation.ClickCount = anObject.optInt("clickcount", 0);
+					aStation.ClickTrend = anObject.optInt("clicktrend", 0);
+					aStation.Bitrate = anObject.optInt("bitrate", 0);
+					aStation.Codec = anObject.optString("codec", "");
+					aStation.Working = anObject.optInt("lastcheckok", 1) != 0;
+					aStation.DeletedOnServer = anObject.optInt("DeletedOnServer", 0) != 0;
 
 					aStation.fixStationFields();
 
@@ -421,20 +400,22 @@ public class DataRadioStation implements Parcelable {
 		JSONObject obj = new JSONObject();
 		try {
 			if (TextUtils.isEmpty(StationUuid)) {
-				obj.put("id", StationId);
+				obj.put("id", nullToEmpty(StationId));
 			} else {
 				obj.put("stationuuid", StationUuid);
 			}
-			obj.put("changeuuid",ChangeUuid);
-			obj.put("name",Name);
-			obj.put("homepage",HomePageUrl);
-			obj.put("url",StreamUrl);
-			obj.put("favicon",IconUrl);
-			obj.put("country",Country);
-			obj.put("countrycode",CountryCode);
-			obj.put("state",State);
-			obj.put("tags",TagsAll);
-			obj.put("language",Language);
+			// 可空字符串统一写空串：put(key, null) 会删除键导致 JSON 缺键，
+			// 反序列化方将拿到不完整数据（曾致闹钟电台恢复失败，Issue #65）
+			obj.put("changeuuid",nullToEmpty(ChangeUuid));
+			obj.put("name",nullToEmpty(Name));
+			obj.put("homepage",nullToEmpty(HomePageUrl));
+			obj.put("url",nullToEmpty(StreamUrl));
+			obj.put("favicon",nullToEmpty(IconUrl));
+			obj.put("country",nullToEmpty(Country));
+			obj.put("countrycode",nullToEmpty(CountryCode));
+			obj.put("state",nullToEmpty(State));
+			obj.put("tags",nullToEmpty(TagsAll));
+			obj.put("language",nullToEmpty(Language));
 			obj.put("clickcount",ClickCount);
 			obj.put("clicktrend",ClickTrend);
 			if (RefreshRetryCount > 0) {
@@ -442,7 +423,7 @@ public class DataRadioStation implements Parcelable {
 			}
 			obj.put("votes",Votes);
 			obj.put("bitrate",""+Bitrate);
-			obj.put("codec",Codec);
+			obj.put("codec",nullToEmpty(Codec));
 			obj.put("lastcheckok",Working ? "1" : "0");
 			obj.put("DeletedOnServer",DeletedOnServer ? "1" : "0");
 			return obj;
@@ -451,6 +432,11 @@ public class DataRadioStation implements Parcelable {
 		}
 
 		return null;
+	}
+
+	/** org.json 的 put(key, null) 会删除键；可空字符串统一写空串保证 JSON 往返完整 */
+	private static String nullToEmpty(String value) {
+		return value != null ? value : "";
 	}
 
 	@SuppressWarnings("deprecation") // 无 UUID 旧电台按 StationId 回退查询，getStationById 仍是有效功能路径
