@@ -18,11 +18,15 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
@@ -35,6 +39,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -55,7 +60,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -66,6 +70,7 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroupAdapter;
@@ -75,6 +80,7 @@ import androidx.preference.PreferenceScreen;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SwitchPreferenceCompat;
 
+import com.google.android.material.button.MaterialButton;
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial;
 import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial;
 import com.bytehamster.lib.preferencesearch.SearchConfiguration;
@@ -143,6 +149,9 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
         // 本地数据库更新
         levels.put("incremental_update_note", 1);
         levels.put("auto_incremental_wifi_only", 1);
+        // WebDAV 备份与恢复
+        levels.put("webdav_backup", 1);
+        levels.put("webdav_restore", 1);
         // 外观
         levels.put("network_indicator_pulse", 1);
         levels.put("station_notes_visible", 1);
@@ -172,12 +181,15 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     @NonNull
     @Override
     protected androidx.recyclerview.widget.RecyclerView.Adapter onCreateAdapter(@NonNull PreferenceScreen preferenceScreen) {
-        return new IndentedPreferenceGroupAdapter(preferenceScreen);
+        return new CardPreferenceGroupAdapter(preferenceScreen);
     }
 
-    /** 在默认偏好适配器绑定完成后套用缩进与引导线。 */
-    private final class IndentedPreferenceGroupAdapter extends PreferenceGroupAdapter {
-        IndentedPreferenceGroupAdapter(@NonNull PreferenceGroup preferenceGroup) {
+    /**
+     * 在默认偏好适配器绑定完成后套用「整组圆角卡片」分组样式：
+     * 父项与其从属子项合并在同一张卡片内，分组边界用卡片底色、圆角和组间间隙表达。
+     */
+    private final class CardPreferenceGroupAdapter extends PreferenceGroupAdapter {
+        CardPreferenceGroupAdapter(@NonNull PreferenceGroup preferenceGroup) {
             super(preferenceGroup);
         }
 
@@ -186,98 +198,299 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             super.onBindViewHolder(holder, position);
             Preference preference = getItem(position);
             if (preference != null) {
-                bindPreferenceIndent(holder.itemView, preference);
+                bindPreferenceCard(holder.itemView, position, preference);
             }
+        }
+
+        private int indentLevelOf(@Nullable Preference preference) {
+            String key = preference == null ? null : preference.getKey();
+            Integer mappedLevel = key == null ? null : SETTING_INDENT_LEVELS.get(key);
+            return mappedLevel == null ? 0 : mappedLevel;
+        }
+
+        /** 分类标题与搜索栏保持原生样式，不包进卡片；嵌套设置页入口作为单行卡片显示。 */
+        private boolean isCardPreference(@Nullable Preference preference) {
+            return preference != null
+                    && !(preference instanceof PreferenceCategory)
+                    && !(preference instanceof SearchPreference);
+        }
+
+        private boolean isCardItem(int position) {
+            if (position < 0 || position >= getItemCount()) {
+                return false;
+            }
+            return isCardPreference(getItem(position));
+        }
+
+        private boolean isChildInCard(int position) {
+            if (position < 0 || position >= getItemCount()) {
+                return false;
+            }
+            Preference preference = getItem(position);
+            return isCardPreference(preference) && indentLevelOf(preference) > 0;
+        }
+
+        /**
+         * 为每个设置行套用圆角卡片分段背景、缩进与左侧短横线标记。
+         * 视图会被 RecyclerView 复用，因此原始背景、边距、内边距与标题颜色都在首次绑定时缓存。
+         */
+        private void bindPreferenceCard(View itemView, int position, Preference preference) {
+            int level = indentLevelOf(preference);
+            boolean cardItem = isCardPreference(preference);
+            Context context = itemView.getContext();
+
+            // 缓存原始背景（分类标题等非卡片行需要恢复）
+            if (itemView.getTag(R.id.tag_preference_base_background_captured) == null) {
+                itemView.setTag(R.id.tag_preference_base_background_captured, Boolean.TRUE);
+                itemView.setTag(R.id.tag_preference_base_background, itemView.getBackground());
+            }
+            // 缓存原始边距
+            ViewGroup.LayoutParams rawLp = itemView.getLayoutParams();
+            ViewGroup.MarginLayoutParams marginLp = rawLp instanceof ViewGroup.MarginLayoutParams
+                    ? (ViewGroup.MarginLayoutParams) rawLp : null;
+            if (marginLp != null) {
+                Integer baseLeft = (Integer) itemView.getTag(R.id.tag_preference_base_margin_left);
+                Integer baseRight = (Integer) itemView.getTag(R.id.tag_preference_base_margin_right);
+                Integer baseTop = (Integer) itemView.getTag(R.id.tag_preference_base_margin_top);
+                Integer baseBottom = (Integer) itemView.getTag(R.id.tag_preference_base_margin_bottom);
+                if (baseLeft == null || baseRight == null || baseTop == null || baseBottom == null) {
+                    baseLeft = marginLp.leftMargin;
+                    baseRight = marginLp.rightMargin;
+                    baseTop = marginLp.topMargin;
+                    baseBottom = marginLp.bottomMargin;
+                    itemView.setTag(R.id.tag_preference_base_margin_left, baseLeft);
+                    itemView.setTag(R.id.tag_preference_base_margin_right, baseRight);
+                    itemView.setTag(R.id.tag_preference_base_margin_top, baseTop);
+                    itemView.setTag(R.id.tag_preference_base_margin_bottom, baseBottom);
+                }
+
+                if (cardItem) {
+                    // 紧凑卡片：左右各 4dp 留边，组与组之间仅 4dp 间隙，接近原列表密度
+                    int cardSideMargin = getResources().getDimensionPixelSize(R.dimen.space_xs);
+                    int cardGap = getResources().getDimensionPixelSize(R.dimen.space_xs);
+                    boolean firstInGroup = level == 0 || !isCardItem(position - 1);
+                    boolean lastInGroup = !isChildInCard(position + 1);
+                    boolean nextIsCard = isCardItem(position + 1);
+                    marginLp.leftMargin = baseLeft + cardSideMargin;
+                    marginLp.rightMargin = baseRight + cardSideMargin;
+                    marginLp.topMargin = baseTop + (firstInGroup ? cardGap : 0);
+                    // 下一项仍是卡片时，由下一组顶部间距提供组间间隙，避免叠加成双倍空隙
+                    marginLp.bottomMargin = baseBottom + (lastInGroup && !nextIsCard ? cardGap : 0);
+                } else {
+                    marginLp.leftMargin = baseLeft;
+                    marginLp.rightMargin = baseRight;
+                    marginLp.topMargin = baseTop;
+                    marginLp.bottomMargin = baseBottom;
+                }
+                itemView.setLayoutParams(marginLp);
+            }
+
+            // 缓存原始内边距并套用层级缩进
+            Integer baseStart = (Integer) itemView.getTag(R.id.tag_preference_base_padding_start);
+            Integer baseEnd = (Integer) itemView.getTag(R.id.tag_preference_base_padding_end);
+            if (baseStart == null || baseEnd == null) {
+                baseStart = itemView.getPaddingStart();
+                baseEnd = itemView.getPaddingEnd();
+                itemView.setTag(R.id.tag_preference_base_padding_start, baseStart);
+                itemView.setTag(R.id.tag_preference_base_padding_end, baseEnd);
+            }
+            int indentStep = getResources().getDimensionPixelSize(R.dimen.space_lg);
+            itemView.setPaddingRelative(baseStart + indentStep * level, itemView.getPaddingTop(),
+                    baseEnd, itemView.getPaddingBottom());
+
+            if (cardItem) {
+                boolean firstInGroup = level == 0 || !isCardItem(position - 1);
+                boolean lastInGroup = !isChildInCard(position + 1);
+                itemView.setBackground(createCardBackground(itemView, context, level,
+                        firstInGroup, lastInGroup));
+            } else {
+                itemView.setBackground((Drawable) itemView.getTag(R.id.tag_preference_base_background));
+            }
+            itemView.setForeground(null);
+
+            TextView title = itemView.findViewById(android.R.id.title);
+            if (title != null) {
+                ColorStateList originalColors = (ColorStateList) itemView.getTag(R.id.tag_preference_title_colors);
+                if (originalColors == null) {
+                    originalColors = title.getTextColors();
+                    itemView.setTag(R.id.tag_preference_title_colors, originalColors);
+                }
+                if (level > 0 && !preference.isSelectable()) {
+                    title.setTextColor(Utils.getThemeColor(context, R.attr.colorTextSecondary));
+                } else {
+                    title.setTextColor(originalColors);
+                }
+            }
+        }
+
+        /** 构建带圆角、外边框、组内分隔线和子项短横线标记的卡片分段背景。 */
+        private Drawable createCardBackground(View itemView, Context context, int level,
+                                              boolean firstInGroup, boolean lastInGroup) {
+            float radius = getResources().getDimension(R.dimen.radius_card);
+            int strokeWidth = Math.max(1, getResources().getDimensionPixelSize(R.dimen.divider_thickness));
+            int surfaceColor = Utils.getThemeColor(context, R.attr.colorSurfaceCard);
+            int borderColor = Utils.getThemeColor(context, R.attr.colorSeparator);
+            int markerColor = (Utils.getThemeColor(context, R.attr.colorTextTertiary) & 0x00FFFFFF) | 0x99000000;
+            boolean rtl = itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+
+            PreferenceCardDrawable content = new PreferenceCardDrawable(
+                    surfaceColor, borderColor, radius, strokeWidth,
+                    firstInGroup, lastInGroup, level > 0,
+                    markerColor, itemView.getPaddingStart(),
+                    getResources().getDimensionPixelSize(R.dimen.space_sm),
+                    getResources().getDimensionPixelSize(R.dimen.space_sm),
+                    rtl);
+
+            float cornerRadius = radius;
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.RECTANGLE);
+            mask.setColor(Color.WHITE);
+            mask.setCornerRadii(new float[]{
+                    firstInGroup ? cornerRadius : 0f, firstInGroup ? cornerRadius : 0f,
+                    firstInGroup ? cornerRadius : 0f, firstInGroup ? cornerRadius : 0f,
+                    lastInGroup ? cornerRadius : 0f, lastInGroup ? cornerRadius : 0f,
+                    lastInGroup ? cornerRadius : 0f, lastInGroup ? cornerRadius : 0f
+            });
+
+            int rippleColor = Utils.getThemeColor(context, R.attr.colorRipple);
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
         }
     }
 
     /**
-     * 为从属设置项增加缩进与左侧引导线，让父项与子项在视觉上形成分组。
-     * 视图会被 RecyclerView 复用，因此每次都从缓存的原始内边距和默认标题颜色恢复后再应用。
+     * 设置项卡片分段背景：填充圆角底色并绘制外边框与组内顶部细分隔线；
+     * 从属子项在缩进处额外绘制一条短横线作为层级标记（不再使用连续引导线）。
      */
-    private void bindPreferenceIndent(View itemView, Preference preference) {
-        String key = preference.getKey();
-        Integer mappedLevel = key == null ? null : SETTING_INDENT_LEVELS.get(key);
-        int level = mappedLevel == null ? 0 : mappedLevel;
-
-        Integer baseStart = (Integer) itemView.getTag(R.id.tag_preference_base_padding_start);
-        Integer baseEnd = (Integer) itemView.getTag(R.id.tag_preference_base_padding_end);
-        if (baseStart == null || baseEnd == null) {
-            baseStart = itemView.getPaddingStart();
-            baseEnd = itemView.getPaddingEnd();
-            itemView.setTag(R.id.tag_preference_base_padding_start, baseStart);
-            itemView.setTag(R.id.tag_preference_base_padding_end, baseEnd);
-        }
-
-        Context context = itemView.getContext();
-        int indentStep = getResources().getDimensionPixelSize(R.dimen.space_lg);
-        itemView.setPaddingRelative(baseStart + indentStep * level, itemView.getPaddingTop(),
-                baseEnd, itemView.getPaddingBottom());
-
-        if (level > 0) {
-            int lineColor = ColorUtils.setAlphaComponent(
-                    Utils.getThemeColor(context, R.attr.presetAccentColor), 90);
-            int lineWidth = Math.max(1, Math.round(getResources().getDisplayMetrics().density));
-            int[] offsets = new int[level];
-            for (int i = 1; i <= level; i++) {
-                offsets[i - 1] = baseStart + i * indentStep - indentStep / 2;
-            }
-            boolean rtl = itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            itemView.setForeground(new PreferenceIndentGuideDrawable(offsets, lineWidth, lineColor, rtl));
-        } else {
-            itemView.setForeground(null);
-        }
-
-        TextView title = itemView.findViewById(android.R.id.title);
-        if (title != null) {
-            ColorStateList originalColors = (ColorStateList) itemView.getTag(R.id.tag_preference_title_colors);
-            if (originalColors == null) {
-                originalColors = title.getTextColors();
-                itemView.setTag(R.id.tag_preference_title_colors, originalColors);
-            }
-            if (level > 0 && !preference.isSelectable()) {
-                title.setTextColor(Utils.getThemeColor(context, R.attr.colorTextSecondary));
-            } else {
-                title.setTextColor(originalColors);
-            }
-        }
-    }
-
-    /** 在从属设置行左侧绘制与缩进层级对应的细竖线。 */
-    private static final class PreferenceIndentGuideDrawable extends Drawable {
-        private final int[] lineOffsetsPx;
-        private final Paint paint;
+    private static final class PreferenceCardDrawable extends Drawable {
+        private final Paint fillPaint;
+        private final Paint strokePaint;
+        private final Paint markerPaint;
+        private final float radius;
+        private final float strokeWidth;
+        private final boolean firstInGroup;
+        private final boolean lastInGroup;
+        private final boolean hasMarker;
+        private final int paddingStartPx;
+        private final int markerGapPx;
+        private final int markerLengthPx;
         private final boolean rtl;
+        private final Path fillPath = new Path();
+        private final RectF rect = new RectF();
+        private final RectF arcRect = new RectF();
 
-        PreferenceIndentGuideDrawable(int[] lineOffsetsPx, int lineWidthPx, int color, boolean rtl) {
-            this.lineOffsetsPx = lineOffsetsPx;
+        PreferenceCardDrawable(int fillColor, int borderColor, float radius, float strokeWidth,
+                               boolean firstInGroup, boolean lastInGroup, boolean hasMarker,
+                               int markerColor, int paddingStartPx, int markerGapPx,
+                               int markerLengthPx, boolean rtl) {
+            this.radius = radius;
+            this.strokeWidth = strokeWidth;
+            this.firstInGroup = firstInGroup;
+            this.lastInGroup = lastInGroup;
+            this.hasMarker = hasMarker;
+            this.paddingStartPx = paddingStartPx;
+            this.markerGapPx = markerGapPx;
+            this.markerLengthPx = markerLengthPx;
             this.rtl = rtl;
-            paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setColor(color);
-            paint.setStrokeWidth(lineWidthPx);
-            paint.setStyle(Paint.Style.STROKE);
+
+            fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(fillColor);
+
+            strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(strokeWidth);
+            strokePaint.setColor(borderColor);
+
+            markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            markerPaint.setStyle(Paint.Style.STROKE);
+            markerPaint.setStrokeCap(Paint.Cap.ROUND);
+            markerPaint.setStrokeWidth(strokeWidth);
+            markerPaint.setColor(markerColor);
         }
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect bounds = getBounds();
-            float halfStroke = paint.getStrokeWidth() / 2f;
-            for (int offset : lineOffsetsPx) {
-                float x = rtl ? bounds.right - offset : bounds.left + offset;
-                x = Math.max(bounds.left + halfStroke, Math.min(bounds.right - halfStroke, x));
-                canvas.drawLine(x, bounds.top, x, bounds.bottom, paint);
+            float width = bounds.width();
+            float height = bounds.height();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            float r = Math.min(radius, Math.min(width, height) / 2f);
+            float[] radii = {
+                    firstInGroup ? r : 0f, firstInGroup ? r : 0f,
+                    firstInGroup ? r : 0f, firstInGroup ? r : 0f,
+                    lastInGroup ? r : 0f, lastInGroup ? r : 0f,
+                    lastInGroup ? r : 0f, lastInGroup ? r : 0f
+            };
+            rect.set(bounds);
+            fillPath.reset();
+            fillPath.addRoundRect(rect, radii, Path.Direction.CW);
+            canvas.drawPath(fillPath, fillPaint);
+
+            float inset = strokeWidth / 2f;
+            float left = bounds.left + inset;
+            float top = bounds.top + inset;
+            float right = bounds.right - inset;
+            float bottom = bounds.bottom - inset;
+            float arcRadius = Math.max(0f, r - inset);
+
+            float sideTop = firstInGroup ? bounds.top + r : bounds.top;
+            float sideBottom = lastInGroup ? bounds.bottom - r : bounds.bottom;
+            canvas.drawLine(left, sideTop, left, sideBottom, strokePaint);
+            canvas.drawLine(right, sideTop, right, sideBottom, strokePaint);
+
+            if (firstInGroup) {
+                canvas.drawLine(bounds.left + r, top, bounds.right - r, top, strokePaint);
+                if (arcRadius > 0f) {
+                    arcRect.set(left, top, left + 2f * arcRadius, top + 2f * arcRadius);
+                    canvas.drawArc(arcRect, 180f, 90f, false, strokePaint);
+                    arcRect.set(right - 2f * arcRadius, top, right, top + 2f * arcRadius);
+                    canvas.drawArc(arcRect, 270f, 90f, false, strokePaint);
+                }
+            } else {
+                // 组内后续行的顶部线条同时充当行间分隔线
+                canvas.drawLine(bounds.left, top, bounds.right, top, strokePaint);
+            }
+
+            if (lastInGroup) {
+                canvas.drawLine(bounds.left + r, bottom, bounds.right - r, bottom, strokePaint);
+                if (arcRadius > 0f) {
+                    arcRect.set(right - 2f * arcRadius, bottom - 2f * arcRadius, right, bottom);
+                    canvas.drawArc(arcRect, 0f, 90f, false, strokePaint);
+                    arcRect.set(left, bottom - 2f * arcRadius, left + 2f * arcRadius, bottom);
+                    canvas.drawArc(arcRect, 90f, 90f, false, strokePaint);
+                }
+            }
+
+            if (hasMarker) {
+                float centerY = bounds.top + height / 2f;
+                float markerStart;
+                float markerEnd;
+                if (rtl) {
+                    markerStart = bounds.right - paddingStartPx + markerGapPx;
+                    markerEnd = markerStart + markerLengthPx;
+                } else {
+                    markerEnd = bounds.left + paddingStartPx - markerGapPx;
+                    markerStart = markerEnd - markerLengthPx;
+                }
+                canvas.drawLine(markerStart, centerY, markerEnd, centerY, markerPaint);
             }
         }
 
         @Override
         public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
+            fillPaint.setAlpha(alpha);
+            strokePaint.setAlpha(alpha);
+            markerPaint.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
         public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
+            fillPaint.setColorFilter(colorFilter);
+            strokePaint.setColorFilter(colorFilter);
+            markerPaint.setColorFilter(colorFilter);
             invalidateSelf();
         }
 
@@ -1095,12 +1308,15 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
     }
 
     /**
-     * 安装政策对话框自适应尺寸：正文按内容高度显示，超出屏幕可用高度时在独立区域滚动；
-     * 底部按钮始终留在屏幕内，并通过系统栏 insets 追加安全边距，避免长翻译/大字号下被裁切。
+     * 安装政策对话框自适应尺寸：按钮在可用宽度不足时由横排改为竖排；
+     * 正文按内容高度显示，超出屏幕可用高度时在独立区域滚动，避免长翻译/大字号下被裁切。
      */
     private void fitInstallPolicyDialog(Dialog dialog, View dialogView) {
         ScrollView scrollView = dialogView.findViewById(R.id.scrollInstallPolicyMessage);
         TextView messageView = dialogView.findViewById(R.id.textInstallPolicyMessage);
+        LinearLayout actionsView = dialogView.findViewById(R.id.layoutInstallPolicyActions);
+        MaterialButton guideButton = dialogView.findViewById(R.id.buttonInstallPolicyGuide);
+        MaterialButton okButton = dialogView.findViewById(R.id.buttonInstallPolicyOk);
         int padLg = getResources().getDimensionPixelSize(R.dimen.space_lg);
         int padXl = getResources().getDimensionPixelSize(R.dimen.space_xl);
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
@@ -1135,12 +1351,13 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
                     padLg + insetRight, padLg + insetBottom);
 
             int contentWidth = Math.max(1, dialogWidth - (padLg + insetLeft) - (padLg + insetRight) - 2 * padXl);
+            configureInstallPolicyActions(actionsView, guideButton, okButton, contentWidth);
             messageView.measure(
                     View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             int desiredMessageHeight = messageView.getMeasuredHeight();
 
-            // 正文高度置 0 时测量其余固定区域（标题、分隔线、按钮）的总高度
+            // 正文高度置 0 时测量其余固定区域（标题、按钮栏）的总高度
             ViewGroup.LayoutParams scrollParams = scrollView.getLayoutParams();
             scrollParams.height = 0;
             scrollView.setLayoutParams(scrollParams);
@@ -1159,6 +1376,41 @@ public class FragmentSettings extends FragmentSettingsDatabase implements Shared
             }
             dialogView.requestLayout();
         });
+    }
+
+    /**
+     * 按钮栏自适应：两个按钮并排宽度超出可用宽度时改为上下排列并撑满，
+     * 让长翻译或大字号下按钮文案完整显示而不被截断。
+     */
+    private void configureInstallPolicyActions(LinearLayout actionsView, MaterialButton guideButton,
+                                               MaterialButton okButton, int availableWidth) {
+        int gap = getResources().getDimensionPixelSize(R.dimen.space_sm);
+        int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        guideButton.measure(unspecified, unspecified);
+        okButton.measure(unspecified, unspecified);
+        boolean stack = guideButton.getMeasuredWidth() + okButton.getMeasuredWidth() + gap > availableWidth;
+
+        LinearLayout.LayoutParams guideParams;
+        LinearLayout.LayoutParams okParams;
+        if (stack) {
+            actionsView.setOrientation(LinearLayout.VERTICAL);
+            guideParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            guideParams.bottomMargin = gap;
+            okParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        } else {
+            actionsView.setOrientation(LinearLayout.HORIZONTAL);
+            guideParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            guideParams.setMarginEnd(gap);
+            okParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        guideButton.setGravity(Gravity.CENTER);
+        okButton.setGravity(Gravity.CENTER);
+        guideButton.setLayoutParams(guideParams);
+        okButton.setLayoutParams(okParams);
     }
 
     // Method to show network connection results

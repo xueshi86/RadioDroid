@@ -486,8 +486,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">电台收听统计</string>
     <string name="listen_stats_empty">还没有收听记录</string>
-    <string name="listen_stats_scope_include_title">包含导入来源</string>
-    <string name="listen_stats_scope_include_summary">开启时合计本机与其他设备导入的收听时长；关闭时仅统计本机</string>
+    <string name="listen_stats_scope_label">统计范围</string>
+    <string name="listen_stats_scope_local">仅本机</string>
+    <string name="listen_stats_scope_combined">合计</string>
     <string name="statistics_total_stations">全部电台数（含损坏）</string>
     <string name="statistics_working_stations">未损坏电台数</string>
     <string name="statistics_broken_stations">损坏电台数</string>

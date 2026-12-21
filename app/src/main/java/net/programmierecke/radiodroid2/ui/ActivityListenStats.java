@@ -5,6 +5,7 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -12,8 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import net.programmierecke.radiodroid2.ListenStatsManager;
 import net.programmierecke.radiodroid2.R;
@@ -40,10 +39,10 @@ public class ActivityListenStats extends AppCompatActivity {
     private TextView emptyView;
     private StationIconMetaResolver iconMetaResolver;
     private View layoutScopeRow;
-    private SwitchMaterial switchScope;
+    private CheckBox scopeButtonLocal;
+    private CheckBox scopeButtonCombined;
     /** 统计范围：false=合计全部来源桶（默认），true=仅本机。仅存在多个来源桶时可切换。 */
     private boolean showLocalOnly;
-    private boolean updatingScope;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,15 +63,22 @@ public class ActivityListenStats extends AppCompatActivity {
         backButton.setOnClickListener(v -> finish());
 
         layoutScopeRow = findViewById(R.id.layoutListenStatsScope);
-        switchScope = findViewById(R.id.switchListenStatsScope);
-        layoutScopeRow.setOnClickListener(v -> switchScope.toggle());
-        switchScope.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (updatingScope) {
+        scopeButtonLocal = findViewById(R.id.buttonListenStatsScopeLocal);
+        scopeButtonCombined = findViewById(R.id.buttonListenStatsScopeCombined);
+        updateScopeButtonStates();
+        View.OnClickListener scopeClickListener = v -> {
+            boolean localOnly = v.getId() == R.id.buttonListenStatsScopeLocal;
+            if (showLocalOnly == localOnly) {
+                // CheckBox 点击会先自动切换勾选状态，重复点击当前项时恢复为原状态
+                updateScopeButtonStates();
                 return;
             }
-            showLocalOnly = !isChecked;
+            showLocalOnly = localOnly;
+            updateScopeButtonStates();
             adapter.refresh();
-        });
+        };
+        scopeButtonLocal.setOnClickListener(scopeClickListener);
+        scopeButtonCombined.setOnClickListener(scopeClickListener);
 
         // 统计条目入库时只记了 IconUrl，无 favicon 的电台需要按 uuid 回查数据库拿主页地址，
         // 才能走到与播放器一致的站点 favicon 兜底链路
@@ -97,8 +103,8 @@ public class ActivityListenStats extends AppCompatActivity {
     }
 
     /**
-     * 统计范围开关：存在多个来源桶（本机 + 导入）时显示顶栏下方的开关行，
-     * 开启表示合计本机与导入来源；只有本机桶时整行隐藏，避免无关选项干扰。
+     * 统计范围分段选择：存在多个来源桶（本机 + 导入）时显示顶栏下方的选择行，
+     * 「仅本机」只统计本机，「合计」合计本机与导入来源；只有本机桶时整行隐藏。
      */
     private void updateScopeUi() {
         ListenStatsManager manager = ((RadioDroidApp) getApplication()).getListenStatsManager();
@@ -107,12 +113,13 @@ public class ActivityListenStats extends AppCompatActivity {
             return;
         }
         layoutScopeRow.setVisibility(View.VISIBLE);
-        boolean includeImported = !showLocalOnly;
-        if (switchScope.isChecked() != includeImported) {
-            updatingScope = true;
-            switchScope.setChecked(includeImported);
-            updatingScope = false;
-        }
+        updateScopeButtonStates();
+    }
+
+    /** 同步胶囊开关两个分段的选中状态：选中项显示强调色胶囊滑块。 */
+    private void updateScopeButtonStates() {
+        scopeButtonLocal.setChecked(showLocalOnly);
+        scopeButtonCombined.setChecked(!showLocalOnly);
     }
 
     /** 紧凑模式列表适配器：图标 · 名称 · 累计时长（HH:MM:SS）。 */
@@ -123,7 +130,7 @@ public class ActivityListenStats extends AppCompatActivity {
         void refresh() {
             entries.clear();
             // 只列听过的电台（已过滤累计时长为 0 的条目）并按累计时长从多到少排序；
-            // 存在导入来源时按工具栏切换的口径取合计视图或仅本机视图
+            // 存在导入来源时按统计范围分段选择取合计视图或仅本机视图
             ListenStatsManager manager = ((RadioDroidApp) getApplication()).getListenStatsManager();
             entries.addAll(showLocalOnly
                     ? manager.getLocalEntriesSortedByTime()

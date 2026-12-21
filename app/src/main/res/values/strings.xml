@@ -676,8 +676,9 @@ This will overwrite the current main database, please ensure you have backed up 
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening history yet</string>
-    <string name="listen_stats_scope_include_title">Include imported sources</string>
-    <string name="listen_stats_scope_include_summary">When on, totals listening time from this device and imported data from other devices; when off, only this device</string>
+    <string name="listen_stats_scope_label">Scope</string>
+    <string name="listen_stats_scope_local">Local only</string>
+    <string name="listen_stats_scope_combined">Combined</string>
     <string name="statistics_total_stations">Total stations (incl. broken)</string>
     <string name="statistics_working_stations">Working stations</string>
     <string name="statistics_broken_stations">Broken stations</string>

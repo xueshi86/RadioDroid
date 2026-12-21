@@ -411,8 +411,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Station listening statistics</string>
     <string name="listen_stats_empty">No listening statistics yet</string>
-    <string name="listen_stats_scope_include_title">Include imported sources</string>
-    <string name="listen_stats_scope_include_summary">When on, totals listening time from this device and imported data from other devices; when off, only this device</string>
+    <string name="listen_stats_scope_label">Scope</string>
+    <string name="listen_stats_scope_local">Local only</string>
+    <string name="listen_stats_scope_combined">Combined</string>
     <string name="settings_about">About RadioDroid</string>
     <string name="settings_check_update">Check for update</string>
     <string name="settings_auto_check_update">Check for update automatically</string>

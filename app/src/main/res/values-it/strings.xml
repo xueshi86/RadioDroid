@@ -327,8 +327,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Statistiche di ascolto delle stazioni</string>
     <string name="listen_stats_empty">Ancora nessuna cronologia di ascolto</string>
-    <string name="listen_stats_scope_include_title">Includi fonti importate</string>
-    <string name="listen_stats_scope_include_summary">Attivo: somma l\'ascolto di questo dispositivo e i dati importati da altri dispositivi; disattivo: solo questo dispositivo</string>
+    <string name="listen_stats_scope_label">Ambito</string>
+    <string name="listen_stats_scope_local">Questo dispositivo</string>
+    <string name="listen_stats_scope_combined">Totale</string>
     <string name="settings_about">Circa RadioDroid</string>
     <string name="settings_check_update">Controlla aggiornamenti</string>
     <string name="settings_auto_check_update">Controlla aggiornamenti automaticamente</string>

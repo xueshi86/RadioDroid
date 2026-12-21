@@ -250,8 +250,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Στατιστικά ακρόασης σταθμών</string>
     <string name="listen_stats_empty">Δεν υπάρχει ακόμη ιστορικό ακρόασης</string>
-    <string name="listen_stats_scope_include_title">Συμπερίληψη εισαγόμενων πηγών</string>
-    <string name="listen_stats_scope_include_summary">Ενεργό: αθροίζει τον χρόνο ακρόασης αυτής της συσκευής και τα εισαγόμενα δεδομένα άλλων συσκευών· ανενεργό: μόνο αυτή η συσκευή</string>
+    <string name="listen_stats_scope_label">Εύρος</string>
+    <string name="listen_stats_scope_local">Αυτή η συσκευή</string>
+    <string name="listen_stats_scope_combined">Σύνολο</string>
     <string name="settings_about">Σχετικά με το ΡάδιοΔροειδές</string>
     <string name="settings_check_update">Έλεγχος για ενημερώσεις</string>
     <string name="settings_auto_check_update">Αυτόματος έλεγχος για ενημερώσεις</string>

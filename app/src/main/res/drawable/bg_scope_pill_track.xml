@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 统计范围胶囊开关轨道（Issue #64）：底色贴合页面，外描边，内侧容纳白色或强调色胶囊滑块 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/presetWindowBackground" />
+    <stroke
+        android:width="@dimen/divider_thickness"
+        android:color="?attr/colorSeparator" />
+    <corners android:radius="@dimen/radius_pill" />
+</shape>

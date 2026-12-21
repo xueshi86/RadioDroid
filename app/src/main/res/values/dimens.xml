@@ -17,12 +17,15 @@
     <dimen name="radius_sm">8dp</dimen>
     <dimen name="radius_card">12dp</dimen>
     <dimen name="radius_dialog">16dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
     <!-- 自定义对话框最大宽度（平板/横屏时避免内容过宽，手机上仍按屏幕宽度自适应） -->
     <dimen name="dialog_max_width">600dp</dimen>
     <dimen name="radius_cover">16dp</dimen>
 
     <!-- ================= 尺寸 ================= -->
     <dimen name="touch_target_min">48dp</dimen>
+    <!-- 紧凑控件高度（统计范围胶囊分段按钮） -->
+    <dimen name="control_height_compact">40dp</dimen>
     <dimen name="appbar_height">56dp</dimen>
     <!-- 标准行高（大图标模式）：图标 70dp + 三行文字（标题/详情/标签）。
          行高需容纳 78dp 的高亮边框容器并留出均匀的上下留白，故取 88dp；

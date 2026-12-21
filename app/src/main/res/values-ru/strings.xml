@@ -519,8 +519,9 @@
     <!-- 电台收听统计（Issue #58 用户建议第 3 点） -->
     <string name="settings_listen_stats">Статистика прослушивания станций</string>
     <string name="listen_stats_empty">Истории прослушивания пока нет</string>
-    <string name="listen_stats_scope_include_title">Учитывать импортированные источники</string>
-    <string name="listen_stats_scope_include_summary">Вкл.: суммирует время прослушивания на этом устройстве и импортированные данные с других устройств; выкл.: только это устройство</string>
+    <string name="listen_stats_scope_label">Область</string>
+    <string name="listen_stats_scope_local">Это устройство</string>
+    <string name="listen_stats_scope_combined">Суммарно</string>
     <string name="settings_about">О RadioDroid</string>
     <string name="settings_check_update">Проверить обновления</string>
     <string name="settings_auto_check_update">Проверять обновления автоматически</string>

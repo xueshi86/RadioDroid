@@ -480,12 +480,11 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         stopRecording();
 
-        // 播放器内部主动停止（错误/放弃/断网超时）时，向上层补发 Idle：
-        // 否则 RadioPlayer.playState 永远停在 Playing，服务的 isPlaying() 恒为 true，
-        // 界面按钮一直显示「正在播放」却无声——正是用户反馈的「卡在这里」
-        if (stateListener != null) {
-            stateListener.onStateChanged(PlayState.Idle);
-        }
+        // 这里不补发 Idle：内部停止（错误/放弃/断网超时）随后都会调用 onPlayerError，
+        // RadioPlayer.onPlayerError() 会 pause() 把状态切到 Paused 并上报错误。
+        // 若先发 Idle，PlayerService.onStateChanged(Idle) 会执行 stop() 并移除通知与媒体卡片，
+        // 导致通过通知/媒体控制切到不可用电台后播放卡片整个消失。
+        // 主动停止仍由 RadioPlayer.stop() 自己补发 Idle。
     }
 
     @Override
