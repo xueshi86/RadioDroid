@@ -76,6 +76,10 @@ public class StreamRelayServer {
      */
     public interface Listener {
         void onRelayFailed(@NonNull String message);
+
+        /** 中继解码上游流时解析到的实时曲目信息（播放服务据此刷新投放中的界面）。 */
+        default void onStreamLiveInfo(@NonNull StreamLiveInfo liveInfo) {
+        }
     }
 
     private final Context context;
@@ -550,7 +554,7 @@ public class StreamRelayServer {
                     RadioDataSourceFactory dataSourceFactory = new RadioDataSourceFactory(
                             ((RadioDroidApp) context.getApplicationContext()).getHttpClient(),
                             transferListener,
-                            new RelayIcyListener(),
+                            new RelayIcyListener(Session.this),
                             0,
                             0);
 
@@ -640,9 +644,15 @@ public class StreamRelayServer {
     }
 
     /**
-     * IcyDataSource 的回调在这是纯转发场景，不需要额外 UI 状态。
+     * IcyDataSource 回调：除曲目元数据外，其余在纯转发场景不需要额外 UI 状态。
      */
-    private static final class RelayIcyListener implements IcyDataSource.IcyDataSourceListener {
+    private final class RelayIcyListener implements IcyDataSource.IcyDataSourceListener {
+        private final Session relaySession;
+
+        RelayIcyListener(@NonNull Session relaySession) {
+            this.relaySession = relaySession;
+        }
+
         @Override
         public void onDataSourceConnected() {
         }
@@ -663,6 +673,14 @@ public class StreamRelayServer {
 
         @Override
         public void onDataSourceStreamLiveInfo(@NonNull StreamLiveInfo streamLiveInfo) {
+            // 旧会话关闭后不再向界面推送过时曲目信息
+            if (!relaySession.active) {
+                return;
+            }
+            Listener currentListener = listener;
+            if (currentListener != null) {
+                currentListener.onStreamLiveInfo(streamLiveInfo);
+            }
         }
 
         @Override

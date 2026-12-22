@@ -642,6 +642,11 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         @Override
+        public void UpdateDlnaLiveInfo(StreamLiveInfo liveInfo) throws RemoteException {
+            PlayerService.this.updateDlnaLiveInfo(liveInfo);
+        }
+
+        @Override
         public void ExitDlnaPlayback() throws RemoteException {
             PlayerService.this.exitDlnaPlayback();
         }
@@ -1532,6 +1537,22 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         sendBroadCast(PLAYER_SERVICE_STATE_CHANGE);
     }
 
+    /**
+     * 中继投放时由 {@code StreamRelayServer} 解析上游流的实时曲目信息后回调，
+     * 让投放中的全屏/迷你播放器与媒体卡片能显示当前歌曲而不是一直停在“未知”。
+     */
+    public void updateDlnaLiveInfo(StreamLiveInfo liveInfo) {
+        if (liveInfo == null) {
+            return;
+        }
+        handler.post(() -> {
+            if (!remoteDlnaMode) {
+                return;
+            }
+            handleLiveStreamInfo(liveInfo);
+        });
+    }
+
     public void exitDlnaPlayback() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             handler.post(this::exitDlnaPlayback);
@@ -1543,6 +1564,9 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         remoteDlnaMode = false;
         remoteDlnaPlaying = false;
         remoteDlnaDeviceName = null;
+        // 退出投放后不再保留音箱播放期间的曲目信息，避免停止后仍显示过时内容
+        liveInfo = new StreamLiveInfo(null);
+        streamInfo = null;
         switchVolumeControlToLocal();
         releaseWakeLockAndWifiLock();
         notificationIsActive = false;
@@ -3108,7 +3132,10 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         // 2) updateNotification() 读取 currentStation.StationUuid 时 currentStation 已被切到新电台或为 null；
         // 3) 通知显示错误电台、轨道历史写入错误 stationUuid。
         // 因此将整个方法体 post 到主 handler 串行化执行
-        handler.post(() -> {
+        handler.post(() -> handleLiveStreamInfo(liveInfo));
+    }
+
+    private void handleLiveStreamInfo(final StreamLiveInfo liveInfo) {
             StreamLiveInfo oldLiveInfo = this.liveInfo;
             this.liveInfo = liveInfo;
 
@@ -3159,7 +3186,6 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
                     }
                 });
             }
-        });
     }
 
     // ============ 音量归零自动暂停 ============

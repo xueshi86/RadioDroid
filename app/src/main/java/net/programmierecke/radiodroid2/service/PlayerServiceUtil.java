@@ -332,6 +332,16 @@ public class PlayerServiceUtil {
         }
     }
 
+    public static void updateDlnaLiveInfo(StreamLiveInfo liveInfo) {
+        if (itsPlayerService != null) {
+            try {
+                itsPlayerService.UpdateDlnaLiveInfo(liveInfo);
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+    }
+
     public static void exitDlnaPlayback() {
         if (itsPlayerService != null) {
             try {

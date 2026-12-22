@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi;
 
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -111,6 +112,9 @@ public class DlnaManager {
     @Nullable
     private String currentStreamUrl;
     private boolean currentSessionRelayed;
+    /** 中继解码上游流解析到的最新曲目信息，进入会话时补发给播放服务。 */
+    @Nullable
+    private StreamLiveInfo currentLiveInfo;
     /** 本次会话是否已尝试过“直链失败→中继”的回退，避免反复重试。 */
     private boolean relayFallbackTried;
     /** 正在等待回退中继启动，期间忽略轮询到 STOPPED（否则会提前收掉会话）。 */
@@ -388,6 +392,7 @@ public class DlnaManager {
                     currentStation = null;
                     currentStreamUrl = null;
                     currentSessionRelayed = false;
+                    currentLiveInfo = null;
                     relayFallbackTried = false;
                     exitSession = true;
                 }
@@ -475,6 +480,8 @@ public class DlnaManager {
         synchronized (stateLock) {
             generation = ++sessionGeneration;
             activeCallback = callback;
+            // 新会话开始先清掉上一台电台的曲目信息，避免界面短暂显示过时内容
+            currentLiveInfo = null;
             if (!forceRelay) {
                 // 新的用户点播：重置本次会话的回退标记
                 relayFallbackTried = false;
@@ -489,7 +496,17 @@ public class DlnaManager {
             if (forceRelay || needsRelay(station, url)) {
                 stopRelay();
                 StreamRelayServer newRelay = new StreamRelayServer(context);
-                newRelay.setListener(message -> handleRelayFailure(newRelay, message));
+                newRelay.setListener(new StreamRelayServer.Listener() {
+                    @Override
+                    public void onRelayFailed(@NonNull String message) {
+                        handleRelayFailure(newRelay, message);
+                    }
+
+                    @Override
+                    public void onStreamLiveInfo(@NonNull StreamLiveInfo liveInfo) {
+                        handleRelayLiveInfo(newRelay, liveInfo);
+                    }
+                });
                 try {
                     targetUrl = newRelay.start(url);
                 } catch (IOException e) {
@@ -583,10 +600,34 @@ public class DlnaManager {
                 updateTransportPolling();
                 // 通知栏/媒体会话切到“正在 <设备> 上播放”，播放控制路由回 DlnaManager
                 PlayerServiceUtil.enterDlnaPlayback(station, device.getDisplayName());
+                StreamLiveInfo pendingLiveInfo;
+                synchronized (stateLock) {
+                    pendingLiveInfo = currentLiveInfo;
+                }
+                if (pendingLiveInfo != null) {
+                    // 中继在会话建立前就已解析到曲目信息时补发一次，避免 enterDlnaPlayback 清空后丢失
+                    PlayerServiceUtil.updateDlnaLiveInfo(pendingLiveInfo);
+                }
                 notifyPlaybackStateChanged();
                 // 保留 activeCallback：中继在播放中失败（上游断开/格式异常）时还要用它提示用户
                 callback.onStarted();
             });
+        });
+    }
+
+    /**
+     * 转发放置中继解析到的实时曲目信息。切到主线程串行处理，
+     * 保证与“建立新投放会话”的先后顺序一致，旧中继的迟到回调不会覆盖新电台。
+     */
+    private void handleRelayLiveInfo(@NonNull StreamRelayServer source, @NonNull StreamLiveInfo liveInfo) {
+        mainHandler.post(() -> {
+            synchronized (stateLock) {
+                if (relay != source) {
+                    return;
+                }
+                currentLiveInfo = liveInfo;
+            }
+            PlayerServiceUtil.updateDlnaLiveInfo(liveInfo);
         });
     }
 
@@ -662,6 +703,7 @@ public class DlnaManager {
             currentStation = null;
             currentStreamUrl = null;
             currentSessionRelayed = false;
+            currentLiveInfo = null;
             relayFallbackTried = false;
             fallbackInProgress = false;
             playing = false;
@@ -823,6 +865,7 @@ public class DlnaManager {
             currentStation = null;
             currentStreamUrl = null;
             currentSessionRelayed = false;
+            currentLiveInfo = null;
             relayFallbackTried = false;
             fallbackInProgress = false;
             playing = false;

@@ -176,7 +176,7 @@ Importing app settings merges play history and listening stats with what is alre
 ### 📡 Play on every speaker
 
 - **Chromecast** — cast to Google Cast devices (Play build only).
-- **DLNA / UPnP** — speakers on your Wi-Fi are discovered automatically. HTTPS, HLS and AAC stations are transcoded by the phone, so even simple DLNA speakers can play them.
+- **DLNA / UPnP** — speakers on your Wi-Fi are discovered automatically. HTTPS, HLS and AAC stations are transcoded by the phone, so even simple DLNA speakers can play them; when the phone transcodes, the current artist and track stay in sync on the player, and the favorites list highlight follows the station playing on the speaker.
 - **MPD** — send the stream to Music Player Daemon on a NAS, Raspberry Pi or home server; save several servers and switch between them.
 - **External player** — hand a station over to another app.
 - **Proxy** — HTTP and SOCKS5 proxies, with username / password authentication.
@@ -464,7 +464,7 @@ GPL-3.0. See [LICENCE](LICENCE).
 ### 📡 各种音箱都能放
 
 - **Chromecast**：投屏到 Google Cast 设备（仅 Play 版）。
-- **DLNA / UPnP**：自动发现同一 Wi-Fi 下的音箱；HTTPS、HLS 和 AAC 电台会先由手机转码，普通 DLNA 音箱也能播放。
+- **DLNA / UPnP**：自动发现同一 Wi-Fi 下的音箱；HTTPS、HLS 和 AAC 电台会先由手机转码，普通 DLNA 音箱也能播放；手机转码投放时会同步显示当前艺术家与曲目，收藏列表的「正在播放」高亮也会跟随音箱当前电台。
 - **MPD**：把电台推送到 NAS、树莓派或家庭服务器上的 Music Player Daemon，可保存多台服务器随时切换。
 - **外部播放器**：把电台交给其他应用播放。
 - **代理**：支持 HTTP 和 SOCKS5 代理，可填写用户名/密码。

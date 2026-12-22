@@ -212,6 +212,8 @@ public class ItemAdapterStation
         stationNoteManager = radioDroidApp.getStationNoteManager();
         IntentFilter filter = new IntentFilter();
         filter.addAction(PlayerService.PLAYER_SERVICE_META_UPDATE);
+        // 投放模式下切台/停止只发状态广播，不监听会导致「正在播放」高亮停在旧电台
+        filter.addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE);
         filter.addAction(DataRadioStation.RADIO_STATION_LOCAL_INFO_CHAGED);
 
         this.updateUIReceiver = new BroadcastReceiver() {
@@ -223,6 +225,7 @@ public class ItemAdapterStation
 
                 switch (intent.getAction()) {
                     case PlayerService.PLAYER_SERVICE_META_UPDATE:
+                    case PlayerService.PLAYER_SERVICE_STATE_CHANGE:
                         highlightCurrentStation();
                         break;
                     case DataRadioStation.RADIO_STATION_LOCAL_INFO_CHAGED:

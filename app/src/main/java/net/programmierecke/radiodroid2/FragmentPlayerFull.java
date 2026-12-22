@@ -1157,6 +1157,7 @@ public class FragmentPlayerFull extends Fragment {
 
             final StreamLiveInfo liveInfo = PlayerServiceUtil.getMetadataLive();
             String streamTitle = liveInfo.getTitle();
+            final boolean remoteDlna = PlayerServiceUtil.isRemoteDlnaPlayback();
             
             // 使用解析后的艺术家和歌曲信息，而不是原始标题
             String displayText = "";
@@ -1175,25 +1176,46 @@ public class FragmentPlayerFull extends Fragment {
             }
             
             if (liveInfo.hasArtistAndTrack()) {
-                displayText = artistDisplay + " - " + trackDisplay;
-                // 为无障碍服务提供更详细的信息
-                displayTextForAccessibility = getString(R.string.now_playing_accessibility, trackDisplay, artistDisplay);
-                
-                // 如果艺术家或歌曲名包含"未知"信息，提供更友好的提示
-                if (("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
-                    !("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
-                    displayTextForAccessibility = getString(R.string.now_playing_artist_unknown, trackDisplay);
-                } else if (!("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
-                           ("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
-                    displayTextForAccessibility = getString(R.string.now_playing_track_unknown, artistDisplay);
-                } else if (("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
-                           ("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
-                    displayTextForAccessibility = getString(R.string.now_playing_all_unknown);
+                if (remoteDlna) {
+                    // 投放模式下只显示真实曲目信息：解析出未知占位（或直链投放拿不到元数据）时
+                    // 隐藏整行，不再显示“未知艺术家 - 未知歌曲”或过时内容
+                    boolean artistUnknown = isUnknownMetadata(liveInfo.getArtist());
+                    boolean trackUnknown = isUnknownMetadata(liveInfo.getTrack());
+                    if (artistUnknown && trackUnknown) {
+                        displayText = "";
+                    } else if (artistUnknown) {
+                        displayText = liveInfo.getTrack();
+                    } else if (trackUnknown) {
+                        displayText = liveInfo.getArtist();
+                    } else {
+                        displayText = artistDisplay + " - " + trackDisplay;
+                    }
+                    if (!TextUtils.isEmpty(displayText)) {
+                        displayTextForAccessibility = getString(R.string.now_playing_stream, displayText);
+                    }
+                } else {
+                    displayText = artistDisplay + " - " + trackDisplay;
+                    // 为无障碍服务提供更详细的信息
+                    displayTextForAccessibility = getString(R.string.now_playing_accessibility, trackDisplay, artistDisplay);
+                    
+                    // 如果艺术家或歌曲名包含"未知"信息，提供更友好的提示
+                    if (("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
+                        !("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
+                        displayTextForAccessibility = getString(R.string.now_playing_artist_unknown, trackDisplay);
+                    } else if (!("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
+                               ("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
+                        displayTextForAccessibility = getString(R.string.now_playing_track_unknown, artistDisplay);
+                    } else if (("Unknown Artist".equals(liveInfo.getArtist()) || "未知".equals(liveInfo.getArtist())) && 
+                               ("Unknown Track".equals(liveInfo.getTrack()) || "未知".equals(liveInfo.getTrack()))) {
+                        displayTextForAccessibility = getString(R.string.now_playing_all_unknown);
+                    }
                 }
             } else if (!TextUtils.isEmpty(streamTitle)) {
-                displayText = streamTitle;
-                displayTextForAccessibility = getString(R.string.now_playing_stream, streamTitle);
-            } else if (PlayerServiceUtil.isPlaying()) {
+                if (!remoteDlna || !isUnknownMetadata(streamTitle)) {
+                    displayText = streamTitle;
+                    displayTextForAccessibility = getString(R.string.now_playing_stream, streamTitle);
+                }
+            } else if (PlayerServiceUtil.isPlaying() && !remoteDlna) {
                 // 播放中但元数据缺失/空白：显示未知占位而非留空（空白元数据已在
                 // StreamLiveInfo 源头归一，此处兜底无元数据电台与存量场景）
                 displayText = getString(R.string.unknown_artist) + " - " + getString(R.string.unknown_track);
@@ -1463,6 +1485,7 @@ public class FragmentPlayerFull extends Fragment {
         final StreamLiveInfo liveInfo = PlayerServiceUtil.getMetadataLive();
         String trackDisplay = liveInfo.getTrack();
         String artistDisplay = liveInfo.getArtist();
+        final boolean remoteDlna = PlayerServiceUtil.isRemoteDlnaPlayback();
 
         if ("Unknown Track".equals(trackDisplay) || "未知".equals(trackDisplay)) {
             trackDisplay = getString(R.string.unknown_track);
@@ -1471,7 +1494,9 @@ public class FragmentPlayerFull extends Fragment {
             artistDisplay = getString(R.string.unknown_artist);
         }
 
-        if (liveInfo.hasArtistAndTrack()) {
+        boolean hasArtistAndTrack = liveInfo.hasArtistAndTrack()
+                && !(remoteDlna && isUnknownMetadata(liveInfo.getArtist()) && isUnknownMetadata(liveInfo.getTrack()));
+        if (hasArtistAndTrack) {
             historyAndRecordsPagerAdapter.textViewCurrentTrack.setText(trackDisplay);
             historyAndRecordsPagerAdapter.textViewCurrentArtist.setText(artistDisplay);
         } else {
@@ -1488,6 +1513,19 @@ public class FragmentPlayerFull extends Fragment {
         if (station != null) {
             loadStationIconWithFallback(historyAndRecordsPagerAdapter.imageViewCurrentPlayingIcon, station.IconUrl, station.HomePageUrl, station.StationUuid, station.Name);
         }
+    }
+
+    /** 曲目解析结果中的未知占位（含历史遗留的中文“未知”）。 */
+    private static boolean isUnknownMetadata(@Nullable String value) {
+        if (TextUtils.isEmpty(value)) {
+            return true;
+        }
+        String trimmed = value.trim();
+        return "Unknown Artist".equalsIgnoreCase(trimmed)
+                || "Unknown Track".equalsIgnoreCase(trimmed)
+                || "未知".equals(trimmed)
+                || "未知艺术家".equals(trimmed)
+                || "未知歌曲".equals(trimmed);
     }
 
     private void showCurrentTrackInfoDialog() {
