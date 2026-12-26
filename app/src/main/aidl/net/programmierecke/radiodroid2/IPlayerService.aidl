@@ -37,6 +37,8 @@ long getBufferedSeconds();
 int getAdaptiveQuality();
 int getAdaptiveReason();
 boolean isAdaptivePulseActive();
+int getAdaptiveCushionProgressMs();
+int getAdaptiveCushionTargetMs();
 void seekToLiveEdge();
 long getLastPlayStartTime();
 long getTotalPlayTime();

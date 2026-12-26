@@ -958,6 +958,9 @@ The app will automatically restart to load the new database.</string>
     <string name="adaptive_dialog_close">Close</string>
     <string name="adaptive_reparse_address">Reconnect</string>
     <string name="adaptive_reason_low_buffer">Low buffer; playback may be interrupted. Try switching networks or retrying later.</string>
+    <string name="adaptive_reason_under_speed">The station server is sending data too slowly to play smoothly. Try again later or choose another station.</string>
+    <string name="adaptive_reason_cushioning">Building a buffer to keep playback smooth</string>
+    <string name="adaptive_cushion_progress">Buffered %1$d/%2$d s</string>
     <string name="adaptive_station_unplayable">This station is not available. Playback stopped.</string>
     <string name="settings_network_indicator">Network status icon</string>
     <string name="settings_network_indicator_desc_on">Shows the network in use (Wi-Fi or mobile data) and its quality by the icon\'s color</string>

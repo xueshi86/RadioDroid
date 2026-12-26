@@ -890,6 +890,9 @@ Dadurch wird die aktuelle Hauptdatenbank überschrieben, bitte vorher wichtige D
     <string name="adaptive_dialog_close">Schließen</string>
     <string name="adaptive_reparse_address">Neu verbinden</string>
     <string name="adaptive_reason_low_buffer">Der Puffer ist niedrig; die Wiedergabe kann unterbrochen werden. Versuche, das Netz zu wechseln oder später erneut zu versuchen.</string>
+    <string name="adaptive_reason_under_speed">Der Sender sendet zu langsam für eine flüssige Wiedergabe. Versuche es später erneut oder wähle einen anderen Sender.</string>
+    <string name="adaptive_reason_cushioning">Puffer wird aufgebaut, damit die Wiedergabe flüssig bleibt</string>
+    <string name="adaptive_cushion_progress">Puffer %1$d/%2$d s</string>
     <string name="adaptive_station_unplayable">Dieser Sender ist nicht verfügbar. Wiedergabe gestoppt.</string>
     <string name="settings_network_indicator">Netzwerkstatus-Symbol</string>
     <string name="settings_network_indicator_desc_on">Zeigt das genutzte Netzwerk (WLAN oder Mobilfunk) und dessen Qualität über die Farbe des Symbols</string>

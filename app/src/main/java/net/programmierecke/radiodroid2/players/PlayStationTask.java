@@ -23,6 +23,7 @@ import net.programmierecke.radiodroid2.R;
 import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.cast.CastRoute;
+import net.programmierecke.radiodroid2.database.RadioStationRepository;
 import net.programmierecke.radiodroid2.dlna.DlnaDevice;
 import net.programmierecke.radiodroid2.dlna.DlnaManager;
 import net.programmierecke.radiodroid2.playlist.PlaylistParser;
@@ -32,6 +33,7 @@ import net.programmierecke.radiodroid2.players.mpd.tasks.MPDPlayTask;
 import net.programmierecke.radiodroid2.service.PauseReason;
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil;
 import net.programmierecke.radiodroid2.station.DataRadioStation;
+import net.programmierecke.radiodroid2.station.StationUuidAliases;
 import net.programmierecke.radiodroid2.utils.BackgroundTask;
 
 import java.lang.ref.WeakReference;
@@ -191,13 +193,25 @@ public class PlayStationTask {
         }
 
         String streamUrl = null;
+        RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
 
-        // 优先使用本地存储的StreamUrl
-        if (stationToPlay.StreamUrl != null && !stationToPlay.StreamUrl.isEmpty()) {
+        // 收藏/历史是完整快照，数据库更新后其中的 StreamUrl 可能仍是旧值：
+        // 播放前按 UUID（含别名）回查本地数据库，拿到更新地址则直接使用（纯本地、零网络开销）
+        String localDatabaseUrl = resolveLocalDatabaseUrl(ctx, stationToPlay);
+        if (localDatabaseUrl != null) {
+            if (stationToPlay.StreamUrl != null && !stationToPlay.StreamUrl.isEmpty()
+                    && !StationStreamResolver.sameUrl(stationToPlay.StreamUrl, localDatabaseUrl)) {
+                Log.i("PlayStationTask", "Using updated stream URL from local database for "
+                        + stationToPlay.StationUuid + ": " + localDatabaseUrl);
+                // 回写收藏/历史快照，后续启动无需再次从数据库纠正
+                radioDroidApp.getFavouriteManager().updateStreamUrlIfChanged(stationToPlay.StationUuid, localDatabaseUrl);
+                radioDroidApp.getHistoryManager().updateStreamUrlIfChanged(stationToPlay.StationUuid, localDatabaseUrl);
+            }
+            streamUrl = localDatabaseUrl;
+        } else if (stationToPlay.StreamUrl != null && !stationToPlay.StreamUrl.isEmpty()) {
+            // 本地数据库无更新时，优先使用本地存储的StreamUrl
             streamUrl = stationToPlay.StreamUrl;
         } else {
-            RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
-
             if (!stationToPlay.hasValidUuid()) {
                 if (!stationToPlay.refresh(radioDroidApp.getHttpClient(), ctx)) {
                     return null;
@@ -214,11 +228,31 @@ public class PlayStationTask {
 
         // 如果URL是PLS/M3U播放列表，先解析出真实的音频流地址
         if (PlaylistParser.isPlaylistUrl(streamUrl)) {
-            RadioDroidApp radioDroidApp = (RadioDroidApp) ctx.getApplicationContext();
             streamUrl = PlaylistParser.resolvePlaylistUrl(radioDroidApp.getHttpClient(), streamUrl);
         }
 
         return streamUrl;
+    }
+
+    @Nullable
+    private String resolveLocalDatabaseUrl(Context ctx, DataRadioStation station) {
+        if (station == null || !station.hasValidUuid()) {
+            return null;
+        }
+        try {
+            String resolvedUuid = StationUuidAliases.resolve(ctx.getApplicationContext(), station.StationUuid);
+            if (resolvedUuid == null || resolvedUuid.isEmpty()) {
+                return null;
+            }
+            DataRadioStation local = RadioStationRepository
+                    .getInstance(ctx.getApplicationContext()).getStationByUuid(resolvedUuid);
+            if (local != null && local.StreamUrl != null && !local.StreamUrl.trim().isEmpty()) {
+                return local.StreamUrl.trim();
+            }
+        } catch (Exception e) {
+            Log.w("PlayStationTask", "Local database stream URL lookup failed: " + e.getMessage());
+        }
+        return null;
     }
 
     private void onPlaybackReady(@Nullable String result) {

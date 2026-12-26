@@ -1548,6 +1548,11 @@ public class RadioStationRepository {
     public List<DataRadioStation> getStationsByUrl(String url) {
         return radioStationDao.getStationsByUrl(url);
     }
+
+    // 按电台名前缀查找候选（用于同名 HLS/AAC 等备用流变体匹配，调用方需再校验基名一致）
+    public List<DataRadioStation> getStationsByRawNamePrefix(String namePrefix) {
+        return radioStationDao.getStationsByRawNamePrefix(namePrefix);
+    }
     
     /**
      * 多条件搜索电台

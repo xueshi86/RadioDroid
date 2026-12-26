@@ -31,7 +31,6 @@ import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
-import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
@@ -49,14 +48,17 @@ import androidx.media3.extractor.metadata.vorbis.VorbisComment;
 import java.io.ByteArrayOutputStream;
 
 import net.programmierecke.radiodroid2.R;
+import net.programmierecke.radiodroid2.RadioDroidApp;
 import net.programmierecke.radiodroid2.Utils;
 import net.programmierecke.radiodroid2.players.PlayState;
 import net.programmierecke.radiodroid2.players.PlayerWrapper;
+import net.programmierecke.radiodroid2.players.StationStreamResolver;
 import net.programmierecke.radiodroid2.players.adaptive.AdaptiveBufferController;
 import net.programmierecke.radiodroid2.players.adaptive.AdaptiveParams;
 import net.programmierecke.radiodroid2.recording.RecordableListener;
 import net.programmierecke.radiodroid2.station.live.ShoutcastInfo;
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo;
+import net.programmierecke.radiodroid2.utils.BackgroundTask;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -73,8 +75,6 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     final private String TAG = "ExoPlayerWrapper";
 
-    /** 低内存机型的缓冲上限由自适应控制器在参数层钳制，这里不再单独维护上限常量 */
-
     private ExoPlayer player;
     private PlayListener stateListener;
 
@@ -89,14 +89,20 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     /** 上一会话观测到的音频码率，作为新会话的码率先验；不落盘 */
     private int lastKnownBitrateBps = 0;
 
-    /** 升档重建时需要复用的会话参数 */
+    /** 重建播放器时需要复用的会话参数 */
     private OkHttpClient lastHttpClient;
     private String lastStationUuid = "";
+    /** 用于日志输出的上次自适应缓冲目标，避免每 2 秒重复刷日志 */
+    private int lastLoggedCushionTargetMs;
+
+    /** 本次会话是否已尝试过静态地址的通用兜底解析（失败/亏速触发，每会话最多一次，防循环） */
+    private boolean fallbackResolutionAttempted;
 
     private volatile RecordableListener recordableListener;
 
     private long totalTransferredBytes;
-    private long currentPlaybackTransferredBytes;
+    /** 播放线程累加、主线程周期读取用于到达码率估算，需保证可见性 */
+    private volatile long currentPlaybackTransferredBytes;
 
     private boolean isHls;
     private boolean isPlayingFlag;
@@ -233,10 +239,25 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     @Override
     public void playRemote(@NonNull OkHttpClient httpClient, @NonNull String streamUrl, @NonNull Context context, boolean isAlarm, @NonNull String stationUuid) {
+        playRemoteInternal(httpClient, streamUrl, context, isAlarm, stationUuid, false, false);
+    }
+
+    /**
+     * @param isFallbackRetry true 表示本次是通用地址解析后的重试，不再重置「已兜底」标记，避免无限重试
+     * @param forceHls        解析结果明确为 HLS 时强制按 HLS 加载（兼容无 .m3u8 后缀的动态地址）
+     */
+    private void playRemoteInternal(@NonNull OkHttpClient httpClient, @NonNull String streamUrl,
+                                    @NonNull Context context, boolean isAlarm, @NonNull String stationUuid,
+                                    boolean isFallbackRetry, boolean forceHls) {
+        if (!isFallbackRetry) {
+            fallbackResolutionAttempted = false;
+        }
         // I don't know why, but it is still possible that streamUrl is null,
         // I still get exceptions from this from google
         if (!streamUrl.equals(this.streamUrl)) {
             currentPlaybackTransferredBytes = 0;
+            // 新电台不复用上一台的码率先验，避免源站速度判定拿错名义码率
+            lastKnownBitrateBps = 0;
         }
 
         this.context = context;
@@ -268,11 +289,15 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         }
 
         // 会话级自适应缓冲：不读偏好、不记忆；先验只取当前设备/网络条件
-        isHls = Utils.urlIndicatesHlsStream(streamUrl);
+        isHls = forceHls || Utils.urlIndicatesHlsStream(streamUrl);
         boolean lowRam = isLowRamDevice();
         boolean metered = isMeteredNetwork();
         boolean bluetooth = isBluetoothOutput();
-        adaptiveController.onSessionStart(lowRam, metered, bluetooth, isHls, lastKnownBitrateBps);
+        // 名义码率先验：优先用上一会话实测到的格式码率，否则从地址中的 64k/128k 标记推断
+        int bitrateHintBps = lastKnownBitrateBps > 0
+                ? lastKnownBitrateBps
+                : StationStreamResolver.extractUrlKbps(streamUrl) * 1000;
+        adaptiveController.onSessionStart(lowRam, metered, bluetooth, isHls, bitrateHintBps);
         // 解码器看门狗按会话重置：换台后重新信任硬件解码器
         audioSoftwareFallbackActive = false;
         decoderWatchdogFired = false;
@@ -284,6 +309,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
         this.lastHttpClient = httpClient;
         this.lastStationUuid = stationUuid;
+        this.lastLoggedCushionTargetMs = 0;
 
         createAndPreparePlayer(httpClient, stationUuid, sessionId, adaptiveController.buildParams());
 
@@ -294,14 +320,15 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     }
 
     /**
-     * 构建并准备播放器。自适应控制器升档时会用新参数重建播放器，
-     * 重建只发生在音频已经中断（缓冲/停滞超时）时，代价可接受。
+     * 构建并准备播放器。LoadControl 支持运行期动态调整缓冲阈值，
+     * 因此自适应蓄缓冲不需要通过重建播放器实现。
      */
     private void createAndPreparePlayer(OkHttpClient httpClient, String stationUuid,
                                         int sessionId, AdaptiveParams params) {
-        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(2500, 50000, 2500, 2500)
-                .build();
+        Log.i(TAG, "LoadControl buffer: min=" + params.minBufferMs + "ms, max="
+                + params.maxBufferMs + "ms, start=" + params.bufferForPlaybackMs
+                + "ms, rebuffer=" + params.bufferForPlaybackAfterRebufferMs + "ms");
+        AdaptiveLoadControl loadControl = new AdaptiveLoadControl(adaptiveController, params);
 
         // 解码优化（均可回退到历史行为）：
         //  - 硬解优先：默认开启，硬件解码器排前，初始化失败由 ExoPlayer 内建 fallback 自动换下一个候选；
@@ -508,18 +535,162 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             return;
         }
         long positionMs = player != null ? player.getCurrentPosition() : 0L;
+        adaptiveController.onBytesTransferred(currentPlaybackTransferredBytes);
         adaptiveController.onBufferTick(bufferedMs, positionMs);
-        // 升档次数用尽后仍长时间无数据：上游已死，停止播放并提示，
+        maybeFallbackOnUnderSpeed();
+        int cushionTarget = adaptiveController.getCushionTargetMs();
+        if (cushionTarget != lastLoggedCushionTargetMs) {
+            lastLoggedCushionTargetMs = cushionTarget;
+            Log.i(TAG, "Adaptive buffer target: " + cushionTarget + "ms, params="
+                    + adaptiveController.buildParams());
+        }
+        // 长时间无数据且无可用恢复手段：上游已死，停止播放并提示，
         // 而不是维持「正在播放却无声」的假播放状态
         if (adaptiveController.consumeGiveUpRequest()) {
             Log.w(TAG, "Adaptive: unrecoverable buffering, giving up playback");
             stop();
             stateListener.onPlayerError(R.string.adaptive_station_unplayable);
+        }
+    }
+
+    /**
+     * 源站持续亏速时尝试本地备用流（只查本地数据库，不发起网络请求）。
+     * 例如数据库里同时存在同名带 (AAC) / （HLS） 后缀的 HLS 变体时自动切换，避免继续在慢速旧静态流上卡顿。
+     */
+    private void maybeFallbackOnUnderSpeed() {
+        if (fallbackResolutionAttempted || !adaptiveController.isUnderSpeed()) {
             return;
         }
-        if (adaptiveController.consumeEscalationRequest()) {
-            restartWithEscalatedBuffer();
+        if (context == null || lastStationUuid == null || lastStationUuid.isEmpty()) {
+            return;
         }
+        fallbackResolutionAttempted = true;
+        final int sessionId = playSessionId;
+        final String currentUrl = streamUrl;
+        final String uuid = lastStationUuid;
+        final Context appContext = context.getApplicationContext();
+        final boolean currentIsHls = isHls;
+        Log.i(TAG, "Adaptive: under-speed detected, trying generic local fallback stream resolution");
+        BackgroundTask.pool().execute(() -> {
+            final StationStreamResolver.ResolvedStream resolved =
+                    StationStreamResolver.resolveLocalFallback(appContext, currentUrl, uuid);
+            if (playerThreadHandler == null) {
+                return;
+            }
+            playerThreadHandler.post(() -> {
+                if (sessionId != playSessionId || player == null) {
+                    return;
+                }
+                boolean usable = resolved != null
+                        && !(StationStreamResolver.sameUrl(resolved.url, currentUrl) && resolved.hls == currentIsHls);
+                if (!usable) {
+                    Log.i(TAG, "No local alternative stream available for under-speed station");
+                    return;
+                }
+                Log.i(TAG, "Adaptive: switching to local alternative stream: " + resolved);
+                persistResolvedStreamUrl(appContext, uuid, resolved.url);
+                playRemoteInternal(lastHttpClient, resolved.url, context, false, uuid, true, resolved.hls);
+            });
+        });
+    }
+
+    /**
+     * 播放错误的通用地址兜底：仅对“地址失效/内容类型或容器不匹配”类错误尝试一次解析并重试，
+     * 正常电台不会产生额外请求。
+     */
+    private boolean tryFallbackOnPlaybackError(@NonNull PlaybackException error) {
+        if (fallbackResolutionAttempted || context == null || lastHttpClient == null
+                || streamUrl == null || streamUrl.isEmpty()) {
+            return false;
+        }
+        if (!isRecoverableStreamError(error) || !Utils.hasAnyConnection(context)) {
+            return false;
+        }
+        fallbackResolutionAttempted = true;
+        final int sessionId = playSessionId;
+        final String failedUrl = streamUrl;
+        final String uuid = lastStationUuid == null ? "" : lastStationUuid;
+        final boolean failedHls = isHls;
+        int httpCode = extractHttpResponseCode(error);
+        if (httpCode == 0 && error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) {
+            httpCode = 404;
+        }
+        final int failedHttpCode = httpCode;
+        final Context appContext = context.getApplicationContext();
+        final OkHttpClient client = lastHttpClient;
+        Log.i(TAG, "Playback error looks like stale/invalid stream address (http=" + failedHttpCode
+                + ", code=" + error.errorCode + "), trying generic resolution");
+        BackgroundTask.pool().execute(() -> {
+            final StationStreamResolver.ResolvedStream resolved =
+                    StationStreamResolver.resolveOnFailure(appContext, client, failedUrl, uuid, failedHttpCode);
+            if (playerThreadHandler == null) {
+                return;
+            }
+            playerThreadHandler.post(() -> {
+                if (sessionId != playSessionId) {
+                    return;
+                }
+                boolean usable = resolved != null
+                        && !(StationStreamResolver.sameUrl(resolved.url, failedUrl) && resolved.hls == failedHls);
+                if (usable) {
+                    Log.i(TAG, "Retrying playback with resolved stream: " + resolved);
+                    persistResolvedStreamUrl(appContext, uuid, resolved.url);
+                    playRemoteInternal(client, resolved.url, context, false, uuid, true, resolved.hls);
+                } else {
+                    failPlaybackAfterError();
+                }
+            });
+        });
+        return true;
+    }
+
+    private void failPlaybackAfterError() {
+        if (fullStopTask != null) {
+            cancelStopTask();
+        }
+        stop();
+        stateListener.onPlayerError(R.string.error_play_stream);
+    }
+
+    /** 通用解析得到可播放的新地址后，回写收藏/历史快照，避免下次播放重复解析 */
+    private void persistResolvedStreamUrl(@NonNull Context appContext, @Nullable String stationUuid, @NonNull String newUrl) {
+        if (stationUuid == null || stationUuid.isEmpty()) {
+            return;
+        }
+        try {
+            RadioDroidApp app = (RadioDroidApp) appContext;
+            app.getFavouriteManager().updateStreamUrlIfChanged(stationUuid, newUrl);
+            app.getHistoryManager().updateStreamUrlIfChanged(stationUuid, newUrl);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to persist resolved stream URL: " + e.getMessage());
+        }
+    }
+
+    private static boolean isRecoverableStreamError(@NonNull PlaybackException error) {
+        switch (error.errorCode) {
+            case PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
+            case PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND:
+            case PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
+            case PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED:
+            case PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED:
+            case PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED:
+                return true;
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+            default:
+                int code = extractHttpResponseCode(error);
+                return code == 403 || code == 404 || code == 410;
+        }
+    }
+
+    private static int extractHttpResponseCode(@Nullable Throwable throwable) {
+        Throwable cause = throwable;
+        while (cause != null) {
+            if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+                return ((HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+            }
+            cause = cause.getCause();
+        }
+        return 0;
     }
 
     /** 会话期间每 2 秒驱动一次自适应检测；暂停/停止后立即取消，不产生后台耗电 */
@@ -620,17 +791,7 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
         return null;
     }
 
-    /**
-     * 升档重建：只在音频已经中断（缓冲/停滞超时）时触发，此时用户本来就听不到声音，
-     * 重建代价（一次重连）可接受；重建后沿用同一会话 id 与录音监听。
-     */
-    private void restartWithEscalatedBuffer() {
-        Log.i(TAG, "Rebuilding player with adaptive params, level=" + adaptiveController.getEscalationLevel()
-                + ", params=" + adaptiveController.buildParams());
-        rebuildPlayer();
-    }
-
-    /** 用当前会话参数重建播放器（升档、解码器回退、回到直播边缘共用） */
+    /** 重建播放器（仅用于解码器看门狗回退、播放错误兜底与渐进流回到直播边缘） */
     private void rebuildPlayer() {
         if (player == null || playSessionId <= 0) {
             return;
@@ -687,16 +848,28 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     }
 
     @Override
+    public int getAdaptiveCushionProgressMs() {
+        return adaptiveController.getCushionProgressMs();
+    }
+
+    @Override
+    public int getAdaptiveCushionTargetMs() {
+        return adaptiveController.getCushionTargetMs();
+    }
+
+    @Override
     public void seekToLiveEdge() {
         if (player == null) {
             return;
         }
+        // 回到直播边缘同时清空本会话学到的不稳定记忆，恢复低延迟基线
+        adaptiveController.onSeekToLiveEdge();
         if (isHls) {
             player.seekToDefaultPosition();
             player.setPlayWhenReady(true);
         } else {
             // 渐进式直播流没有可 seek 的窗口，用一次受控重连回到直播边缘
-            restartWithEscalatedBuffer();
+            rebuildPlayer();
         }
     }
 
@@ -857,6 +1030,13 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
 
     @Override
     public void onDataSourceShoutcastInfo(@Nullable ShoutcastInfo shoutcastInfo) {
+        if (shoutcastInfo != null && shoutcastInfo.bitrate > 0) {
+            // 响应头 icy-br 为 kbps，Media3 IcyHeaders 路径已是 bps；统一换算为 bps
+            int bitrateBps = shoutcastInfo.bitrate >= 8000
+                    ? shoutcastInfo.bitrate : shoutcastInfo.bitrate * 1000;
+            lastKnownBitrateBps = bitrateBps;
+            adaptiveController.onAudioBitrate(bitrateBps);
+        }
         stateListener.onDataSourceShoutcastInfo(shoutcastInfo, false);
     }
 
@@ -871,6 +1051,9 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     public void onDataSourceBytesRead(byte[] buffer, int offset, int length) {
         totalTransferredBytes += length;
         currentPlaybackTransferredBytes += length;
+        if (length > 0) {
+            adaptiveController.onDataArrived();
+        }
 
         // 本次请求的首个字节即为新请求（HLS 分片）的起点
         final boolean startsNewRequest = requestFirstBytesPending;
@@ -1075,21 +1258,19 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
     @Override
     public void onPlayerErrorChanged(PlaybackException error) {
         if (error != null) {
+            int responseCode = extractHttpResponseCode(error);
             // 地址失效类错误单独标记，便于界面说明“电台可能已失效”，而不是笼统的网络错误
-            if (error.getCause() instanceof HttpDataSource.InvalidResponseCodeException) {
-                int responseCode = ((HttpDataSource.InvalidResponseCodeException) error.getCause()).responseCode;
-                if (responseCode == 404 || responseCode == 410) {
-                    adaptiveController.onUrlInvalid();
-                }
+            if (responseCode == 404 || responseCode == 410) {
+                adaptiveController.onUrlInvalid();
+            }
+            // 先尝试通用地址解析（本地数据库/远端刷新/重定向与播放列表探测），能解析出新地址则重试一次
+            if (tryFallbackOnPlaybackError(error)) {
+                return;
             }
             // 无论 fullStopTask 是否为空，只要发生不可恢复的错误，都应停止播放并报告错误。
             // 之前的逻辑只处理 fullStopTask != null 的情况（网络断开），导致服务器返回错误码
             // 或 TLS 握手失败等场景下 ExoPlayer 静默停在错误状态，用户无提示且无声音。
-            if (fullStopTask != null) {
-                cancelStopTask();
-            }
-            stop();
-            stateListener.onPlayerError(R.string.error_play_stream);
+            failPlaybackAfterError();
         }
     }
 
@@ -1116,8 +1297,8 @@ public class ExoPlayerWrapper implements PlayerWrapper, IcyDataSource.IcyDataSou
             IOException exception = loadErrorInfo.exception;
 
             if (exception instanceof HttpDataSource.InvalidContentTypeException) {
-                stateListener.onPlayerError(R.string.error_play_stream);
-                return C.TIME_UNSET; // Immediately surface error if we cannot play content type
+                // 不再提前上报错误：交给 onPlayerErrorChanged 先尝试通用地址解析，解析失败才报错
+                return C.TIME_UNSET;
             }
 
             // 地址失效（404/410）重试没有意义：标记为 URL 失效，交由界面提示，

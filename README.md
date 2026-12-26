@@ -83,7 +83,7 @@ RadioDroid is an independent, actively maintained fork of [segler-alex/RadioDroi
 
 **Built for flipping through stations.** The control bar gives you recording, previous, play/pause, next and a station switcher in one row. Previous / next follow the order of the list you came from — favorites, history, search results, rankings or "recently changed".
 
-**Know your connection.** A small colored dot next to the player shows how the stream is doing: green is healthy, yellow means bandwidth is tight or a stall just happened, red means the stream is interrupted. Tap it to see the reason and jump back to the live edge.
+**Know your connection.** A small colored dot next to the player shows how the stream is doing: green is healthy, yellow means bandwidth is tight, a stall just happened or a buffer is being built, red means the stream is interrupted. After an interruption it builds a small buffer before resuming to prevent further stutters, keeping the dot yellow and showing "Building a buffer to keep playback smooth" with x/target seconds in the explanation. Tap it to see the reason and jump back to the live edge.
 
 **Sleep timer.** Choose 1–120 minutes (presets: 5 / 10 / 15 / 30 / 60 / 90). The timer chip counts down and stops playback when it reaches zero, and your last duration is remembered.
 
@@ -93,7 +93,7 @@ RadioDroid is an independent, actively maintained fork of [segler-alex/RadioDroi
 
 **Plays nicely with the system.** Background playback, notification and lock-screen controls, headset buttons, Bluetooth / car audio, volume ducking when another app takes audio focus, and external control through the standard media session (Tasker, voice assistants, `cmd media_session`). Automation tools such as MacroDroid can also play a specific favorite station, pause or stop through a dedicated Intent entry (see Compatibility).
 
-**Streams and sound.** HLS and Shoutcast / ICY streams are supported. Volume is mapped on a dB-linear scale (0–100%), and buffering adjusts itself to the current network, output device and available memory — there is nothing to configure, metered connections are treated conservatively, and low-memory devices get a tighter buffer cap.
+**Streams and sound.** HLS and Shoutcast / ICY streams are supported. Volume is mapped on a dB-linear scale (0–100%), and buffering adapts to what you actually hear — nothing to configure: healthy stations keep a fast 1.5 s low-latency start, and after a real interruption a 3–8 s buffer target is built from the measured gap (at most 8 s behind live, single wait at most 10 s) with thresholds applied at runtime without rebuilding the player. If the station server delivers below about 75% of its nominal bitrate, it stays low-latency instead of waiting repeatedly and reports "The station server is sending data too slowly". Metered connections and low-memory devices still get bounded cushioning.
 
 **Four pages, endless swipe.** Station info, station tracks, track history and recordings loop when you swipe left or right, and the segmented tab bar follows along.
 
@@ -371,7 +371,7 @@ GPL-3.0. See [LICENCE](LICENCE).
 
 **换台很顺手。** 控制条一排五键：录音 · 上一台 · 播放/暂停 · 下一台 · 换台。上一台/下一台严格按你进入播放器时的列表顺序切换（收藏、历史、搜索结果、排行榜、最近更新等）；「换台」可以直接在收藏和历史之间挑选。
 
-**网络状况一眼可见。** 播放器顶栏的 WiFi/移动数据图标兼作网络状况图标：形状区分连接类型，颜色加实心格数表示质量——绿 3 格良好、黄 2 格一般（含正在连接）、红 1 格较差，未达标的格子显示为空心，缺几格一目了然。颜色按你实际听到的效果分档：一直稳定连着放就是绿灯（缓冲只有三四秒也一样），偶尔顿一下或刚中断过是黄灯，断音超过几秒、数据停滞或连不上才红灯；变差立刻反映，恢复稳定几秒内就回绿。点一下能看到原因，还能「重新连接」追上直播；电台长时间无响应时会自动停止播放并提示，不会一直假播放卡住。图标会「呼吸」——正在拉数据、蓄缓冲或重试时缓慢明暗变化，绿灯与无网络时保持常亮，一眼就能看出它是在努力还是在安稳播放。不需要时可在「外观 → 界面」中关闭网络状况（图标只保留连接类型），或只关闭呼吸动画（开关改动立即生效）。
+**网络状况一眼可见。** 播放器顶栏的 WiFi/移动数据图标兼作网络状况图标：形状区分连接类型，颜色加实心格数表示质量——绿 3 格良好、黄 2 格一般（含正在连接）、红 1 格较差，未达标的格子显示为空心，缺几格一目了然。颜色按你实际听到的效果分档：一直稳定连着放就是绿灯（缓冲只有三四秒也一样），偶尔顿一下或刚中断过是黄灯，断音超过几秒、数据停滞或连不上才红灯；变差立刻反映，恢复稳定几秒内就回绿。出现中断后再次缓冲时会主动建立缓冲以减少后续卡顿，此时保持黄灯并在点开的说明里显示「正在建立缓冲以保持流畅」与秒数进度。点一下还能看到原因、重新连接追上直播；电台长时间无响应时会自动停止播放并提示，不会一直假播放卡住。图标会「呼吸」——正在拉数据、蓄缓冲或重试时缓慢明暗变化，绿灯与无网络时保持常亮，一眼就能看出它是在努力还是在安稳播放。不需要时可在「外观 → 界面」中关闭网络状况（图标只保留连接类型），或只关闭呼吸动画（开关改动立即生效）。
 
 **睡眠定时。** 支持 1–120 分钟（5 / 10 / 15 / 30 / 60 / 90 分钟快捷档），开始后倒计时胶囊逐秒递减，到点自动停止播放，并记住上次使用的时长。
 
@@ -381,7 +381,7 @@ GPL-3.0. See [LICENCE](LICENCE).
 
 **和系统配合得很好。** 后台播放、通知栏与锁屏控制、耳机按键、蓝牙/车机、音频焦点被抢占时自动轻微闪避，并支持标准媒体会话外部控制（Tasker、语音助手、`cmd media_session` 等）；MacroDroid 等自动化工具也可通过专属 Intent 入口指定播放收藏/历史中的电台、暂停或停止（见「兼容性」）。
 
-**流格式与音质。** 支持 HLS 与 Shoutcast / ICY 流；音量按 dB 线性映射（0–100%）；播放缓冲会根据当前网络、输出设备和可用内存自动调整，无需手动设置，计量网络下自动保守处理，低内存机型会自动收紧缓冲上限；升档后仍长时间收不到数据（播放中约 30 秒、起播约 45 秒）会自动停止并提示电台暂时无法播放，按钮回到待播放态。
+**流格式与音质。** 支持 HLS 与 Shoutcast / ICY 流；音量按 dB 线性映射（0–100%）；播放缓冲会根据实际听感自动调整，无需手动设置：稳定电台保持低延迟快速起播，出现中断后按实测中断时长动态建立 3～8 秒缓冲目标以减少后续卡顿（有意落后直播不超过 8 秒，单次等待最多 10 秒），缓冲阈值运行期生效、无需重建播放器；源站到达速度不足名义码率 75% 时不会反复等待，而是保持低延迟断续播放并提示「电台服务器速度不足」。移动数据与低内存机型同样允许有限蓄缓冲；持续收不到数据（播放中约 30 秒、起播约 45 秒）会自动停止并提示电台暂时无法播放，按钮回到待播放态。
 
 **四页无限循环。** 电台信息、本台曲目、曲目历史与录音列表左右滑动可循环切换，顶部分段高亮同步跟随。
 

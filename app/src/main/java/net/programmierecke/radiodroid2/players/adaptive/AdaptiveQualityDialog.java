@@ -84,6 +84,10 @@ public final class AdaptiveQualityDialog {
                 return R.string.adaptive_reason_url_invalid;
             case 8:
                 return R.string.adaptive_reason_low_buffer;
+            case 9:
+                return R.string.adaptive_reason_under_speed;
+            case 10:
+                return R.string.adaptive_reason_cushioning;
             case 0:
             default:
                 return R.string.adaptive_reason_none;
@@ -99,6 +103,17 @@ public final class AdaptiveQualityDialog {
             // 说成「落后直播」会让人以为听的不是当前节目
             DataRadioStation station = PlayerServiceUtil.getCurrentStation();
             boolean liveHls = station != null && Utils.urlIndicatesHlsStream(station.StreamUrl);
+            if (reason == AdaptiveBufferController.Reason.CUSHIONING.ordinal()) {
+                int targetMs = PlayerServiceUtil.getAdaptiveCushionTargetMs();
+                int progressMs = PlayerServiceUtil.getAdaptiveCushionProgressMs();
+                if (targetMs > 0) {
+                    int targetSec = Math.max(1, (int) Math.ceil(targetMs / 1000.0));
+                    int progressSec = Math.max(0, Math.min(targetSec,
+                            (int) Math.floor(progressMs / 1000.0)));
+                    message += "\n" + context.getString(R.string.adaptive_cushion_progress,
+                            progressSec, targetSec);
+                }
+            }
             if (liveHls) {
                 if (buffered >= HLS_BEHIND_NOTICE_SECONDS) {
                     message += "\n" + context.getString(R.string.adaptive_behind_live, (int) buffered);

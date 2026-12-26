@@ -531,6 +531,12 @@ public class StationSaveManager {
                     station.StationUuid = details.StationUuid;
                     changed = true;
                 }
+                if (hasText(details.StreamUrl) && !details.StreamUrl.equals(station.StreamUrl)) {
+                    // 数据库更新了同一电台的播放地址（如同 UUID 的 http→https 或地址迁移）：同步回写快照
+                    station.StreamUrl = details.StreamUrl;
+                    station.Hls = details.Hls;
+                    changed = true;
+                }
                 if (!station.hasIcon() && details.hasIcon()) {
                     station.IconUrl = details.IconUrl;
                     changed = true;
@@ -605,6 +611,39 @@ public class StationSaveManager {
 
     public List<DataRadioStation> getList() {
         return Collections.unmodifiableList(listStations);
+    }
+
+    /**
+     * 播放前解析到本地数据库/通用兜底解析得到的新地址时，回写收藏/历史快照并持久化。
+     * 仅更新 UUID 匹配的条目，在主线程合并写入，避免播放线程直接改列表。
+     */
+    public void updateStreamUrlIfChanged(String stationUuid, String newStreamUrl) {
+        if (!hasText(stationUuid) || !hasText(newStreamUrl)) {
+            return;
+        }
+        final String targetUrl = newStreamUrl.trim();
+        final Context appContext = context.getApplicationContext();
+        new Handler(Looper.getMainLooper()).post(() -> {
+            final String targetUuid = StationUuidAliases.resolve(appContext, stationUuid);
+            boolean changed = false;
+            for (DataRadioStation station : listStations) {
+                if (station == null || !station.hasValidUuid()) {
+                    continue;
+                }
+                String uuid = StationUuidAliases.resolve(appContext, station.StationUuid);
+                if (!targetUuid.equals(uuid)) {
+                    continue;
+                }
+                if (!targetUrl.equals(station.StreamUrl)) {
+                    station.StreamUrl = targetUrl;
+                    changed = true;
+                }
+            }
+            if (changed) {
+                Save();
+                notifyAllListeners();
+            }
+        });
     }
 
     private void refreshStationsFromServer() {

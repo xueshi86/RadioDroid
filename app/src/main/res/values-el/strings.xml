@@ -879,6 +879,9 @@
     <string name="adaptive_dialog_close">Κλείσιμο</string>
     <string name="adaptive_reparse_address">Επανασύνδεση</string>
     <string name="adaptive_reason_low_buffer">Ο buffer είναι χαμηλός· η αναπαραγωγή μπορεί να διακοπεί. Δοκιμάστε να αλλάξετε δίκτυο ή αργότερα.</string>
+    <string name="adaptive_reason_under_speed">Ο διακομιστής του σταθμού στέλνει δεδομένα πολύ αργά για ομαλή αναπαραγωγή. Δοκιμάστε ξανά αργότερα ή επιλέξτε άλλο σταθμό.</string>
+    <string name="adaptive_reason_cushioning">Δημιουργία buffer για ομαλή αναπαραγωγή</string>
+    <string name="adaptive_cushion_progress">Buffer %1$d/%2$d δευτ.</string>
     <string name="adaptive_station_unplayable">Αυτός ο σταθμός δεν είναι διαθέσιμος. Η αναπαραγωγή σταμάτησε.</string>
     <string name="settings_network_indicator">Εικονίδιο κατάστασης δικτύου</string>
     <string name="settings_network_indicator_desc_on">Εμφανίζει το δίκτυο που χρησιμοποιείται (Wi-Fi ή δεδομένα) και την ποιότητά του με το χρώμα του εικονιδίου</string>

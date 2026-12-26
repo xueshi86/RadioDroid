@@ -601,6 +601,22 @@ public class PlayerService extends Service implements RadioPlayer.PlayerListener
         }
 
         @Override
+        public int getAdaptiveCushionProgressMs() throws RemoteException {
+            if (radioPlayer != null) {
+                return radioPlayer.getAdaptiveCushionProgressMs();
+            }
+            return 0;
+        }
+
+        @Override
+        public int getAdaptiveCushionTargetMs() throws RemoteException {
+            if (radioPlayer != null) {
+                return radioPlayer.getAdaptiveCushionTargetMs();
+            }
+            return 0;
+        }
+
+        @Override
         public void seekToLiveEdge() throws RemoteException {
             if (radioPlayer != null) {
                 radioPlayer.seekToLiveEdge();

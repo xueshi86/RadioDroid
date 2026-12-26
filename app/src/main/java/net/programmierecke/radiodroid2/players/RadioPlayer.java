@@ -362,6 +362,14 @@ public class RadioPlayer implements PlayerWrapper.PlayListener, Recordable {
         return currentPlayer.isAdaptivePulseActive();
     }
 
+    public int getAdaptiveCushionProgressMs() {
+        return currentPlayer.getAdaptiveCushionProgressMs();
+    }
+
+    public int getAdaptiveCushionTargetMs() {
+        return currentPlayer.getAdaptiveCushionTargetMs();
+    }
+
     public void seekToLiveEdge() {
         playerThreadHandler.post(() -> currentPlayer.seekToLiveEdge());
     }

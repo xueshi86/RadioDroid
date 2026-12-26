@@ -961,6 +961,9 @@ La aplicación se reiniciará automáticamente para cargar la nueva base de dato
     <string name="adaptive_dialog_close">Cerrar</string>
     <string name="adaptive_reparse_address">Reconectar</string>
     <string name="adaptive_reason_low_buffer">El búfer es bajo; la reproducción puede interrumpirse. Prueba a cambiar de red o reintentar más tarde.</string>
+    <string name="adaptive_reason_under_speed">El servidor de la emisora envía datos demasiado despacio para reproducir sin cortes. Inténtalo más tarde o elige otra emisora.</string>
+    <string name="adaptive_reason_cushioning">Creando un búfer para mantener una reproducción fluida</string>
+    <string name="adaptive_cushion_progress">Búfer %1$d/%2$d s</string>
     <string name="adaptive_station_unplayable">Esta emisora no está disponible. Reproducción detenida.</string>
     <string name="settings_network_indicator">Icono de estado de red</string>
     <string name="settings_network_indicator_desc_on">Muestra la red en uso (Wi-Fi o datos móviles) y su calidad con el color del icono</string>

@@ -912,6 +912,9 @@ Cela écrasera la base de données principale actuelle, veuillez vous assurer d\
     <string name="adaptive_dialog_close">Fermer</string>
     <string name="adaptive_reparse_address">Reconnecter</string>
     <string name="adaptive_reason_low_buffer">Le tampon est faible ; la lecture peut s’interrompre. Essayez de changer de réseau ou de réessayer plus tard.</string>
+    <string name="adaptive_reason_under_speed">Le serveur de la station envoie les données trop lentement pour une lecture fluide. Réessayez plus tard ou choisissez une autre station.</string>
+    <string name="adaptive_reason_cushioning">Mise en mémoire tampon pour une lecture fluide</string>
+    <string name="adaptive_cushion_progress">Tampon %1$d/%2$d s</string>
     <string name="adaptive_station_unplayable">Cette station n\'est pas disponible. Lecture arrêtée.</string>
     <string name="settings_network_indicator">Icône d\'état du réseau</string>
     <string name="settings_network_indicator_desc_on">Affiche le réseau utilisé (Wi-Fi ou données mobiles) et sa qualité via la couleur de l\'icône</string>

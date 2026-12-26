@@ -54,6 +54,16 @@ public interface PlayerWrapper extends Recordable {
         return false;
     }
 
+    /** 自适应蓄缓冲当前已达到的缓冲时长（毫秒） */
+    default int getAdaptiveCushionProgressMs() {
+        return 0;
+    }
+
+    /** 自适应蓄缓冲本次目标时长（毫秒）；0 表示当前未蓄缓冲 */
+    default int getAdaptiveCushionTargetMs() {
+        return 0;
+    }
+
     int getAudioSessionId();
 
     long getTotalTransferredBytes();

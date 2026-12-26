@@ -288,6 +288,8 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         } else {
             mNavigationView.setNavigationItemSelectedListener(this);
             mBottomNavigationView.setVisibility(View.GONE);
+            // 底栏隐藏后，其上方的 1dp 分隔线会残留在屏幕最底部
+            findViewById(R.id.bottomNavDivider).setVisibility(View.GONE);
 
             ActionBarDrawerToggle mDrawerToggle = new ActionBarDrawerToggle(this, mDrawerLayout, R.string.app_name, R.string.app_name);
             mDrawerLayout.addDrawerListener(mDrawerToggle);
@@ -338,6 +340,39 @@ public class ActivityMain extends AppCompatActivity implements SearchView.OnQuer
         coordinatorLayoutParams.setBehavior(appBarLayoutBehavior);
 
         playerBottomSheet = BottomSheetBehavior.from(findViewById(R.id.bottom_sheet));
+
+        // 底栏关闭时，原本承担导航栏内边距的 BottomNavigationView 已隐藏，edge-to-edge 下
+        // 收起态迷你条（peek 64dp）与展开态底部控制栏会直接压在系统导航栏上（Issue #66）。
+        // 给 BottomSheet 预留底部系统栏高度，并同步抬高 peek 与列表底边距；
+        // 底栏开启时由 BottomNavigationView 处理，此处不注册监听以免双重避让。
+        if (!Utils.bottomNavigationEnabled(this)) {
+            final View bottomSheet = findViewById(R.id.bottom_sheet);
+            final View containerView = findViewById(R.id.containerView);
+            final int miniPlayerHeight = getResources().getDimensionPixelSize(R.dimen.mini_player_height);
+            final int[] appliedBottomInset = {-1};
+            ViewCompat.setOnApplyWindowInsetsListener(bottomSheet, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                int bottom = bars.bottom;
+                if (appliedBottomInset[0] != bottom) {
+                    appliedBottomInset[0] = bottom;
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottom);
+                    // 覆盖 BottomSheetBehavior 恢复出的旧 peek 值
+                    playerBottomSheet.setPeekHeight(miniPlayerHeight + bottom, false);
+                    ViewGroup.LayoutParams lp = containerView.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) lp;
+                        if (margins.bottomMargin != miniPlayerHeight + bottom) {
+                            margins.bottomMargin = miniPlayerHeight + bottom;
+                            containerView.setLayoutParams(margins);
+                        }
+                    }
+                }
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(bottomSheet);
+        }
+
         playerBottomSheet.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
             private int oldState = BottomSheetBehavior.STATE_COLLAPSED;
 

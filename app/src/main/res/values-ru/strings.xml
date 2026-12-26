@@ -953,6 +953,9 @@
     <string name="adaptive_dialog_close">Закрыть</string>
     <string name="adaptive_reparse_address">Переподключиться</string>
     <string name="adaptive_reason_low_buffer">Буфер почти пуст, воспроизведение может прерваться. Попробуйте сменить сеть или повторить позже.</string>
+    <string name="adaptive_reason_under_speed">Сервер станции передаёт данные слишком медленно для плавного воспроизведения. Попробуйте позже или выберите другую станцию.</string>
+    <string name="adaptive_reason_cushioning">Построение буфера для плавного воспроизведения</string>
+    <string name="adaptive_cushion_progress">Буфер %1$d/%2$d с</string>
     <string name="adaptive_station_unplayable">Эта станция недоступна. Воспроизведение остановлено.</string>
     <string name="settings_network_indicator">Значок состояния сети</string>
     <string name="settings_network_indicator_desc_on">Показывает используемую сеть (Wi-Fi или мобильные данные) и её качество цветом значка</string>

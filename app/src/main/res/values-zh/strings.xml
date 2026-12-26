@@ -948,6 +948,9 @@
     <string name="adaptive_dialog_close">关闭</string>
     <string name="adaptive_reparse_address">重新连接</string>
     <string name="adaptive_reason_low_buffer">缓冲不足，播放可能中断；可尝试切换网络或稍后重试。</string>
+    <string name="adaptive_reason_under_speed">电台服务器速度不足，当前无法流畅播放；可稍后重试或切换其他电台。</string>
+    <string name="adaptive_reason_cushioning">正在建立缓冲以保持流畅</string>
+    <string name="adaptive_cushion_progress">缓冲进度 %1$d/%2$d 秒</string>
     <string name="adaptive_station_unplayable">该电台不可用，已停止播放。</string>
     <string name="settings_network_indicator">网络状况图标</string>
     <string name="settings_network_indicator_desc_on">显示当前使用的网络（WiFi/流量），并用图标的颜色反映电台的网络状况</string>

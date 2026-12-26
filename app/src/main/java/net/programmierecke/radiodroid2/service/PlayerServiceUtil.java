@@ -1592,6 +1592,30 @@ public class PlayerServiceUtil {
         return false;
     }
 
+    /** 自适应蓄缓冲当前已达到的缓冲时长（毫秒） */
+    public static int getAdaptiveCushionProgressMs() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getAdaptiveCushionProgressMs();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return 0;
+    }
+
+    /** 自适应蓄缓冲本次目标时长（毫秒） */
+    public static int getAdaptiveCushionTargetMs() {
+        if (itsPlayerService != null) {
+            try {
+                return itsPlayerService.getAdaptiveCushionTargetMs();
+            } catch (RemoteException e) {
+                Log.e("", "" + e);
+            }
+        }
+        return 0;
+    }
+
     public static void seekToLiveEdge() {
         if (itsPlayerService != null) {
             try {
